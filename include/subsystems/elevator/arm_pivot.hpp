@@ -11,8 +11,8 @@ void stop();
 void set_hold(bool hold);
 void move_to(double motor_deg);
 // PID to motor_deg (the home angle), then push down at power 20 into the hardstop and hold
-// once the arm stops moving. Any other arm command cancels it. The last 40% of the swing home
-// runs at 40% speed.
+// once the arm stops moving. Any other arm command cancels it. The swing home runs near
+// full speed (no brake, no slow zone), easing in over its last 15% at 60% speed.
 void home(double motor_deg);
 bool homing(); // a home() move is still on its way to the hardstop
 void set_power(int power); // open loop, -127..127

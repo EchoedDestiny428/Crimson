@@ -257,6 +257,14 @@ bool Chassis::pushUntilStopped(bool forwards, int power, int timeoutMs, float st
 }
 
 bool Chassis::setPoseFromGoal(float goalX, float goalY, GoalPoseParams params) {
+    // holdPower: leave both sides pushing toward the goal, reset or not, for the next motion to take over from.
+    const auto hold = [this, &params] {
+        if (params.holdPower > 0) {
+            const int power = params.forwards ? params.holdPower : -params.holdPower;
+            drivetrain.leftMotors->move(power);
+            drivetrain.rightMotors->move(power);
+        }
+    };
     // Push toward the goal until odometry stops: then the robot is really against it.
     if (params.pushPower > 0 &&
         !pushUntilStopped(params.forwards, params.pushPower, params.pushTimeout, params.stillInPerS)) {
@@ -264,6 +272,7 @@ bool Chassis::setPoseFromGoal(float goalX, float goalY, GoalPoseParams params) {
         reset_dx_ = 0.0f;
         reset_dy_ = 0.0f;
         ++reset_skips_;
+        hold();
         return false;
     }
     const lemlib::Pose now = getPose();
@@ -278,9 +287,11 @@ bool Chassis::setPoseFromGoal(float goalX, float goalY, GoalPoseParams params) {
         reset_dx_ = 0.0f; // for the log: this reset was skipped
         reset_dy_ = 0.0f;
         ++reset_skips_;
+        hold();
         return false;
     }
     setPose(x, y, now.theta); // logs the correction
+    hold();
     return true;
 }
 

@@ -55,15 +55,15 @@ Pose current_pose() {
 
 // Lift and arm to a stage's setpoint. Scoring stages get the goal offset on the lift and
 // the slack adjustment on the arm (toward 180 deg); home gets neither, and its lift is
-// home_lift_cm() (up a bit while holding a piece). Going to L1 or home, the arm's last 30 deg
-// runs at 35%.
+// home_lift_cm() (up a bit while holding a piece). Going to L1, the arm's last 30 deg runs
+// at 35%; home runs near full speed onto the padded hardstop.
 void go_to_stage(int next) {
     ++command_id;
     current_stage = std::clamp(next, 0, constants::kTopStage);
     carry_at_ms = 0; // this sets the lift itself
     const constants::Setpoint& setpoint = constants::kStageSetpoints[current_stage];
     const bool scoring = current_stage > 0;
-    arm_pivot::set_slow_zone(current_stage <= 1);
+    arm_pivot::set_slow_zone(current_stage == 1); // L1 only: homes run fast onto the padded hardstop (arm_pivot.cpp)
     extension::set_target(
         constants::extension_cm_to_motor_deg(scoring ? setpoint.lift_cm + offset_cm() : home_lift_cm()));
     if (scoring) {

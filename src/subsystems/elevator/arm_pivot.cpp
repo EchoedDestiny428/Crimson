@@ -71,10 +71,13 @@ constexpr float kSwingAheadFadeDeg = 5.0f;
 // with this ~7-9 deg, the low-angle swings 3-5 deg, and none stopping short, across +-20-30% model error. 0.4 started
 // ending past the 2 deg hold range.
 constexpr float kSwingAheadBrake = 0.3f;
-// Swinging home (from a stage back to the front): the last 40% at 40% speed, so the arm eases into the hardstop
-// instead of slamming.
-constexpr float kHomeFinishFraction = 0.4f;
-constexpr float kHomeFinishSpeedDegPerS = 0.4f * kSwingMaxSpeedDegPerS;
+// Swinging home (from a stage back to the front): near full speed onto the padded hardstop, easing in over only the
+// last 15% at 60% speed. The arm tuning is for scoring (the user, 2026-11-28: "when we home, you can go at bascially
+// max speed ... still not too fast tho"): homes also run with no brake (below) and no slow zone (macros.cpp). In the
+// arm model that puts the claw under 45 deg 0.25-0.3 s sooner than the old last-40%-at-40% (0.67 vs 0.96 s from L1 /
+// L2, 0.48 vs 0.72 from L3), arriving at the hardstop at ~20-30 rpm; with no end slowdown at all it would hit ~45 rpm.
+constexpr float kHomeFinishFraction = 0.15f;
+constexpr float kHomeFinishSpeedDegPerS = 0.6f * kSwingMaxSpeedDegPerS;
 // Swings out (move_to): the last kOutFinishFraction at kOutFinishSpeed. The fade and brake above turned out not to stop
 // the overshoot (arm-tuning, 2026-11-28, cup-pin): past the top the arm and pin run ahead of the motor into the arm's
 // slack, where the motor's encoder can't see them (it pushes on at 0 mA), then the slack closes and the arm drags the
@@ -101,12 +104,19 @@ double swing_accel_for(double lift_cm) {
                       kSwingAccelMinDegPerS2, kSwingAccelLiftDownDegPerS2);
 }
 
+enum class Home { Idle, Approach, Push };
+std::atomic<Home> home_state{Home::Idle};
+
+// The brake is for scoring swings: on a home, gravity carries the arm down the front ahead of its setpoint, and the
+// brake held it back (homes ~0.1 s slower in run 39 than run 37). The fade stays: it only stops pushing the arm on
+// past its setpoint, so it eases the landing without slowing the swing.
 void update_profile() {
     const double lift_cm = constants::extension_motor_deg_to_cm(std::max(extension::height(), extension::target()));
     const double accel = std::isfinite(lift_cm) ? swing_accel_for(lift_cm) : kSwingAccelMinDegPerS2;
     swing_accel_now = static_cast<float>(accel);
+    const float brake = home_state.load() == Home::Idle ? swing_brake_now.load() : 0.0f;
     motor.setProfile(static_cast<float>(accel), kSwingMaxSpeedDegPerS, kSwingKV, kSwingMaxLagDeg, swing_fade_now,
-                     swing_brake_now);
+                     brake);
 }
 
 // Homing: PID to the home angle, then once within kHomeHandoffDeg of it, push down at
@@ -122,9 +132,6 @@ constexpr std::uint32_t kStallWindowMs = 100;
 constexpr std::uint32_t kHomePushTimeoutMs = 1500;
 constexpr std::uint32_t kHomeLoopMs = 10;
 constexpr double kRezeroWindowDeg = 10.0;
-
-enum class Home { Idle, Approach, Push };
-std::atomic<Home> home_state{Home::Idle};
 
 void home_loop() {
     std::uint32_t push_start = 0;

@@ -6,14 +6,15 @@
 
 namespace crimson {
 
-// At full turn one side drives +fastSpeed and the other -slowSpeed (out of 127). 127 / 30 is what every donut in the
-// old autons used (partially-beneficial: snacky, teambad). PointWeaver's DEFAULTS (src/editor/types.ts) must match:
-// it leaves speeds out of the code when they equal its defaults.
+// At full turn one side drives +fastSpeed and the other -slowSpeed (out of 127). 127 / 25 since 2026-11-28 (was 35):
+// at 127/35 the robot walked off the goal during donuts (centre 8.2-10.7 in from the goal centre, 7.17 seated, runs
+// 55/57); at 127/25 it stayed within 7.8. PointWeaver's DEFAULTS (src/editor/types.ts) must match: it leaves speeds
+// out of the code when they equal its defaults, so skills donuts follow this too.
 struct DonutParams {
     lemlib::AngularDirection direction = lemlib::AngularDirection::AUTO;
     bool forwards = true;
     int fastSpeed = 127;
-    int slowSpeed = 35;
+    int slowSpeed = 25;
     float earlyExitRange = 0;
     // Until it first crosses theta, the inner side keeps driving at least minInner (out of 127) the slow way. Without it
     // the turn command (a PD on the heading error, clamped) falls to the constant forward push near the end, the inner
@@ -52,6 +53,12 @@ struct GoalPoseParams {
     // pushes crept against the goal at 1-2 in/s to their 500 ms cap; replayed at 2 they end 0.29 s sooner, with the
     // pose within ~0.2 in and 0.5 deg of where the 1 in/s push stopped.
     float stillInPerS = 2.0f;
+    // After the reset (applied or skipped), leave both sides pushing toward the goal at this power (out of 127) instead
+    // of stopped, so the robot stays seated until the next motion takes over the drive (a donut). Runs 50/51: with the
+    // drive at 0 between the reset and the donut, the arm finishing its swing on the goal rocked the robot or crept it
+    // 0.5 in forward off the goal, and the donut didn't grab on. 0 (the default) stops as before. Keep it last:
+    // generated code names the fields in this order.
+    int holdPower = 0;
 };
 
 // Every pose in and out of this class is in the field frame of constants/field_constants.hpp, the one the camera and
