@@ -3,6 +3,7 @@
 #include "lemlib/api.hpp"
 #include <atomic>
 #include <cstdint>
+#include <functional>
 
 namespace crimson {
 
@@ -47,6 +48,18 @@ struct CurveParams {
     float deeper = 0.0f;
 };
 
+// moveClawTo() / moveBackTo(): speeds out of 127; earlyExitRange ends the drive once the claw (or back point) is that
+// close to where it is going.
+struct ClawPointParams {
+    int maxSpeed = 127;
+    int minSpeed = 0;
+    float earlyExitRange = 0;
+};
+
+// moveBackTo(): the point on the back that meets a goal, behind the robot's centre, and the goal's radius (in).
+inline constexpr float kBackPointIn = 4.5f;
+inline constexpr float kGoalRadiusIn = 3.0f;
+
 // Goal center to robot center when the robot is pressed against a goal, in inches
 // (LemLib units; / 2.54 converts cm). Front and back differ on the new robot.
 inline constexpr float kGoalResetFrontIn = 15.0f / 2.54f; // front of the robot against the goal
@@ -82,6 +95,16 @@ public:
     std::uint32_t poseResets() const;
 
     void donut(float theta, int timeout, DonutParams params = {}, bool async = true);
+    // Drive forwards until the claw, not the robot's centre, is on (x, y): it steers the robot to face the point and
+    // stops it clawOffsetIn() short, read every cycle (claw ahead of the robot's centre, in). Off line after a bad
+    // donut, it turns onto the pin instead of driving its centre to a fixed spot and knocking the pin away.
+    // distTraveled (waitUntil) counts the robot's centre.
+    void moveClawTo(float x, float y, std::function<float()> clawOffsetIn, int timeout, ClawPointParams params = {},
+                    bool async = true);
+    // Back onto the goal at (goalX, goalY) by the back point (kBackPointIn behind the centre), not the robot's centre:
+    // steers the back to face the goal and stops with that point on the goal's edge (kGoalRadiusIn out), so it squares
+    // up onto the goal even from off line. distTraveled (waitUntil) counts the robot's centre.
+    void moveBackTo(float goalX, float goalY, int timeout, ClawPointParams params = {}, bool async = true);
     // From the current pose to (x, y); headings are the robot's own facing at the exit and entry points.
     void curve(float x, float y, float exitHeading, float entryHeading, float exitLength, float entryLength,
                int timeout, CurveParams params = {});
@@ -99,6 +122,11 @@ public:
     bool resetFromGoalBack(float goalX, float goalY);
 
 private:
+    // moveClawTo() and moveBackTo(): drive (forwards, or backwards) until the point offsetIn() ahead of the centre
+    // along the drive direction is on (x, y).
+    void moveOffsetTo(float x, float y, std::function<float()> offsetIn, bool forwards, int timeout,
+                      ClawPointParams params, bool async);
+
     std::atomic<std::uint32_t> pose_resets_{0};
 };
 

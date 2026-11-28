@@ -82,15 +82,41 @@ void score() {
 // Pin drives use earlyExitRange 0.5: done within half an inch, instead of sitting in the drive's settle window (within
 // 1 in for 500 ms) before the pickup.
 
-// Block until the robot is within `within` in of (x, y) or the current motions end; for clamping while still driving in.
-void wait_near(float x, float y, float within) {
+// The claw's release point ahead of the robot's centre right now (in), from the arm's actual angle, so it follows the
+// arm as it finishes homing on the way to a pin.
+float claw_offset() {
+    return static_cast<float>(macros::claw_offset_in(macros::pose_now()));
+}
+
+// Block until the claw is within `within` in of (x, y) or the current motions end; for clamping while still driving in.
+void wait_claw_near(float x, float y, float within) {
     while (chassis.isInMotion()) {
         const lemlib::Pose pose = chassis.getPose();
-        if (std::hypot(pose.x - x, pose.y - y) <= within) {
+        const float h = lemlib::degToRad(pose.theta); // facing h points along (cos h, -sin h)
+        const float offset = claw_offset();
+        if (std::hypot(pose.x + offset * std::cos(h) - x, pose.y - offset * std::sin(h) - y) <= within) {
             return;
         }
         pros::delay(10);
     }
+}
+
+// Line method for a back-in: where the robot's line, straight back along its current heading, meets the circle the
+// robot's centre is on when its back point touches the goal (kBackPointIn + kGoalRadiusIn from the goal centre). The
+// robot backs to that point without steering off the line it is on. If the line misses the circle, the point on the
+// line closest to the goal.
+lemlib::Pose back_line_point(float goal_x, float goal_y) {
+    const lemlib::Pose pose = chassis.getPose();
+    const float h = lemlib::degToRad(pose.theta);
+    const float back_x = -std::cos(h); // facing h points along (cos h, -sin h); the back is the other way
+    const float back_y = std::sin(h);
+    const float gx = goal_x - pose.x;
+    const float gy = goal_y - pose.y;
+    const float along = gx * back_x + gy * back_y;             // goal centre's distance along the line
+    const float off_sq = gx * gx + gy * gy - along * along;   // its distance off the line, squared
+    const float standoff = crimson::kBackPointIn + crimson::kGoalRadiusIn;
+    const float t = off_sq <= standoff * standoff ? along - std::sqrt(standoff * standoff - off_sq) : along;
+    return {pose.x + t * back_x, pose.y + t * back_y, pose.theta};
 }
 
 // End a goal back-in as soon as the robot stops against the goal, instead of waiting out the drive's timeout: it
@@ -122,11 +148,8 @@ void wait_stopped(std::uint32_t timeout_ms) {
 void setup() {}
 
 void run() {
-    chassis.setPose(135.5, 72, 180); // the old start, turned to face blue
+    chassis.setPose(135.5, 73.5, 180); // the old start, turned to face blue, 2 in to the robot's right (+Y)
     claw::grab(); // hold the preload; the claw boots open
-    // Chain bar a little up off the hardstop (25 -> 40 deg, the claw ~4 cm higher, in front) so the preload doesn't
-    // drag on the tiles during the toggles and the drive out; the home after the drive brings it back down.
-    macros::aim({0.0, 40.0});
 
     // Side toggles one turn each (~0.3 s at 200 rpm), the right one 150 ms behind the left.
     pros::Motor toggle_left(ports::kSideToggleLeft);
@@ -134,40 +157,51 @@ void run() {
     toggle_left.move_relative(-360.0, 200);
     pros::delay(150);
     toggle_right.move_relative(-360.0, 200);
-    pros::delay(300);
+    pros::delay(50);
+    // 200 ms after the grab, once the claw has bitten: chain bar a little up off the hardstop (25 -> 40 deg, the claw
+    // ~4 cm higher, in front) so the preload doesn't drag on the tiles during the toggles and the drive out; the home
+    // after the drive brings it back down.
+    macros::aim({0.0, 40.0});
+    pros::delay(250);
     side_toggle_motors.brake();
 
     // Out to x = 120, in line with red goal 2, then square up and back straight into it.
-    chassis.moveToPoint(120, 72, 800); // 15.5 in
+    chassis.moveToPoint(120, 73.5, 800); // 15.5 in
     chassis.waitUntilDone();
-    // Only now, clear of the wall: home, then the lift goes to the preload height and the chain bar swings to 25 deg
-    // above L1 during the turn and the back-in. The pin stays clear of the goal. The last of the L1 swing starts on
-    // the slow last 6 in.
+    // Only now, clear of the wall: home, then the chain bar swings all the way to L1 during the turn and the back-in,
+    // with the lift 5 cm above the preload height so the pin stays clear of the goal. Once the robot is on the goal
+    // the lift slams down to 0.
     macros::home_async();
-    // L1's lift is 3 cm. This first pin releases 1.75 cm lower; later scores stay on the normal stages.
+    // This first pin releases 1.75 cm below L1; later scores stay on the normal stages.
     macros::Pose preload = stage(1);
     preload.lift_cm -= 1.75;
     macros::Pose hover = preload;
-    hover.arm_deg -= 25.0;
+    hover.lift_cm += 5.0;
     macros::aim_staged(hover, [] { return !subsystems::elevator::arm_pivot::homing(); });
     chassis.turnToHeading(90, 700);
     chassis.waitUntilDone();
-    // Back-ins (Roy's): full speed, then the last 6 in before contact at 50 so it seats without bouncing. Every one
-    // aims 1 in past touching the goal (centre kGoalStopIn from the goal's) and ends once the goal stops it.
-    chassis.moveToPoint(120, 89.5, 800, {.forwards = false}); // red goal 2, 16.5 in to contact
-    chassis.waitUntil(10.5); // 6 in before contact
+    // Back-ins (Roy's): full speed, then the last 6 in before contact at 50 so it seats without bouncing. Each is
+    // moveBackTo the goal itself: it steers the back onto the goal and aims the back point (4.5 in behind the centre)
+    // at the goal's edge (3 in out), and ends once the goal stops it.
+    chassis.moveBackTo(120, 96, 800); // red goal 2, 15 in to contact
+    chassis.waitUntil(9.0); // 6 in before contact
     chassis.cancelMotion();
-    chassis.moveToPoint(120, 89.5, 600, {.forwards = false, .maxSpeed = 50});
-    macros::aim(preload); // the rest of the L1 motion (the last 25 deg), during the slow last 6 in; it finishes in the donut
+    chassis.moveBackTo(120, 96, 600, {.maxSpeed = 50});
     wait_stopped(600);
     chassis.setPoseFromGoal(120, 96, {.distance = kGoalTouchIn});
+    // On red goal 2: slam (the lift all the way down to 0 cm, chain bar 4 deg past L1 to 316), score, then home
+    // during the donut.
+    macros::Pose slam = preload;
+    slam.lift_cm = 0.0;
+    slam.arm_deg = 316.0;
+    macros::aim(slam);
+    score();
 
     // skills right_start: donut(180, 1750) + moveToPoint(102.3, 96, 750)
     chassis.donut(180, 1650, {.forwards = false, .slowSpeed = 35, .reanchor = true, .goalDistance = kGoalTouchIn}); // facing pin (96, 96)
-    score(); // the preload, during the donut
     wait_homed(); // homed before the claw reaches the pin
-    chassis.moveToPoint(103.05, 96, 750, {.earlyExitRange = 0.5}); // claw on yellow pin (96, 96), 0.75 in short of skills' 102.3
-    wait_near(103.05, 96, 1);
+    chassis.moveClawTo(96, 96, claw_offset, 750, {.earlyExitRange = 0.5}); // claw onto yellow pin (96, 96)
+    wait_claw_near(96, 96, 1);
     claw::grab(); // clamp during the last inch
     chassis.waitUntilDone();
     // Hover: the lift goes to L2 but the chain bar stops at 270 on the way in, so it isn't still swinging back when the
@@ -177,10 +211,10 @@ void run() {
     hover_l2.arm_deg = 270.0;
     macros::aim(hover_l2);
     // Stops at contact (centre kGoalTouchIn from the goal's) instead of pushing 1 in past it into the goal.
-    chassis.moveToPoint(112.5, 96, 900, {.forwards = false}); // red goal 2, 9.45 in to contact
+    chassis.moveBackTo(120, 96, 900); // red goal 2, 9.45 in to contact
     chassis.waitUntil(3.45); // 6 in before contact
     chassis.cancelMotion();
-    chassis.moveToPoint(112.5, 96, 600, {.forwards = false, .maxSpeed = 50});
+    chassis.moveBackTo(120, 96, 600, {.maxSpeed = 50});
     wait_stopped(600); // still ends on a stall too, in case odometry is off and it reaches the goal early
     chassis.setPoseFromGoal(120, 96, {.distance = kGoalTouchIn});
     macros::aim(stage(2)); // finish the swing to L2 now that the robot is on the goal; it finishes in the donut
@@ -189,16 +223,16 @@ void run() {
     chassis.donut(-90, 1650, {.forwards = false, .slowSpeed = 35, .reanchor = true, .goalDistance = kGoalTouchIn}); // facing pin (120, 120)
     score(); // during the donut
     wait_homed(); // homed before the claw reaches the pin
-    chassis.moveToPoint(120, 112.95, 750, {.earlyExitRange = 0.5}); // claw on yellow pin (120, 120), 0.75 in short of skills' 113.7
-    wait_near(120, 112.95, 1);
+    chassis.moveClawTo(120, 120, claw_offset, 750, {.earlyExitRange = 0.5}); // claw onto yellow pin (120, 120)
+    wait_claw_near(120, 120, 1);
     claw::grab(); // clamp during the last inch
     chassis.waitUntilDone();
     pros::delay(100); // allow pneumatics to fully bite before whipping arm backward
     macros::aim(stage(3)); // lift and chain bar together while backing onto the goal
-    chassis.moveToPoint(120, 102.5, 900, {.forwards = false}); // red goal 2, 9.45 in to contact
+    chassis.moveBackTo(120, 96, 900); // red goal 2, 9.45 in to contact
     chassis.waitUntil(3.45); // 6 in before contact
     chassis.cancelMotion();
-    chassis.moveToPoint(120, 102.5, 600, {.forwards = false, .maxSpeed = 50});
+    chassis.moveBackTo(120, 96, 600, {.maxSpeed = 50});
     wait_stopped(600);
     chassis.setPoseFromGoal(120, 96, {.distance = kGoalTouchIn});
 
@@ -209,7 +243,7 @@ void run() {
     wait_homed(); // down to 35 deg before driving at the wall; the home finishes on the way
     macros::aim_lift({6.0, 30.0}); // higher than the old 4 cm so the claw bites the wall pin instead of catching it loose
     // claw on wall pin (141.8, 96): at 30 deg the claw is 7.09 in ahead of centre, so this puts it 0.5 in past the pin
-    chassis.moveToPoint(135.21, 96, 900, {.earlyExitRange = 0.5});
+    chassis.moveToPoint(135.21, 96, 900, {.minSpeed = 35, .earlyExitRange = 0.5}); // never under 35: rams into the pin and wall
     wait_stopped(900); // ends once stopped, on the target or against the pin and wall
     macros::pickup();
     // Two steps instead of a 250 ms wait for the bite: straight after the grip, the lift goes to L2-neutral and the
@@ -221,35 +255,37 @@ void run() {
     chassis.turnToPoint(120, 48, 500, {.forwards = false});
     chassis.waitUntilDone();
     macros::aim(stage(2, Goal::Neutral)); // L2 on the neutral goal, during the drive
-    // neutral goal (120, 48), centre kGoalTouchIn out on the line from the wall pin: seated in the aligner
-    chassis.moveToPoint(122.44, 55.09, 1300, {.forwards = false}); // 43.3 in to contact; stops at contact, not 1 in in
+    // neutral goal (120, 48), along the line from the wall pin: seated in the aligner. Line method: back straight
+    // along the heading the turn left it on, to where that line meets the goal.
+    const lemlib::Pose neutral = back_line_point(120, 48);
+    chassis.moveToPoint(neutral.x, neutral.y, 1300, {.forwards = false}); // 43.3 in to contact
     chassis.waitUntil(34.3); // 9 in before contact
     chassis.cancelMotion();
-    chassis.moveToPoint(122.44, 55.09, 800, {.forwards = false, .maxSpeed = 50}); // last 9 in at 50
+    chassis.moveToPoint(neutral.x, neutral.y, 800, {.forwards = false, .maxSpeed = 50}); // last 9 in at 50
     wait_stopped(900); // 9 in at 50 takes longer than 600
     chassis.setPoseFromGoal(120, 48, {.distance = kGoalTouchIn});
-
-    // Donut to 0 while scoring the wall pin, facing the next wall pin (141.8, 48).
-    chassis.donut(0, 1650, {.forwards = false, .slowSpeed = 35, .reanchor = true, .goalDistance = kGoalTouchIn}); // facing wall pin (141.8, 48)
-    score(); // during the donut
-    chassis.waitUntilDone();
-
-    // Final wall pin (141.8, 48), the same pickup as the first wall pin, then straight back onto the neutral goal as
-    // its L3. The robot ends the donut on the goal at (127.5, 48), facing the pin, 7.7 in from the pickup point.
-    wait_homed(); // down to 35 deg before driving at the wall; the home finishes on the way
-    macros::aim_lift({6.0, 30.0});
-    chassis.moveToPoint(135.21, 48, 900, {.earlyExitRange = 0.5}); // claw 0.5 in past the pin at 30 deg
-    wait_stopped(900); // ends once stopped, on the target or against the pin and wall
-    macros::pickup();
-    // Gentle lift-off as at the first wall pin; the swing to L3 waits for contact, too short a drive to finish it.
-    macros::Pose lift_off_l3 = stage(3, Goal::Neutral);
-    lift_off_l3.arm_deg = 90.0;
-    macros::aim(lift_off_l3);
-    chassis.moveToPoint(127.5, 48, 800, {.forwards = false, .maxSpeed = 50}); // neutral goal, 7.7 in to contact
-    wait_stopped(900);
-    chassis.setPoseFromGoal(120, 48, {.distance = kGoalTouchIn});
-    macros::aim(stage(3, Goal::Neutral)); // L3 on the neutral goal
-    score();
+    score(); // the wall pin, on the neutral goal (no donut for now)
+    // Cut for now (add back later): the last donut to 0 and the final wall pin (141.8, 48).
+//     // Donut to 0 while scoring the wall pin, facing the next wall pin (141.8, 48).
+//     chassis.donut(0, 1650, {.forwards = false, .slowSpeed = 35, .reanchor = true, .goalDistance = kGoalTouchIn}); // facing wall pin (141.8, 48)
+//     score(); // during the donut
+//     chassis.waitUntilDone();
+//     // Final wall pin (141.8, 48), the same pickup as the first wall pin, then straight back onto the neutral goal as
+//     // its L3. The robot ends the donut on the goal at (127.5, 48), facing the pin, 7.7 in from the pickup point.
+//     wait_homed(); // down to 35 deg before driving at the wall; the home finishes on the way
+//     macros::aim_lift({6.0, 30.0});
+//     chassis.moveToPoint(135.21, 48, 900, {.minSpeed = 35, .earlyExitRange = 0.5}); // claw 0.5 in past the pin at 30 deg
+//     wait_stopped(900); // ends once stopped, on the target or against the pin and wall
+//     macros::pickup();
+//     // Gentle lift-off as at the first wall pin; the swing to L3 waits for contact, too short a drive to finish it.
+//     macros::Pose lift_off_l3 = stage(3, Goal::Neutral);
+//     lift_off_l3.arm_deg = 90.0;
+//     macros::aim(lift_off_l3);
+//     chassis.moveBackTo(120, 48, 800, {.maxSpeed = 50}); // neutral goal, 7.7 in to contact
+//     wait_stopped(900);
+//     chassis.setPoseFromGoal(120, 48, {.distance = kGoalTouchIn});
+//     macros::aim(stage(3, Goal::Neutral)); // L3 on the neutral goal
+//     score();
 }
 
 }

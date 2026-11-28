@@ -53,7 +53,7 @@ struct Setpoint {
 };
 inline constexpr std::array<Setpoint, 8> kStageSetpoints{{
     {0.0, 30.0},               // home / intake: PID to 30 deg, then pushed onto the hardstop
-    {3.0, kArmScoreLowDeg},    // L1  20.5 cm (lift 3 cm up; was 0 / 17.5 cm, too low)
+    {4.3, kArmScoreLowDeg},    // L1  claw tip 24.5 cm up (39.6 + 4.3 - 29 cos 312 = 24.5; was lift 3)
     {20.0, kArmScoreLowDeg},   // L2  36.0 cm
     {0.0, kArmScoreHighDeg},   // L3  53.0 cm (the high angle already reaches it, lift stays down)
     {16.8, kArmScoreHighDeg},  // L4  70.0 cm

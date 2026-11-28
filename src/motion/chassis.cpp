@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include <optional>
+#include <utility>
 
 namespace crimson {
 
@@ -184,6 +185,105 @@ void Chassis::donut(float theta, int timeout, DonutParams params, bool async) {
         }
     }
 
+    distTraveled = -1;
+    endMotion();
+}
+
+void Chassis::moveClawTo(float x, float y, std::function<float()> clawOffsetIn, int timeout, ClawPointParams params,
+                         bool async) {
+    moveOffsetTo(x, y, std::move(clawOffsetIn), true, timeout, params, async);
+}
+
+void Chassis::moveBackTo(float goalX, float goalY, int timeout, ClawPointParams params, bool async) {
+    // The back point touching the goal's edge: robot centre kBackPointIn + kGoalRadiusIn from the goal's.
+    moveOffsetTo(goalX, goalY, [] { return kBackPointIn + kGoalRadiusIn; }, false, timeout, params, async);
+}
+
+void Chassis::moveOffsetTo(float x, float y, std::function<float()> offsetIn, bool forwards, int timeout,
+                           ClawPointParams params, bool async) {
+    requestMotionStart();
+    if (!motionRunning) {
+        return;
+    }
+
+    if (async) {
+        pros::Task task([this, x, y, offsetIn, forwards, timeout, params] {
+            moveOffsetTo(x, y, offsetIn, forwards, timeout, params, false);
+        });
+        endMotion();
+        pros::delay(kPeriodMs);
+        return;
+    }
+
+    lateralPID.reset();
+    angularPID.reset();
+    lateralSmallExit.reset();
+    lateralLargeExit.reset();
+
+    const lemlib::Pose start_pose = getPose();
+    const float max_speed = static_cast<float>(params.maxSpeed);
+    const float travel = forwards ? 1.0f : -1.0f; // the point leads along the facing, or trails behind it
+    const std::uint32_t start_time = pros::millis();
+    distTraveled = 0;
+
+    while (motionRunning && pros::millis() - start_time < static_cast<std::uint32_t>(timeout) &&
+           !lateralSmallExit.getExit() && !lateralLargeExit.getExit()) {
+        const lemlib::Pose pose = getPose();
+        distTraveled = std::hypot(pose.x - start_pose.x, pose.y - start_pose.y);
+
+        const float h = lemlib::degToRad(pose.theta); // facing h in the field frame points along (cos h, -sin h)
+        const float dir_x = travel * std::cos(h);     // the way the robot drives, toward the point
+        const float dir_y = -travel * std::sin(h);
+        const float offset = offsetIn();
+        const float dx = x - pose.x;
+        const float dy = y - pose.y;
+        const float distance = std::hypot(dx, dy);
+        // Along the drive direction, how far the offset point still is from (x, y) (negative: past it).
+        const float along = dx * dir_x + dy * dir_y - offset;
+        const float point_distance = std::hypot(x - (pose.x + offset * dir_x), y - (pose.y + offset * dir_y));
+
+        lateralSmallExit.update(along);
+        lateralLargeExit.update(along);
+        if (params.earlyExitRange > 0 && point_distance < params.earlyExitRange) {
+            break;
+        }
+        if (params.minSpeed > 0 && along < 0) {
+            break; // chaining: passed it
+        }
+
+        // Point the drive direction at (x, y). Once it is nearly under the robot's centre the bearing swings around,
+        // so stop steering.
+        float angular = 0;
+        if (distance > 2.0f) {
+            float heading = lemlib::radToDeg(std::atan2(-dy, dx)); // facing that points at (x, y)
+            if (!forwards) {
+                heading += 180.0f; // the back points at it
+            }
+            angular = std::clamp(angularPID.update(lemlib::angleError(heading, pose.theta, false)), -max_speed,
+                                 max_speed);
+        }
+        float lateral = std::clamp(lateralPID.update(along), -max_speed, max_speed);
+        if (params.minSpeed > 0 && lateral > 0 && lateral < params.minSpeed) {
+            lateral = static_cast<float>(params.minSpeed);
+        }
+        lateral *= travel;
+
+        float left = lateral + angular;
+        float right = lateral - angular;
+        const float ratio = std::max(std::fabs(left), std::fabs(right)) / max_speed;
+        if (ratio > 1) {
+            left /= ratio;
+            right /= ratio;
+        }
+        drivetrain.leftMotors->move(static_cast<std::int32_t>(std::lround(left)));
+        drivetrain.rightMotors->move(static_cast<std::int32_t>(std::lround(right)));
+        pros::delay(kPeriodMs);
+    }
+
+    if (params.minSpeed == 0) {
+        drivetrain.leftMotors->move(0);
+        drivetrain.rightMotors->move(0);
+    }
     distTraveled = -1;
     endMotion();
 }
