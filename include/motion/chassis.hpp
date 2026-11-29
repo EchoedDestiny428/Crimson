@@ -22,6 +22,13 @@ struct DonutParams {
     // timeout (every match donut in runs 37 and 39 that didn't hang). 0 (the default) leaves it off; PointWeaver writes
     // it per donut. Keep it right after earlyExitRange: generated code names the fields in this order.
     int minInner = 0;
+    // Stall rescue: from kStallAfterMs into the donut, if the turn is at its full split (not settling) but the heading
+    // moved under 3.75 deg in the last 150 ms (25 deg/s), the inner side drives at stallInner (out of 127, the same way
+    // as minInner) for 250 ms, the outer side unchanged, then it carries on; it can repeat. Logged stalls (runs 37 p7, 39
+    // p3, 98 p1, 99 p7) first went under 25 deg/s 0.45-0.59 s in, working donuts never under 39.9; in run 99 the left side
+    // at +7-10 V pivoted a jammed robot free. 0 (the default) leaves it off. Keep it right after minInner: generated code
+    // names the fields in this order.
+    int stallInner = 0;
     // Re-anchor: the goal stays in the hole through a donut, so when it ends the pose is put back on that goal (where
     // it was at the start, goal distance along the new heading), wiping out what odometry drifted while spinning
     // (0.1-0.35 in a donut in the 2026-11-27 logs). Only if the donut really stayed on the goal: the IMU heading ended
@@ -89,6 +96,9 @@ public:
     float lastResetDx() const;
     float lastResetDy() const;
     std::uint32_t poseResetSkips() const;
+    // setPoseFromGoal resets applied by its fallback: the push timed out, but the robot had settled against the goal
+    // (moved under 0.5 in over the push's last 200 ms) and the correction was 2 in or less. Counted as resets too.
+    std::uint32_t poseResetFallbacks() const;
 
     // Camera feed (vision/localizer): shifts the pose by (dx, dy) field-frame inches without counting as a teleport
     // (poseResets() stays put), and keeps the running total, so the localizer can tell its own shifts apart from
@@ -126,6 +136,9 @@ private:
     std::atomic<float> reset_dx_{0.0f};
     std::atomic<float> reset_dy_{0.0f};
     std::atomic<std::uint32_t> reset_skips_{0};
+    std::atomic<std::uint32_t> reset_fallbacks_{0};
+    // How far raw odometry moved over the last push's last 200 ms (in), for setPoseFromGoal's fallback; NaN if unknown.
+    float last_push_net_in_ = 0.0f;
     std::atomic<float> nudge_x_{0.0f};
     std::atomic<float> nudge_y_{0.0f};
     pros::Mutex pose_mutex_; // setPose, nudge and sample

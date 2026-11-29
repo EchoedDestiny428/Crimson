@@ -22,6 +22,9 @@ constexpr double kPreloadHoverDeg = 25.0;
 constexpr float kLowerWithinIn = 6.0f;
 constexpr std::uint32_t kGripMs = 150;
 constexpr double kArmLowDeg = 60.0;
+constexpr std::uint32_t kClawLowMaxMs = 1200;
+constexpr double kLiftStillCm = 0.1;
+constexpr std::uint32_t kLiftStillMs = 100;
 
 bool lift_arrived() {
     return std::fabs(macros::pose_now().lift_cm - macros::target_now().lift_cm) < kArriveLiftCm;
@@ -79,7 +82,22 @@ void wait_arrived(std::uint32_t timeout_ms) {
 }
 
 void wait_claw_low() {
-    wait_until([] { return macros::pose_now().arm_deg < kClawLowDeg && lift_arrived(); }, 2000);
+    const std::uint32_t start = pros::millis();
+    double still_lift = macros::pose_now().lift_cm;
+    std::uint32_t still_since = start;
+    while (true) {
+        const std::uint32_t now = pros::millis();
+        const macros::Pose pose = macros::pose_now();
+        if (std::fabs(pose.lift_cm - still_lift) >= kLiftStillCm) {
+            still_lift = pose.lift_cm;
+            still_since = now;
+        }
+        const bool lift_done = lift_arrived() || now - still_since >= kLiftStillMs;
+        if ((pose.arm_deg < kClawLowDeg && lift_done) || now - start >= kClawLowMaxMs) {
+            return;
+        }
+        pros::delay(10);
+    }
 }
 
 void score() {
@@ -145,14 +163,14 @@ void setup() {
 void red_snacky_main() {
     pros::delay(450);
     telemetry::mark(1001);
-    chassis.moveToPoint(120, 96, 900, {.forwards = false}); // red goal 2, note: Red goal 2, backing straight up x = 120. Slowed for the last ~10 in at 40/127. Crimson swings the chain bar to a hover during this back-in, finishes the swing on the goal after the reset, and drops the preload during the donut. Re-seat before the donut: the swing on the goal rocks the robot (run 39: 1.4 in of false odometry travel), so the donut would orbit the wrong goal. Donut 127/25, the robot default since 2026-11-28 (at 127/35 the donuts slipped off their goals: runs 53, 55, 57; at 127/25 p3 stayed on). Min inner 25 = the slow speed, so it holds the 127/25 split to its exit. Donut 1800 ms (the ghost estimate at 127/25: ~1.55 s for ~110 deg); the timeout only matters if it hangs. Donut to 180 faces pin (96, 96). Exit 3 (not the robot-wide 6): held at full speed, the robot coasts a few degrees after the motors cut, so it ends near the heading and the pin drive goes straight out and back (tune from the next log; 0 would overshoot and settle). Hold into the goal 40 (run 50: with the drive off after the reset, the arm finishing its swing on the goal rocked the robot forward off it and the donut never grabbed): keep pushing in until the donut takes over.
+    chassis.moveToPoint(120, 96, 600, {.forwards = false}); // red goal 2, note: Red goal 2, backing straight up x = 120. Slowdown 0.75 (was 0.5, 0.4 before): it still hit goal 2 at ~25 in/s with the arm already swung back over the goal and tipped back ~20 deg, wheels off the ground for 0.4 s (runs 101-105, video), costing ~0.9 s (the slow part and the reset push ran out). The back-ins that touch at 3-15 in/s never tip. Crimson swings the chain bar to a hover during this back-in, finishes the swing on the goal after the reset, and drops the preload during the donut. Re-seat before the donut: the swing on the goal rocks the robot (run 39: 1.4 in of false odometry travel), so the donut would orbit the wrong goal. Donut 127/25, the robot default since 2026-11-28 (at 127/35 the donuts slipped off their goals: runs 53, 55, 57; at 127/25 p3 stayed on). Min inner 25 = the slow speed, so it holds the 127/25 split to its exit. Donut 1800 ms (the ghost estimate at 127/25: ~1.55 s for ~110 deg); the timeout only matters if it hangs. Donut to 180 faces pin (96, 96). Exit: the robot-wide 6. Held at full speed it coasts 6-9 deg after the exit (runs 57, 99), so it lands about on the heading (at exit 3 it ended 4-6 deg past). Hold into the goal 40 (run 50: with the drive off after the reset, the arm finishing its swing on the goal rocked the robot forward off it and the donut never grabbed): keep pushing in until the donut takes over. Stall rescue 100: if the donut stops turning (a jammed or slipping seat: run 99 p7, run 98 p1), the inside wheels drive at 100 for a moment to break it free.
     telemetry::mark(1002);
     macros::aim(preload_hover());
-    chassis.waitUntil(17.11);
+    chassis.waitUntil(7.13);
     telemetry::mark(1003);
     chassis.cancelMotion();
     telemetry::mark(1004);
-    chassis.moveToPoint(120, 96, 400, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // last 40%
+    chassis.moveToPoint(120, 96, 1200, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // last 75%
     telemetry::mark(1005);
     chassis.waitUntilDone();
     telemetry::mark(1006);
@@ -162,14 +180,14 @@ void red_snacky_main() {
     wait_until(arrived_still, 800);
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .maxCorrection = 3, .pushPower = 0, .holdPower = 40}); // again, before the donut
     telemetry::mark(1008);
-    chassis.donut(180, 1800, {.forwards = false, .earlyExitRange = 3, .minInner = 25});
+    chassis.donut(180, 1800, {.forwards = false, .earlyExitRange = 6, .minInner = 25, .stallInner = 100});
     telemetry::mark(1009);
     score();
     wait_claw_low();
     chassis.moveToPoint(102.3, 96, 950, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (96, 96), note: Claw on yellow pin (96, 96). Snapped (robot at 102.3); RedSnacky stopped 0.75 in short, at 103.05, if the grab suffers. Exit 0.5 in: done within half an inch instead of LemLib's settle. Mechanism: wait_homed() before this drive; claw::grab() when within 1 in (clamp in the last inch); then aim(stage(2)) while backing onto the goal.
     telemetry::mark(1010);
     grab_near(102.3, 96);
-    chassis.moveToPoint(120, 96, 750, {.forwards = false}); // red goal 2, note: Red goal 2 again. Mechanism: wait until the chain bar arrives before the donut so it doesn't lever the goal off; score during the donut. Donut 127/25, the robot default since 2026-11-28 (at 127/35 the donuts slipped off their goals: runs 53, 55, 57; at 127/25 p3 stayed on). Min inner 25 = the slow speed, so it holds the 127/25 split to its exit. This one walked off goal 2 at 127/35 (run 53: 7.2 -> 11 in from its centre). Run 39 hung here after a crooked seat (p2 arrived 24 deg off). Faces pin (120, 120). Exit 3 (not the robot-wide 6): held at full speed, the robot coasts a few degrees after the motors cut, so it ends near the heading and the pin drive goes straight out and back (tune from the next log; 0 would overshoot and settle). Hold into the goal 40 (run 50: with the drive off after the reset, the arm finishing its swing on the goal rocked the robot forward off it and the donut never grabbed): keep pushing in until the donut takes over.
+    chassis.moveToPoint(120, 96, 750, {.forwards = false}); // red goal 2, note: Red goal 2 again. Mechanism: wait until the chain bar arrives before the donut so it doesn't lever the goal off; score during the donut. Donut 127/25, the robot default since 2026-11-28 (at 127/35 the donuts slipped off their goals: runs 53, 55, 57; at 127/25 p3 stayed on). Min inner 25 = the slow speed, so it holds the 127/25 split to its exit. This one walked off goal 2 at 127/35 (run 53: 7.2 -> 11 in from its centre). Run 39 hung here after a crooked seat (p2 arrived 24 deg off). Faces pin (120, 120). Exit: the robot-wide 6. Held at full speed it coasts 6-9 deg after the exit (runs 57, 99), so it lands about on the heading (at exit 3 it ended 4-6 deg past). Hold into the goal 40 (run 50: with the drive off after the reset, the arm finishing its swing on the goal rocked the robot forward off it and the donut never grabbed): keep pushing in until the donut takes over. Stall rescue 100: if the donut stops turning (a jammed or slipping seat: run 99 p7, run 98 p1), the inside wheels drive at 100 for a moment to break it free.
     telemetry::mark(1011);
     macros::aim(macros::stage(2));
     chassis.waitUntil(7.08);
@@ -183,7 +201,7 @@ void red_snacky_main() {
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(1016);
     wait_arrived(800);
-    chassis.donut(-90, 1300, {.forwards = false, .earlyExitRange = 3, .minInner = 25});
+    chassis.donut(-90, 1300, {.forwards = false, .earlyExitRange = 6, .minInner = 25, .stallInner = 100});
     telemetry::mark(1017);
     score();
     wait_claw_low();
@@ -194,75 +212,77 @@ void red_snacky_main() {
     telemetry::mark(1019);
     pros::delay(100);
     telemetry::mark(1020);
-    chassis.moveToPoint(120, 96, 700, {.forwards = false}); // red goal 2, note: Red goal 2, third pin, last part at 40/127. Mechanism: score during the donut, then wait until the claw is low before driving at the wall. Donut 127/25, the robot default since 2026-11-28 (at 127/35 the donuts slipped off their goals: runs 53, 55, 57; at 127/25 p3 stayed on). Min inner 25 = the slow speed, so it holds the 127/25 split to its exit. Donut 1300 ms, so a start 10-15 deg late still finishes. Donut to 0 faces the wall pin. Exit 3 (not the robot-wide 6): held at full speed, the robot coasts a few degrees after the motors cut, so it ends near the heading and the pin drive goes straight out and back (tune from the next log; 0 would overshoot and settle). Hold into the goal 40 (run 50: with the drive off after the reset, the arm finishing its swing on the goal rocked the robot forward off it and the donut never grabbed): keep pushing in until the donut takes over.
+    chassis.moveToPoint(120, 96, 600, {.forwards = false}); // red goal 2, note: Red goal 2, third pin. Slowdown 0.7 (was 0.6: run 99 hit the goal at 24 in/s with the L3 swing landing in the push, which rocked it so the reset never saw it still and was skipped). Re-seat before the donut: puts the pose back on goal 2 even when the reset was skipped (run 99: 1.1 in off, so the wall-pin-5 drive came in too close, got no heading correction and ended 4 in low, 18 deg off). Mechanism: score during the donut, then wait until the claw is low before driving at the wall. Donut 127/25, the robot default since 2026-11-28 (at 127/35 the donuts slipped off their goals: runs 53, 55, 57; at 127/25 p3 stayed on). Min inner 25 = the slow speed, so it holds the 127/25 split to its exit. Donut 1300 ms, so a start 10-15 deg late still finishes. Donut to 0 faces the wall pin. Exit: the robot-wide 6. Held at full speed it coasts 6-9 deg after the exit (runs 57, 99), so it lands about on the heading (at exit 3 it ended 4-6 deg past). Hold into the goal 40 (run 50: with the drive off after the reset, the arm finishing its swing on the goal rocked the robot forward off it and the donut never grabbed): keep pushing in until the donut takes over. Stall rescue 100: if the donut stops turning (a jammed or slipping seat: run 99 p7, run 98 p1), the inside wheels drive at 100 for a moment to break it free.
     telemetry::mark(1021);
     macros::aim(macros::stage(3));
-    chassis.waitUntil(7.08);
+    chassis.waitUntil(5.31);
     telemetry::mark(1022);
     chassis.cancelMotion();
     telemetry::mark(1023);
-    chassis.moveToPoint(120, 96, 350, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // last 60%
+    chassis.moveToPoint(120, 96, 450, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // last 70%
     telemetry::mark(1024);
     chassis.waitUntilDone();
     telemetry::mark(1025);
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(1026);
-    chassis.donut(0, 1300, {.forwards = false, .earlyExitRange = 3, .minInner = 25});
+    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .maxCorrection = 3, .pushPower = 0, .holdPower = 40}); // again, before the donut
     telemetry::mark(1027);
+    chassis.donut(0, 1300, {.forwards = false, .earlyExitRange = 6, .minInner = 25, .stallInner = 100});
+    telemetry::mark(1028);
     score();
     macros::aim_lift(kWallPin);
     wait_claw_low();
     chassis.moveToPoint(135.5, 96, 850, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (141.8, 96), note: Claw on wall pin 5. Turns toward goal 1a right away: with its nose ~1 in from the wall, the turn runs a corner into the wall and the wall cups (on purpose: it levers the pin out of its holder). Mechanism: aim_lift({6 cm, 30 deg}) before the drive; claw grab on arrival; aim(stage(2, neutral)) during the turn and the drive to goal 1a.
-    telemetry::mark(1028);
-    chassis.waitUntilDone();
     telemetry::mark(1029);
+    chassis.waitUntilDone();
+    telemetry::mark(1030);
     grab_now();
     pros::delay(150);
-    telemetry::mark(1030);
-    chassis.turnToPoint(120, 48, 850, {.forwards = false, .minSpeed = 1, .earlyExitRange = 3}); // facing point 7
     telemetry::mark(1031);
-    macros::aim(macros::stage(2));
-    chassis.moveToPoint(120, 48, 1250, {.forwards = false, .maxSpeed = 100, .earlyExitRange = 11}); // goal 1, note: Neutral goal 1a. Max 100: run 39 tipped back 13 deg braking from ~61 in/s with the lift at 27 cm (run 37 hit the goal at ~60 in/s and tipped 32 deg). Slowed for the last ~22 in (0.45). Exit 11 (not 8): goal 1a is touched ~2.5 in early, so the slow part ends before the touch and the reset's 40/127 push seats it. Crimson keeps the lift at L2 height on the fast part and raises it after the slow part starts. Donut 127/25, the robot default since 2026-11-28 (at 127/35 the donuts slipped off their goals: runs 53, 55, 57; at 127/25 p3 stayed on). Min inner 25 = the slow speed, so it holds the 127/25 split to its exit. Donut 72 deg to face wall pin 4, 1250 ms. Exit 3 (not the robot-wide 6): held at full speed, the robot coasts a few degrees after the motors cut, so it ends near the heading and the pin drive goes straight out and back (tune from the next log; 0 would overshoot and settle). Hold into the goal 40 (run 50: with the drive off after the reset, the arm finishing its swing on the goal rocked the robot forward off it and the donut never grabbed): keep pushing in until the donut takes over.
+    chassis.turnToPoint(120, 48, 800, {.forwards = false, .minSpeed = 1, .earlyExitRange = 3}); // facing point 7
     telemetry::mark(1032);
-    chassis.waitUntil(27.74);
+    macros::aim(macros::stage(2));
+    chassis.moveToPoint(122.5, 48, 1250, {.forwards = false, .maxSpeed = 100, .earlyExitRange = 11}); // goal 1, note: Neutral goal 1a. Max 100: run 39 tipped back 13 deg braking from ~61 in/s with the lift at 27 cm (run 37 hit the goal at ~60 in/s and tipped 32 deg). Slowed for the last ~22 in (0.45). Exit 11 (not 8): goal 1a is touched ~2.5 in early, so the slow part ends before the touch and the reset's 40/127 push seats it. Crimson keeps the lift at L2 height on the fast part and raises it after the slow part starts. Donut 127/35 here (the robot default is 127/25): goal 1a's seat twists the robot 7-18 deg and the outer side can jam on the post; all three 127/35 donuts here turned, the one at 127/25 jammed (run 99). Min inner 35 = the slow speed. Donut to face wall pin 4: 84-91 deg after the twist, 1600 ms (at 1250 runs 51 and 53 were still 6 deg short). Exit: the robot-wide 6. Held at full speed it coasts 6-9 deg after the exit (runs 57, 99), so it lands about on the heading (at exit 3 it ended 4-6 deg past). Hold into the goal 40 (run 50: with the drive off after the reset, the arm finishing its swing on the goal rocked the robot forward off it and the donut never grabbed): keep pushing in until the donut takes over. Stall rescue 100: if the donut stops turning (a jammed or slipping seat: run 99 p7, run 98 p1), the inside wheels drive at 100 for a moment to break it free. Aim +2.5 in x (drive at (122.5, 48); the reset and donut stay on the goal): every run the post met the robot ~2.5 in right of the notch although odometry aimed straight (runs 39-105), so the donut walked off (pivot ~2 in right) or jammed (~4 in right). Tune it from the p7 reset: once centred, its x correction reads the real miss.
     telemetry::mark(1033);
-    chassis.cancelMotion();
+    chassis.waitUntil(27.35);
     telemetry::mark(1034);
-    chassis.moveToPoint(120, 48, 1050, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 11}); // last 45%
+    chassis.cancelMotion();
     telemetry::mark(1035);
+    chassis.moveToPoint(122.5, 48, 1050, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 11}); // last 45%
+    telemetry::mark(1036);
     lift_to(macros::stage(2, kNeutral).lift_cm);
     chassis.waitUntilDone();
-    telemetry::mark(1036);
-    chassis.setPoseFromGoal(120, 48, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(1037);
-    chassis.donut(0, 1250, {.forwards = false, .earlyExitRange = 3, .minInner = 25});
+    chassis.setPoseFromGoal(120, 48, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(1038);
+    chassis.donut(0, 1600, {.forwards = false, .slowSpeed = 35, .earlyExitRange = 6, .minInner = 35, .stallInner = 100});
+    telemetry::mark(1039);
     score();
     macros::aim_lift(kWallPin);
     wait_claw_low();
     chassis.moveToPoint(135.5, 48, 850, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (141.8, 48), note: Claw on wall pin 4 (141.8, 48). Mechanism: wait for the home before the drive (the claw can't come down on the wall); claw grab on arrival; aim(stage(3, neutral)) while backing.
-    telemetry::mark(1039);
+    telemetry::mark(1040);
     grab_on_arrival();
     chassis.moveToPoint(120, 48, 700, {.forwards = false}); // goal 1, note: Neutral goal 1a again, 15 in back from the wall pin: most of it slowed (the slow part has to start 2 in before its exit line). Mechanism: score (wait arrived, drop). The 250 ms is the scoring dwell; the auton ends here.
-    telemetry::mark(1040);
+    telemetry::mark(1041);
     macros::aim(macros::stage(3, kNeutral));
     chassis.waitUntil(5.43);
-    telemetry::mark(1041);
-    chassis.cancelMotion();
     telemetry::mark(1042);
-    chassis.moveToPoint(120, 48, 300, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // last 65%
+    chassis.cancelMotion();
     telemetry::mark(1043);
-    chassis.waitUntilDone();
+    chassis.moveToPoint(120, 48, 300, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // last 65%
     telemetry::mark(1044);
-    chassis.setPoseFromGoal(120, 48, {.distance = 7.17});
+    chassis.waitUntilDone();
     telemetry::mark(1045);
+    chassis.setPoseFromGoal(120, 48, {.distance = 7.17});
+    telemetry::mark(1046);
     release_when_arrived();
     pros::delay(250);
-    telemetry::mark(1046);
+    telemetry::mark(1047);
 }
 
 void run() {
-    telemetry::route("default #ea2c339c");
+    telemetry::route("default #4ec805b8");
     chassis.setPose(135.4, 72, 90);
     grab_now();
     flick_side_toggles();

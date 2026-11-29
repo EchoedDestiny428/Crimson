@@ -1,8 +1,10 @@
 #include "motion/chassis.hpp"
 #include "pros/rtos.hpp"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <optional>
 
 namespace crimson {
@@ -16,6 +18,17 @@ constexpr float kSettleWindowDeg = 90.0f;
 // stillInPerS (checked every kPeriodMs tick) for kStoppedMs, after at least kPushMinMs of pushing (so a robot still
 // rolling in isn't mistaken for stopped).
 constexpr std::uint32_t kStoppedMs = 60;
+// setPoseFromGoal's fallback (see poseResetFallbacks()): a push that timed out still resets if raw odometry moved under
+// kFallbackNetIn over its last kFallbackWindowMs and the correction is at most kFallbackMaxCorrectionIn. Run 99 p5 moved
+// 0.16 in over its last 200 ms, rocking against the goal (a 1.14 in correction); a real miss at 40/127 moves 3 in or more.
+constexpr float kFallbackNetIn = 0.5f;
+constexpr std::uint32_t kFallbackWindowMs = 200;
+constexpr float kFallbackMaxCorrectionIn = 2.0f;
+// donut()'s stall rescue (DonutParams::stallInner).
+constexpr std::uint32_t kStallAfterMs = 300;
+constexpr std::uint32_t kStallWindowMs = 150;
+constexpr float kStallDeg = 3.75f; // 25 deg/s over kStallWindowMs
+constexpr std::uint32_t kStallBoostMs = 250;
 constexpr std::uint32_t kPushMinMs = 80;
 
 struct LemlibPoint {
@@ -94,6 +107,10 @@ std::uint32_t Chassis::poseResetSkips() const {
     return reset_skips_;
 }
 
+std::uint32_t Chassis::poseResetFallbacks() const {
+    return reset_fallbacks_;
+}
+
 void Chassis::setPose(lemlib::Pose pose, bool radians) {
     setPose(pose.x, pose.y, pose.theta, radians);
 }
@@ -160,6 +177,15 @@ void Chassis::donut(float theta, int timeout, DonutParams params, bool async) {
     std::optional<float> previous_raw_error;
     bool settling = false;
     distTraveled = 0;
+    // stallInner: the heading over the last few hundred ms, and the boost in progress
+    struct Heading {
+        std::uint32_t ms;
+        float deg;
+    };
+    std::array<Heading, 32> headings{};
+    std::size_t heading_count = 0;
+    std::uint32_t boost_until = 0;
+    std::uint32_t next_stall_check = 0;
 
     while (motionRunning && pros::millis() - start_time < static_cast<std::uint32_t>(timeout) &&
            !angularLargeExit.getExit() && !angularSmallExit.getExit()) {
@@ -189,8 +215,40 @@ void Chassis::donut(float theta, int timeout, DonutParams params, bool async) {
                 spin = std::copysign(least, error);
             }
         }
-        drivetrain.leftMotors->move(static_cast<std::int32_t>(std::lround(push + spin)));
-        drivetrain.rightMotors->move(static_cast<std::int32_t>(std::lround(push - spin)));
+        float left = push + spin;
+        float right = push - spin;
+        if (params.stallInner > 0) {
+            const std::uint32_t now_ms = pros::millis();
+            headings[heading_count % headings.size()] = {now_ms, heading};
+            ++heading_count;
+            const bool full_split = std::fabs(spin) >= max_spin - 0.5f;
+            if (boost_until == 0 && !settling && full_split && now_ms - start_time >= kStallAfterMs &&
+                now_ms >= next_stall_check) {
+                // the newest heading at least kStallWindowMs old
+                const std::size_t kept = std::min(heading_count, headings.size());
+                for (std::size_t back = 1; back <= kept; ++back) {
+                    const Heading& then = headings[(heading_count - back) % headings.size()];
+                    if (now_ms - then.ms >= kStallWindowMs) {
+                        if (std::fabs(lemlib::angleError(heading, then.deg, false)) < kStallDeg) {
+                            boost_until = now_ms + kStallBoostMs;
+                        }
+                        break;
+                    }
+                }
+            }
+            if (boost_until != 0) {
+                if (now_ms < boost_until && !settling) {
+                    // the inner side (the slower one) at stallInner, the same way it's already going; outer unchanged
+                    float& inner = std::fabs(left) <= std::fabs(right) ? left : right;
+                    inner = std::copysign(static_cast<float>(params.stallInner), inner);
+                } else {
+                    boost_until = 0;
+                    next_stall_check = now_ms + kStallWindowMs; // a fresh window before it can boost again
+                }
+            }
+        }
+        drivetrain.leftMotors->move(static_cast<std::int32_t>(std::lround(left)));
+        drivetrain.rightMotors->move(static_cast<std::int32_t>(std::lround(right)));
         pros::delay(kPeriodMs);
     }
 
@@ -236,10 +294,20 @@ bool Chassis::pushUntilStopped(bool forwards, int power, int timeoutMs, float st
     lemlib::Pose last = raw_pose();
     std::uint32_t stopped_since = 0;
     bool contact = false;
+    // the raw pose over the last few hundred ms, for setPoseFromGoal's fallback
+    struct Sample {
+        std::uint32_t ms;
+        float x;
+        float y;
+    };
+    std::array<Sample, 32> samples{};
+    std::size_t sample_count = 0;
+    samples[sample_count++ % samples.size()] = {start, last.x, last.y};
     while (pros::millis() - start < static_cast<std::uint32_t>(timeoutMs)) {
         pros::delay(kPeriodMs);
         const std::uint32_t now_ms = pros::millis();
         const lemlib::Pose pose = raw_pose();
+        samples[sample_count++ % samples.size()] = {now_ms, pose.x, pose.y};
         const bool still = std::hypot(pose.x - last.x, pose.y - last.y) < still_in_per_tick;
         last = pose;
         if (!still || now_ms - start < kPushMinMs) {
@@ -253,6 +321,17 @@ bool Chassis::pushUntilStopped(bool forwards, int power, int timeoutMs, float st
     }
     drivetrain.leftMotors->move(0);
     drivetrain.rightMotors->move(0);
+    // net movement over the last kFallbackWindowMs (NaN if the push was shorter than that)
+    last_push_net_in_ = std::numeric_limits<float>::quiet_NaN();
+    const Sample& newest = samples[(sample_count - 1) % samples.size()];
+    const std::size_t kept = std::min(sample_count, samples.size());
+    for (std::size_t back = 1; back <= kept; ++back) {
+        const Sample& then = samples[(sample_count - back) % samples.size()];
+        if (newest.ms - then.ms >= kFallbackWindowMs) {
+            last_push_net_in_ = std::hypot(newest.x - then.x, newest.y - then.y);
+            break;
+        }
+    }
     return contact;
 }
 
@@ -265,15 +344,20 @@ bool Chassis::setPoseFromGoal(float goalX, float goalY, GoalPoseParams params) {
             drivetrain.rightMotors->move(power);
         }
     };
-    // Push toward the goal until odometry stops: then the robot is really against it.
+    // Push toward the goal until odometry stops: then the robot is really against it. If the push times out still
+    // moving a little (rocking against the goal), the fallback resets anyway when it had nearly settled and the
+    // correction is small (kFallback*); anything else (it missed the goal, or slid) isn't trusted.
+    bool fallback = false;
     if (params.pushPower > 0 &&
         !pushUntilStopped(params.forwards, params.pushPower, params.pushTimeout, params.stillInPerS)) {
-        // never stopped against anything: don't trust a reset
-        reset_dx_ = 0.0f;
-        reset_dy_ = 0.0f;
-        ++reset_skips_;
-        hold();
-        return false;
+        if (!(last_push_net_in_ < kFallbackNetIn)) { // also catches NaN: too short to tell
+            reset_dx_ = 0.0f;
+            reset_dy_ = 0.0f;
+            ++reset_skips_;
+            hold();
+            return false;
+        }
+        fallback = true;
     }
     const lemlib::Pose now = getPose();
     const float heading = lemlib::degToRad(now.theta);
@@ -283,7 +367,8 @@ bool Chassis::setPoseFromGoal(float goalX, float goalY, GoalPoseParams params) {
     // Facing heading h in the field frame points along (cos h, -sin h).
     const float x = goalX + side * distance * std::cos(heading);
     const float y = goalY - side * distance * std::sin(heading);
-    if (std::hypot(x - now.x, y - now.y) > params.maxCorrection) {
+    const float max_correction = fallback ? std::min(params.maxCorrection, kFallbackMaxCorrectionIn) : params.maxCorrection;
+    if (std::hypot(x - now.x, y - now.y) > max_correction) {
         reset_dx_ = 0.0f; // for the log: this reset was skipped
         reset_dy_ = 0.0f;
         ++reset_skips_;
@@ -291,6 +376,9 @@ bool Chassis::setPoseFromGoal(float goalX, float goalY, GoalPoseParams params) {
         return false;
     }
     setPose(x, y, now.theta); // logs the correction
+    if (fallback) {
+        ++reset_fallbacks_;
+    }
     hold();
     return true;
 }

@@ -49,6 +49,9 @@ void initialize() {
     logger.register_field("claw_closed", [](const void*) { return elevator::claw::is_closed() ? 1.0 : 0.0; });
     logger.register_field("elev_settled", [](const void*) { return elevator::macros::settled() ? 1.0 : 0.0; });
     logger.register_field("arm_homing", [](const void*) { return elevator::arm_pivot::homing() ? 1.0 : 0.0; });
+    // Goal resets setPoseFromGoal applied by its fallback (the push timed out but the robot had settled): also in
+    // pose_resets.
+    logger.register_field("pose_reset_fallbacks", [](const void*) { return static_cast<double>(chassis.poseResetFallbacks()); });
     logger.start();
 
     screen::start();
