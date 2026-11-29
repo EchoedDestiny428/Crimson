@@ -43,12 +43,8 @@ constexpr std::array<crimson::DonutParams, 5> kGoal2Settings{{
     {.forwards = false, .earlyExitRange = 2, .stallInner = 100, .kP = 40, .kD = 240},
 }};
 
-// A, B and C at 127/35, as goal 1a runs.
-constexpr std::array<crimson::DonutParams, 3> kGoal1aSettings{{
-    {.forwards = false, .slowSpeed = 35, .earlyExitRange = 6, .minInner = 35, .stallInner = 100},
-    {.forwards = false, .slowSpeed = 35, .earlyExitRange = 9, .minInner = 35, .stallInner = 100},
-    {.forwards = false, .slowSpeed = 35, .earlyExitRange = 2, .stallInner = 100, .kP = 40, .kD = 200},
-}};
+// A, C and E (E won on goal 2, run 115), at 127/25 like every goal. Marks: setting 0 = A, 1 = C, 2 = E.
+constexpr std::array<crimson::DonutParams, 3> kGoal1aSettings{{kGoal2Settings[0], kGoal2Settings[2], kGoal2Settings[4]}};
 
 template <std::size_t N>
 void run_bench(const Bench& bench, const std::array<crimson::DonutParams, N>& settings) {

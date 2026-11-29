@@ -11,7 +11,7 @@ namespace autons {
 
 namespace {
 
-constexpr std::string_view kDefaultRoutine = "Donut bench";
+constexpr std::string_view kDefaultRoutine = "Skills";
 
 struct Routine {
     const char* name;
@@ -24,7 +24,7 @@ constexpr std::array kRoutines{
     Routine{"Skills", skills::setup, skills::run},
     Routine{"Default", match::default_match::setup, match::default_match::run}, // PointWeaver's 15 s match auton
     Routine{"Donut bench", donut_bench::setup, donut_bench::run},       // red goal 2, settings A-E
-    Routine{"Donut bench 1a", donut_bench::setup, donut_bench::run_1a}, // goal 1a, A-C at 127/35
+    Routine{"Donut bench 1a", donut_bench::setup, donut_bench::run_1a}, // goal 1a, settings A, C, E
     Routine{"None", nullptr, nullptr},
 };
 

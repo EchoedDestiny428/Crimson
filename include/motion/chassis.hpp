@@ -3,6 +3,7 @@
 #include "lemlib/api.hpp"
 #include <atomic>
 #include <cstdint>
+#include <utility>
 
 namespace crimson {
 
@@ -85,7 +86,14 @@ struct GoalPoseParams {
 // swingToHeading and donut need no override.
 class Chassis : public lemlib::Chassis {
 public:
-    using lemlib::Chassis::Chassis;
+    // lemlib::Chassis's constructor, plus: before any motion has run, count the last motion as done (distTraveled -1),
+    // so waitUntilDone() / waitUntil() return straight away. LemLib starts distTraveled at 0, and waitUntilDone()
+    // waits for -1, so waiting before the first motion hangs forever: the donut bench never moved, stuck in its first
+    // setPoseFromGoal (pushUntilStopped waits for the last motion before pushing).
+    template <typename... Args>
+    explicit Chassis(Args&&... args) : lemlib::Chassis(std::forward<Args>(args)...) {
+        distTraveled = -1;
+    }
 
     lemlib::Pose getPose(bool radians = false, bool standardPos = false);
     void setPose(float x, float y, float theta, bool radians = false);
