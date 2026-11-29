@@ -41,7 +41,7 @@ void update() {
     last_print = now;
     if (buzz_pending) {
         buzz_pending = false;
-        controller.rumble(". ."); // uses this print slot; the text carries on next time round
+        controller.rumble(".."); // uses this print slot; the text carries on next time round
         return;
     }
     if (line == 0) {
