@@ -29,6 +29,16 @@ struct DonutParams {
     // at +7-10 V pivoted a jammed robot free. 0 (the default) leaves it off. Keep it right after minInner: generated code
     // names the fields in this order.
     int stallInner = 0;
+    // Its own turn gains instead of the chassis's angular PID (angular_controller 5.5 / 0 / 40, which every
+    // turnToHeading / turnToPoint shares). kP > 0: spin = kP * error + kD * (change in error per 10 ms tick), clamped
+    // to (fast + slow) / 2, so it brakes onto its heading instead of coasting past it at full split. 40 / 200 with
+    // earlyExitRange 2 (plan of 2026-11-29): it starts braking ~6-7 deg out and hands off at ~13 deg/s. kD ~5x kP:
+    // kD 40 with a high kP brakes too late and still overshoots 2.5-5 deg; kP under ~30 parks short against the goal
+    // (the push outweighs the spin there). With kP set, minInner is ignored (its floor would hold the full split
+    // through the brake) and the stall rescue only starts more than 10 deg out. 0 (the default) keeps the chassis's
+    // PID: today's donut. Keep kP, kD right after stallInner: generated code names the fields in this order.
+    float kP = 0.0f;
+    float kD = 0.0f;
     // Re-anchor: the goal stays in the hole through a donut, so when it ends the pose is put back on that goal (where
     // it was at the start, goal distance along the new heading), wiping out what odometry drifted while spinning
     // (0.1-0.35 in a donut in the 2026-11-27 logs). Only if the donut really stayed on the goal: the IMU heading ended

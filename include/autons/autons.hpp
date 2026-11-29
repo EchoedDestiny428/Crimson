@@ -18,6 +18,15 @@ void run();
 
 }
 
+// Bench: today's donut against the donut-only PD (DonutParams::kP / kD). run() on red goal 2, run_1a() on goal 1a.
+namespace donut_bench {
+
+void setup();
+void run();
+void run_1a();
+
+}
+
 void select();
 void draw_selector();
 void run_selected();

@@ -29,6 +29,7 @@ constexpr std::uint32_t kStallAfterMs = 300;
 constexpr std::uint32_t kStallWindowMs = 150;
 constexpr float kStallDeg = 3.75f; // 25 deg/s over kStallWindowMs
 constexpr std::uint32_t kStallBoostMs = 250;
+constexpr float kStallPdMinErrorDeg = 10.0f; // with DonutParams::kP set, a boost only starts this far out
 constexpr std::uint32_t kPushMinMs = 80;
 
 struct LemlibPoint {
@@ -169,6 +170,10 @@ void Chassis::donut(float theta, int timeout, DonutParams params, bool async) {
     const float push = travel * static_cast<float>(params.fastSpeed - params.slowSpeed) / 2.0f;
     const float max_spin = static_cast<float>(params.fastSpeed + params.slowSpeed) / 2.0f;
 
+    // DonutParams::kP / kD: this donut's own PD; the turns keep angularPID.
+    const bool own_pd = params.kP > 0.0f;
+    lemlib::PID donut_pid(params.kP, 0.0f, params.kD);
+    lemlib::PID& pid = own_pd ? donut_pid : angularPID;
     angularPID.reset();
     angularLargeExit.reset();
     angularSmallExit.reset();
@@ -206,10 +211,10 @@ void Chassis::donut(float theta, int timeout, DonutParams params, bool async) {
             break;
         }
 
-        float spin = std::clamp(angularPID.update(error), -max_spin, max_spin);
+        float spin = std::clamp(pid.update(error), -max_spin, max_spin);
         // minInner: until it has crossed theta, turn at least hard enough that the inner side drives minInner the slow
-        // way (|push| + minInner), toward the target.
-        if (params.minInner > 0 && !settling) {
+        // way (|push| + minInner), toward the target. Not with its own PD, whose brake it would hold at full split.
+        if (params.minInner > 0 && !settling && !own_pd) {
             const float least = std::min(max_spin, std::fabs(push) + static_cast<float>(params.minInner));
             if (std::fabs(spin) < least) {
                 spin = std::copysign(least, error);
@@ -222,7 +227,10 @@ void Chassis::donut(float theta, int timeout, DonutParams params, bool async) {
             headings[heading_count % headings.size()] = {now_ms, heading};
             ++heading_count;
             const bool full_split = std::fabs(spin) >= max_spin - 0.5f;
-            if (boost_until == 0 && !settling && full_split && now_ms - start_time >= kStallAfterMs &&
+            // With its own PD, the brake near the heading comes off full split on purpose: no boost there (it would
+            // push through the heading), and a boost running when the brake starts ends.
+            const bool can_boost = !own_pd || std::fabs(error) > kStallPdMinErrorDeg;
+            if (boost_until == 0 && !settling && full_split && can_boost && now_ms - start_time >= kStallAfterMs &&
                 now_ms >= next_stall_check) {
                 // the newest heading at least kStallWindowMs old
                 const std::size_t kept = std::min(heading_count, headings.size());
@@ -237,7 +245,7 @@ void Chassis::donut(float theta, int timeout, DonutParams params, bool async) {
                 }
             }
             if (boost_until != 0) {
-                if (now_ms < boost_until && !settling) {
+                if (now_ms < boost_until && !settling && !(own_pd && !full_split)) {
                     // the inner side (the slower one) at stallInner, the same way it's already going; outer unchanged
                     float& inner = std::fabs(left) <= std::fabs(right) ? left : right;
                     inner = std::copysign(static_cast<float>(params.stallInner), inner);
