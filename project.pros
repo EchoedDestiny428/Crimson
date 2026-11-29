@@ -96,40 +96,6 @@
         ],
         "version": "4.2.3"
       },
-      "lemlib": {
-        "location": "/Users/zacha/Library/Application Support/PROS/templates/lemlib@0.5.6",
-        "metadata": {
-          "origin": "local"
-        },
-        "name": "lemlib",
-        "py/object": "pros.conductor.templates.local_template.LocalTemplate",
-        "supported_kernels": "^4.1.0",
-        "system_files": [
-          "firmware/LemLib.a",
-          "include/lemlib/api.hpp",
-          "include/lemlib/asset.hpp",
-          "include/lemlib/chassis/chassis.hpp",
-          "include/lemlib/chassis/odom.hpp",
-          "include/lemlib/chassis/trackingWheel.hpp",
-          "include/lemlib/driveCurve.hpp",
-          "include/lemlib/exitcondition.hpp",
-          "include/lemlib/logger/baseSink.hpp",
-          "include/lemlib/logger/buffer.hpp",
-          "include/lemlib/logger/infoSink.hpp",
-          "include/lemlib/logger/logger.hpp",
-          "include/lemlib/logger/message.hpp",
-          "include/lemlib/logger/stdout.hpp",
-          "include/lemlib/logger/telemetrySink.hpp",
-          "include/lemlib/pid.hpp",
-          "include/lemlib/pose.hpp",
-          "include/lemlib/smartMotor.hpp",
-          "include/lemlib/timer.hpp",
-          "include/lemlib/util.hpp"
-        ],
-        "target": "v5",
-        "user_files": [],
-        "version": "0.5.6"
-      },
       "liblvgl": {
         "location": "/Users/zacha/Library/Application Support/PROS/templates/liblvgl@9.2.0",
         "metadata": {
@@ -639,6 +605,40 @@
         "target": "v5",
         "user_files": [],
         "version": "9.2.0"
+      },
+      "lemlib": {
+        "location": "/Users/zacha/Library/Application Support/PROS/templates/lemlib@0.5.6",
+        "metadata": {
+          "origin": "local"
+        },
+        "name": "lemlib",
+        "py/object": "pros.conductor.templates.local_template.LocalTemplate",
+        "supported_kernels": "^4.1.0",
+        "system_files": [
+          "firmware/LemLib.a",
+          "include/lemlib/api.hpp",
+          "include/lemlib/asset.hpp",
+          "include/lemlib/chassis/chassis.hpp",
+          "include/lemlib/chassis/odom.hpp",
+          "include/lemlib/chassis/trackingWheel.hpp",
+          "include/lemlib/driveCurve.hpp",
+          "include/lemlib/exitcondition.hpp",
+          "include/lemlib/logger/baseSink.hpp",
+          "include/lemlib/logger/buffer.hpp",
+          "include/lemlib/logger/infoSink.hpp",
+          "include/lemlib/logger/logger.hpp",
+          "include/lemlib/logger/message.hpp",
+          "include/lemlib/logger/stdout.hpp",
+          "include/lemlib/logger/telemetrySink.hpp",
+          "include/lemlib/pid.hpp",
+          "include/lemlib/pose.hpp",
+          "include/lemlib/smartMotor.hpp",
+          "include/lemlib/timer.hpp",
+          "include/lemlib/util.hpp"
+        ],
+        "target": "v5",
+        "user_files": [],
+        "version": "0.5.6"
       }
     },
     "upload_options": {

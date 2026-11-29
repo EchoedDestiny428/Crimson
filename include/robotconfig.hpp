@@ -19,9 +19,8 @@ extern telemetry::Logger logger;
 extern pros::Rotation vertical_odom;
 extern pros::Rotation horizontal_odom;
 
-extern pros::Distance claw_distance;
 extern pros::adi::Pneumatics claw_piston;
 
 extern crimson::Chassis chassis;
 
-void apply_motor_config(); // cartridges, degrees, current limits; call first in initialize()
+void apply_motor_config();
