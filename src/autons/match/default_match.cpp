@@ -371,7 +371,7 @@ void red_snacky_main() {
     chassis.waitUntilDone();
     telemetry::mark(1047);
     chassis.setPoseFromGoal(120, 48, {.distance = 7.17});
-    telemetry::mark(1048);
+    telemetry::mark(1048); 
     release_when_arrived();
     pros::delay(250);
     telemetry::mark(1049);
