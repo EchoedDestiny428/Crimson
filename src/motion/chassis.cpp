@@ -14,7 +14,7 @@ constexpr std::uint32_t kPeriodMs = 10;
 constexpr float kSettleWindowDeg = 90.0f;
 // The donut ends within this of its heading, or once it passes it (turns keep LemLib's exits).
 constexpr float kDonutExitDeg = 1.5f;
-constexpr float kDonutMinSpin = 17.0f; // the PID's spin never drops below this, so the donut never stalls short
+constexpr float kDonutMinSpin = 19.0f; // the PID's spin never drops below this, so the donut never stalls short
 
 struct LemlibPoint {
     float x;

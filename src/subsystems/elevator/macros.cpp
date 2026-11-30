@@ -202,7 +202,7 @@ namespace {
 
 constexpr std::uint32_t kPollMs = 10;
 constexpr std::uint32_t kGripMs = 250;
-constexpr std::uint32_t kReleaseMs = 500; // after the claw opens, before anything moves (the home), so the pin lands
+constexpr std::uint32_t kReleaseMs = 450; // after the claw opens, before anything moves (the home), so the pin lands
 constexpr std::uint32_t kHomeTimeoutMs = 2000;
 
 // Each blocking auton motion takes a generation; stop() bumps it, which ends every wait.
