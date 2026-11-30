@@ -101,33 +101,37 @@ void run() {
     // Out to x = 120, in line with red goal 2, then square up and back straight into it.
     chassis.moveToPoint(120, 72, 800); // 15.5 in
     chassis.waitUntilDone();
-    // Only now, clear of the wall: home, then the lift goes to the preload height and the chain bar swings to 25 deg
-    // above L1 during the fast part of the back-in, so the pin stays clear of the goal. The last 25 deg happens
+    // Only now, clear of the wall: home, then the lift stays at the approach height and the chain bar swings to 25 deg
+    // above the slam during the fast part of the back-in, so the pin stays clear of the goal. The slam happens
     // during the slow seat, once the robot is already square.
     macros::home_async();
-    // L1's lift is 3 cm. This first pin releases 1.75 cm lower; later scores stay on the normal stages.
-    macros::Pose preload = stage(1);
-    preload.lift_cm -= 1.75;
-    macros::Pose hover = preload;
+    // Press this pin onto the goal instead of dropping it. Lift all the way down and the chain bar to the 315 deg
+    // stop, which is as far toward -Y as it can swing before the crossbar. The back-in stops seated (not the extra
+    // inch past it): that inch put the claw past the goal in +Y. Later scores stay on the normal stages.
+    macros::Pose slam = stage(1);
+    slam.lift_cm = 0.0;
+    slam.arm_deg = 315.0 + subsystems::elevator::constants::kArmSlackAdjustmentDeg;
+    macros::Pose hover = slam;
+    hover.lift_cm = stage(1).lift_cm - 1.75;
     hover.arm_deg -= 25.0;
     macros::aim_staged(hover, [] { return !subsystems::elevator::arm_pivot::homing(); });
     chassis.turnToHeading(90, 700);
     chassis.waitUntilDone();
-    // 17 in back to the goal. Full speed for the first 11 in, then the rest at 45 so it seats without bouncing.
+    // 17 in back to seated (centre 7 in from the goal). Full speed for the first 11 in, then the rest at 45.
+    // Seated, not 1 in past: with the chain bar on its stop the claw was past the goal toward +Y.
     chassis.moveToPoint(120, 89.0, 800, {.forwards = false});
     chassis.waitUntil(11);
     chassis.cancelMotion();
     chassis.moveToPoint(120, 89.0, 500, {.forwards = false, .maxSpeed = 45});
-    macros::aim(preload); // finish L1 while the robot creeps in, already lined up
+    macros::aim(slam); // pin it down onto the goal while the robot creeps in, still held
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 96, {.distance = kGoalTouchIn});
-    wait_until(arrived, 800);
-    claw::release();
-    pros::delay(250); // pin has to fall onto the goal before the chain bar moves
-    macros::home_async();
-
-    // skills right_start: donut(180, 1750) + moveToPoint(102.3, 96, 750)
+    wait_until(arrived, 800); // placed on the goal before the donut; the claw stays shut
+    // Donut while holding, then release. Letting go before the orbit left the pin free to miss.
     chassis.donut(180, 2100, {.forwards = false, .slowSpeed = 35}); // facing pin (96, 96)
+    claw::release();
+    pros::delay(250); // pin has to stay on the goal before the chain bar moves
+    macros::home_async();
     wait_homed(); // homed before the claw reaches the pin
     // Stay at 80 so the claw carries into the pin instead of creeping up and tipping it. Grab while still 2 in out,
     // so the claw is closing as it arrives.
@@ -170,11 +174,13 @@ void run() {
     score(); // during the donut
     chassis.waitUntilDone();
     wait_homed(); // fully home before driving at the wall, or the claw comes down on it
-    macros::aim_lift({6.0, 30.0}); // higher than the old 4 cm so the claw bites the wall pin instead of catching it loose
-    chassis.moveToPoint(138.2, 96, 700, {.maxSpeed = 100}); // 1.5 in deeper than 136.7, into the wall pin (141.8, 96)
+    macros::aim_lift({4.0, 30.0}); // 6 cm caught the cup and dropped it; lower so the claw closes on the pin
+    // Same as the second pin: stay at 80 and exit early, and grab while still 2 in out. The drive never settles
+    // against the wall, so the claw doesn't stop and rebound; the back-off below starts as soon as this move ends.
+    chassis.moveToPoint(138.2, 96, 600, {.minSpeed = 80, .earlyExitRange = 1.5}); // into the wall pin (141.8, 96)
+    wait_near(138.2, 96, 2);
+    claw::grab();
     chassis.waitUntilDone();
-    macros::pickup();
-    pros::delay(250); // let the claw finish biting before the arm swings, so the wall pin isn't flung
     macros::aim(stage(2, Goal::Neutral)); // L2 on the neutral goal; lift and chain bar move during the turn and drive
     chassis.turnToPoint(120, 48, 800, {.forwards = false});
     chassis.waitUntilDone();
