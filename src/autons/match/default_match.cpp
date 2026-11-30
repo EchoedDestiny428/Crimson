@@ -1,151 +1,25 @@
+#include "autons/mechanism.hpp"
 #include "autons/routine.hpp"
-#include "config/ports.hpp"
-#include "pros/motors.hpp"
-#include "pros/rtos.hpp"
 #include "subsystems/elevator/arm_pivot.hpp"
-#include "subsystems/elevator/extension.hpp"
-#include <array>
 #include <cmath>
 #include <cstdint>
 
 namespace autons::match::default_match {
 
+using namespace mech;
+
 namespace {
 
-constexpr double kArriveLiftCm = 1.5;
-constexpr double kArriveArmDeg = 4.0;
-constexpr std::uint32_t kDropMs = 150;
-constexpr std::uint32_t kPreloadDropMs = 400;
-constexpr double kLowerLiftBelowArmDeg = 180.0;
-constexpr std::uint32_t kLowerLiftMaxMs = 1500;
 constexpr float kGrabWithinIn = 1.0f;
 constexpr int kNeutral = 1;
-constexpr double kWallPinArmDeg = 29.0;
-constexpr double kStillRpm = 10.0;
-constexpr double kClawLowDeg = 45.0;
-constexpr double kPreloadHoverDeg = 25.0;
-constexpr double kPreloadArmDeg = 315.0 + subsystems::elevator::constants::kArmSlackAdjustmentDeg;
-constexpr double kPreloadLiftCm = 7.5;
 constexpr float kLowerWithinIn = 6.0f;
-constexpr std::uint32_t kGripMs = 150;
-constexpr double kArmLowDeg = 60.0;
-constexpr std::uint32_t kClawLowMaxMs = 1200;
-constexpr double kLiftStillCm = 0.1;
-constexpr std::uint32_t kLiftStillMs = 100;
-constexpr double kToggleFirstUpDeg = 480.0;
-constexpr double kToggleStrokeDeg = 540.0;
-constexpr double kToggleStrokeDoneDeg = 30.0;
-constexpr std::int32_t kToggleStrokeRpm = 200;
-constexpr std::uint32_t kToggleStrokeMaxMs = 500;
-constexpr std::uint32_t kToggleStaggerMs = 150;
-constexpr std::uint32_t kToggleMaxMs = 1600;
-
-bool lift_arrived() {
-    return std::fabs(macros::pose_now().lift_cm - macros::target_now().lift_cm) < kArriveLiftCm;
-}
-
-bool arrived() {
-    return lift_arrived() && std::fabs(macros::pose_now().arm_deg - macros::target_now().arm_deg) < kArriveArmDeg;
-}
-
-bool arrived_still() {
-    const double rpm = arm_pivot_motor.get_actual_velocity();
-    return arrived() && (!std::isfinite(rpm) || std::fabs(rpm) < kStillRpm);
-}
-
-bool preload_ready() {
-    const double rpm = arm_pivot_motor.get_actual_velocity();
-    return lift_arrived() && subsystems::elevator::arm_pivot::on_back_stop() &&
-           (!std::isfinite(rpm) || std::fabs(rpm) < kStillRpm);
-}
-
-macros::Pose preload_pose() {
-    return {kPreloadLiftCm, kPreloadArmDeg};
-}
 
 macros::Pose preload_hover() {
-    macros::Pose pose = preload_pose();
-    pose.arm_deg -= kPreloadHoverDeg;
-    return pose;
-}
-
-template <typename Done> void wait_until(Done done, std::uint32_t timeout_ms) {
-    const std::uint32_t start = pros::millis();
-    while (!done() && pros::millis() - start < timeout_ms) {
-        pros::delay(10);
-    }
-}
-
-void lift_to(double cm) {
-    subsystems::elevator::extension::set_target(subsystems::elevator::constants::extension_cm_to_motor_deg(cm));
-}
-
-void carry_after_grip() {
-    pros::Task task([] {
-        pros::delay(kGripMs);
-        const double carry = subsystems::elevator::constants::kAutonCarryLiftCm;
-        if (claw::is_closed() && macros::pose_now().arm_deg < kArmLowDeg && macros::target_now().lift_cm < carry) {
-            lift_to(carry);
-        }
-    });
-}
-
-void grab_now() {
-    claw::grab();
-    carry_after_grip();
-}
-
-void wait_arrived(std::uint32_t timeout_ms) {
-    wait_until(arrived, timeout_ms);
-}
-
-void wait_claw_low() {
-    const std::uint32_t start = pros::millis();
-    double still_lift = macros::pose_now().lift_cm;
-    std::uint32_t still_since = start;
-    while (true) {
-        const std::uint32_t now = pros::millis();
-        const macros::Pose pose = macros::pose_now();
-        if (std::fabs(pose.lift_cm - still_lift) >= kLiftStillCm) {
-            still_lift = pose.lift_cm;
-            still_since = now;
-        }
-        const bool lift_done = lift_arrived() || now - still_since >= kLiftStillMs;
-        if ((pose.arm_deg < kClawLowDeg && lift_done) || now - start >= kClawLowMaxMs) {
-            return;
-        }
-        pros::delay(10);
-    }
-}
-
-void home_then_lower() {
-    const double held = macros::target_now().lift_cm;
-    macros::home_async();
-    lift_to(held);
-    pros::Task task([held] {
-        const std::uint32_t start = pros::millis();
-        while (macros::pose_now().arm_deg >= kLowerLiftBelowArmDeg && pros::millis() - start < kLowerLiftMaxMs) {
-            pros::delay(10);
-        }
-        if (std::fabs(macros::target_now().lift_cm - held) < 0.01) {
-            lift_to(0.0);
-        }
-    });
-}
-
-void score(std::uint32_t drop_ms = kDropMs) {
-    wait_until(arrived_still, 1500);
-    claw::release();
-    pros::delay(drop_ms);
-    home_then_lower();
+    return mech::preload_hover(kPreloadLiftCm);
 }
 
 void score_preload() {
-    lift_to(0.0);
-    wait_until(preload_ready, 1500);
-    claw::release();
-    pros::delay(kPreloadDropMs);
-    macros::home_async();
+    mech::score_preload(0.0);
 }
 
 void grab_near(float x, float y) {
@@ -167,80 +41,6 @@ void grab_near(float x, float y) {
         wait_until(lift_arrived, 300);
     }
     grab_now();
-}
-
-void raise_for_wall_pin() {
-    namespace constants = subsystems::elevator::constants;
-    subsystems::elevator::arm_pivot::move_to(
-        constants::arm_deg_to_motor_deg(kWallPinArmDeg + constants::kArmSlackAdjustmentDeg));
-}
-
-void grab_wait() {
-    claw::grab();
-    pros::delay(kGripMs);
-    const double carry = subsystems::elevator::constants::kAutonCarryLiftCm;
-    if (macros::target_now().lift_cm < carry) {
-        lift_to(carry);
-    }
-}
-
-void release_when_arrived() {
-    wait_until(arrived_still, 1500);
-    claw::release();
-}
-
-struct ToggleStrokes {
-    pros::Motor motor;
-    std::uint32_t start_after_ms;
-    std::array<double, 3> targets{};
-    std::size_t step = 0;
-    bool started = false;
-    std::uint32_t step_at = 0;
-
-    bool done() const {
-        return step >= targets.size();
-    }
-
-    void update(std::uint32_t elapsed_ms) {
-        if (!started) {
-            if (elapsed_ms < start_after_ms) {
-                return;
-            }
-            const double rest = motor.get_position();
-            const double up = rest - kToggleFirstUpDeg;
-            targets = {up, up + kToggleStrokeDeg, up};
-            started = true;
-            step_at = elapsed_ms;
-            motor.move_absolute(targets[0], kToggleStrokeRpm);
-            return;
-        }
-        if (done()) {
-            return;
-        }
-        const bool there = std::fabs(motor.get_position() - targets[step]) < kToggleStrokeDoneDeg;
-        if (there || elapsed_ms - step_at >= kToggleStrokeMaxMs) {
-            ++step;
-            step_at = elapsed_ms;
-            if (!done()) {
-                motor.move_absolute(targets[step], kToggleStrokeRpm);
-            }
-        }
-    }
-};
-
-void flick_side_toggles() {
-    pros::Task task([] {
-        ToggleStrokes left{pros::Motor(ports::kSideToggleLeft), 0};
-        ToggleStrokes right{pros::Motor(ports::kSideToggleRight), kToggleStaggerMs};
-        const std::uint32_t start = pros::millis();
-        while (!(left.done() && right.done()) && pros::millis() - start < kToggleMaxMs) {
-            const std::uint32_t elapsed = pros::millis() - start;
-            left.update(elapsed);
-            right.update(elapsed);
-            pros::delay(5);
-        }
-        side_toggle_motors.brake();
-    });
 }
 
 }
@@ -371,7 +171,7 @@ void red_snacky_main() {
     chassis.waitUntilDone();
     telemetry::mark(1047);
     chassis.setPoseFromGoal(120, 48, {.distance = 7.17});
-    telemetry::mark(1048); 
+    telemetry::mark(1048);
     release_when_arrived();
     pros::delay(250);
     telemetry::mark(1049);
