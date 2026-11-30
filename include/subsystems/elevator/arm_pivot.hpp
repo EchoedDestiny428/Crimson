@@ -9,7 +9,17 @@ void stop();
 // Brake mode: coast while disabled, hold in auton and driver control. Turning hold on also
 // retargets the PID to where the arm is now, so a coasted arm isn't yanked back on enable.
 void set_hold(bool hold);
-void move_to(double motor_deg);
+// fast (the preload): a 600 deg/s top speed and only the last 15% at 190 deg/s, with the scoring swings' gentle
+// slowdown (slowing harder makes the arm slap through its gear slack and overshoot, run 125); the back soft limit's
+// slowdown only in its last 5 deg, not 15. Scoring swings with a pin keep the tuned profile (false).
+void move_to(double motor_deg, bool fast = false);
+// A fast swing to the back soft limit (max degrees, where the arm meets a hard stop), then a steady push into the stop,
+// held until the next arm command so it can't bounce back off it. Preload only: with a cup-pin the claw hits something
+// there.
+void push_to_back_stop();
+// push_to_back_stop() has reached the stop and is pressing into it (the stop is at ~321 deg, past the 315 target, so
+// "within a few degrees of the target" never comes true there).
+bool on_back_stop();
 // PID to motor_deg (the home angle), then push down at power 20 into the hardstop and hold
 // once the arm stops moving. Any other arm command cancels it. The swing home runs near
 // full speed (no brake, no slow zone), easing in over its last 15% at 60% speed.

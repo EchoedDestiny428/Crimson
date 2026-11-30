@@ -107,16 +107,46 @@ double swing_accel_for(double lift_cm) {
 enum class Home { Idle, Approach, Push };
 std::atomic<Home> home_state{Home::Idle};
 
+// push_to_back_stop(): a fast swing to the back soft limit (kMaxArmDeg), where the arm meets a hard stop, then once
+// within kBackPushHandoffDeg a steady push into it, held until the next arm command, so it can't swing back off it (run
+// 121: reached 316.2, came back to 313.2). Only with a light claw, the preload: with a cup-pin the claw hits something
+// at max degrees (the user, 2026-11-30).
+enum class BackPush { Idle, Approach, Push };
+std::atomic<BackPush> back_push{BackPush::Idle};
+constexpr float kBackPushHandoffDeg = 3.0f;
+constexpr int kBackPushPower = 20; // of 127, ~1.9 V, like the home's push onto the front hardstop
+
+// Fast swings (move_to(..., true)), for the preload: the scoring swings' gentle slowdown (their lift-scaled rate, ~2500
+// deg/s^2 at the preload's 7.5 cm) and ~190 deg/s finish, but a 600 deg/s top speed and only the last
+// kFastFinishFraction at the finish speed (the scoring swings: 480, the last 20%). Past straight up the arm leads the
+// motor through the gear slack (gravity pulls it on), so how hard the motor slows matters more than how fast it
+// arrives. The preload hover swing (27 -> ~290 deg) in the logs:
+// - runs 118 / 120 / 122, tuned (slowing at ~2500, the last 20% at 192): +2-3 deg, reached 0.90-0.96 s, settled 0.90-1.17;
+// - run 121, the home's finish (15% at 60%, no brake): 310 deg/s, +9 deg, settled 1.08 s;
+// - runs 123 / 124, 600 deg/s with a 6000 deg/s^2 stop: +17-20 deg, reached 0.70 s, settled 0.94-0.99;
+// - run 125, 600 deg/s, slowing at 4000 to 190 for the last 5%: the motor did slow (31 rpm at 287), but the arm ran
+//   on through the slack (290 -> 307 at ~1 V) and dragged the motor 18.6 deg past ("still a bit of bounce").
+// So the slowdown stays the tuned one; the time saved is the faster top speed and the shorter finish, roughly 0.05-0.1
+// s on the hover, with the tuned swings' 2-4 deg overshoot.
+// The back soft limit's 20% cap only covers the last kFastLimitSlowRangeDeg, not kLimitSlowRangeDeg (15): with 15 every
+// swing to L1 / L2 (308.5 deg) crawled its last ~8 deg at 25/127.
+constexpr double kFastLimitSlowRangeDeg = 5.0;
+constexpr float kFullSwingSpeedDegPerS = 600.0f;
+constexpr float kFastFinishFraction = 0.15f;
+constexpr float kFastFinishSpeedDegPerS = 190.0f;
+std::atomic<bool> fast_swing{false};
+
 // The brake is for scoring swings: on a home, gravity carries the arm down the front ahead of its setpoint, and the
 // brake held it back (homes ~0.1 s slower in run 39 than run 37). The fade stays: it only stops pushing the arm on
 // past its setpoint, so it eases the landing without slowing the swing.
 void update_profile() {
     const double lift_cm = constants::extension_motor_deg_to_cm(std::max(extension::height(), extension::target()));
+    const bool full = fast_swing.load();
     const double accel = std::isfinite(lift_cm) ? swing_accel_for(lift_cm) : kSwingAccelMinDegPerS2;
     swing_accel_now = static_cast<float>(accel);
     const float brake = home_state.load() == Home::Idle ? swing_brake_now.load() : 0.0f;
-    motor.setProfile(static_cast<float>(accel), kSwingMaxSpeedDegPerS, kSwingKV, kSwingMaxLagDeg, swing_fade_now,
-                     brake);
+    motor.setProfile(static_cast<float>(accel), full ? kFullSwingSpeedDegPerS : kSwingMaxSpeedDegPerS, kSwingKV,
+                     kSwingMaxLagDeg, swing_fade_now, brake);
 }
 
 // Homing: PID to the home angle, then once within kHomeHandoffDeg of it, push down at
@@ -166,6 +196,13 @@ void home_loop() {
                 window_pos = pos;
             }
         }
+        if (back_push.load() == BackPush::Approach && std::isfinite(pos) &&
+            motor.getTarget() - pos < kBackPushHandoffDeg) {
+            BackPush expected = BackPush::Approach; // unless a new command cancelled it meanwhile
+            if (back_push.compare_exchange_strong(expected, BackPush::Push)) {
+                motor.setManual(kBackPushPower);
+            }
+        }
         pros::Task::delay_until(&now, kHomeLoopMs);
     }
 }
@@ -197,7 +234,8 @@ void init() {
     motor.reset(); // motor 0 = constants::kArmStartDeg; the conversions add the offset
     motor.setOutputFilter([](float motor_deg, float output) {
         const double arm_deg = constants::arm_motor_deg_to_deg(motor_deg);
-        if (output > 0.0f && arm_deg >= kMaxArmDeg - kLimitSlowRangeDeg) {
+        const double back_range = fast_swing.load() ? kFastLimitSlowRangeDeg : kLimitSlowRangeDeg;
+        if (output > 0.0f && arm_deg >= kMaxArmDeg - back_range) {
             return std::min(output, kLimitSlowPower);
         }
         if (output < 0.0f && arm_deg <= kMinArmDeg + kLimitSlowRangeDeg) {
@@ -255,11 +293,13 @@ double hold_power() {
 
 void stop() {
     home_state = Home::Idle;
+    back_push = BackPush::Idle;
     motor.holdCurrent();
 }
 
 void set_hold(bool hold) {
     home_state = Home::Idle;
+    back_push = BackPush::Idle;
     arm_pivot_motor.set_brake_mode_all(hold ? pros::E_MOTOR_BRAKE_HOLD : pros::E_MOTOR_BRAKE_COAST);
     if (hold) {
         motor.holdCurrent();
@@ -267,9 +307,15 @@ void set_hold(bool hold) {
 }
 
 void home(double motor_deg) {
+    fast_swing = false;
+    back_push = BackPush::Idle;
     motor.setProfileFinish(kHomeFinishFraction, kHomeFinishSpeedDegPerS);
     motor.setTarget(static_cast<float>(clamp_motor_deg(motor_deg)));
     home_state = Home::Approach;
+}
+
+bool on_back_stop() {
+    return back_push == BackPush::Push;
 }
 
 bool homing() {
@@ -277,7 +323,7 @@ bool homing() {
 }
 
 bool is_settled() {
-    return home_state == Home::Idle && motor.isSettled();
+    return back_push == BackPush::Push || (home_state == Home::Idle && motor.isSettled());
 }
 
 void set_slow_zone(bool enabled) {
@@ -286,13 +332,27 @@ void set_slow_zone(bool enabled) {
 
 void set_power(int power) {
     home_state = Home::Idle;
+    back_push = BackPush::Idle;
+    fast_swing = false;
     drive(power);
 }
 
-void move_to(double motor_deg) {
+void move_to(double motor_deg, bool fast) {
     home_state = Home::Idle;
-    motor.setProfileFinish(out_finish_fraction, out_finish_speed); // the last 20% at 40% (kOutFinish*)
+    back_push = BackPush::Idle;
+    fast_swing = fast;
+    if (fast) {
+        motor.setProfileFinish(kFastFinishFraction, kFastFinishSpeedDegPerS); // the last 15% at 190 deg/s
+    } else {
+        motor.setProfileFinish(out_finish_fraction, out_finish_speed); // the last 20% at 40% (kOutFinish*)
+    }
+    update_profile(); // this move's rate and top speed from the first tick, not the next 10 ms one
     motor.setTarget(static_cast<float>(clamp_motor_deg(motor_deg)));
+}
+
+void push_to_back_stop() {
+    move_to(constants::arm_deg_to_motor_deg(kMaxArmDeg), true);
+    back_push = BackPush::Approach;
 }
 
 double get_pos() {

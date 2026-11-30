@@ -349,7 +349,7 @@ constexpr double kFloorClearDeg = 60.0;
 constexpr std::uint32_t kFloorClearMaxMs = 2000;
 
 bool held_low(double lift_cm) {
-    return claw::is_closed() && lift_cm < constants::kCarryLiftCm && current_pose().arm_deg < kFloorClearDeg;
+    return claw::is_closed() && lift_cm < constants::kAutonCarryLiftCm && current_pose().arm_deg < kFloorClearDeg;
 }
 
 // The lift for a swing that has just started (the arm already commanded): lift_cm, or the carry height until the arm
@@ -360,7 +360,7 @@ void lift_for_swing(double lift_cm) {
         extension::set_target(target);
         return;
     }
-    extension::set_target(constants::extension_cm_to_motor_deg(constants::kCarryLiftCm));
+    extension::set_target(constants::extension_cm_to_motor_deg(constants::kAutonCarryLiftCm));
     const std::uint32_t mine = command_id;
     pros::Task task([mine, target] {
         const std::uint32_t start = pros::millis();
@@ -381,11 +381,23 @@ void aim(Pose pose) {
     lift_for_swing(pose.lift_cm);
 }
 
+void aim_fast(Pose pose) {
+    start_auton_command();
+    arm_pivot::move_to(constants::arm_deg_to_motor_deg(slack_adjusted(pose.arm_deg)), true);
+    lift_for_swing(pose.lift_cm);
+}
+
+void aim_back_stop(double lift_cm) {
+    start_auton_command();
+    arm_pivot::push_to_back_stop();
+    lift_for_swing(lift_cm);
+}
+
 void aim_lift(Pose pose) {
     start_auton_command();
     pending_lift_cm = pose.lift_cm;
     // Holding a piece with the arm low: no lower than the carry height until swing_arm() swings it clear.
-    const double lift_cm = held_low(pose.lift_cm) ? constants::kCarryLiftCm : pose.lift_cm;
+    const double lift_cm = held_low(pose.lift_cm) ? constants::kAutonCarryLiftCm : pose.lift_cm;
     extension::set_target(constants::extension_cm_to_motor_deg(lift_cm));
     pending_arm_motor_deg = constants::arm_deg_to_motor_deg(slack_adjusted(pose.arm_deg));
 }
@@ -448,7 +460,7 @@ void home_async() {
 
 void home_clear_async() {
     go_to_stage(0);
-    extension::set_target(constants::extension_cm_to_motor_deg(constants::kCarryLiftCm));
+    extension::set_target(constants::extension_cm_to_motor_deg(constants::kAutonCarryLiftCm));
 }
 
 bool home() {

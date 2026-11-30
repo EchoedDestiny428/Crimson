@@ -27,8 +27,10 @@ struct DonutParams {
     // moved under 3.75 deg in the last 150 ms (25 deg/s), the inner side drives at stallInner (out of 127, the same way
     // as minInner) for 250 ms, the outer side unchanged, then it carries on; it can repeat. Logged stalls (runs 37 p7, 39
     // p3, 98 p1, 99 p7) first went under 25 deg/s 0.45-0.59 s in, working donuts never under 39.9; in run 99 the left side
-    // at +7-10 V pivoted a jammed robot free. 0 (the default) leaves it off. Keep it right after minInner: generated code
-    // names the fields in this order.
+    // at +7-10 V pivoted a jammed robot free. Only on a jam, not a slip: the outer side (the larger command) must also be
+    // nearly stopped, its motors averaging under 150 rpm (run 99 p7's jam turned 0-74 rpm; in run 118 p1 the outer
+    // wheels slipped on the tile at 360-440 rpm, and the boost spun the robot up to 180 deg/s and walked it 3.4 in off
+    // goal 2). 0 (the default) leaves it off. Keep it right after minInner: generated code names the fields in this order.
     int stallInner = 0;
     // Its own turn gains instead of the chassis's angular PID (angular_controller 5.5 / 0 / 40, which every
     // turnToHeading / turnToPoint shares). kP > 0: spin = kP * error + kD * (change in error per 10 ms tick), clamped
@@ -40,6 +42,13 @@ struct DonutParams {
     // PID: today's donut. Keep kP, kD right after stallInner: generated code names the fields in this order.
     float kP = 0.0f;
     float kD = 0.0f;
+    // Exit hold, in ms (kP set only): reaching earlyExitRange doesn't end the donut; the PD spin and the push into the
+    // goal carry on until the turn slows under 20 deg/s (the IMU's gyro) or exitHold ms have passed (or a LemLib exit or
+    // the timeout), with no stall boost meanwhile. Ending at the exit stops the push while the robot is still orbiting
+    // at ~90 deg/s: on the run 115 bench every PD donut slid 0.25-0.55 in sideways off the post within 0.15 s, and in
+    // run 118 that put the claw 0.5-0.7 in off the wall pins. 0 (the default) ends at the exit, as before. Keep it right
+    // after kD: generated code names the fields in this order.
+    float exitHold = 0.0f;
     // Re-anchor: the goal stays in the hole through a donut, so when it ends the pose is put back on that goal (where
     // it was at the start, goal distance along the new heading), wiping out what odometry drifted while spinning
     // (0.1-0.35 in a donut in the 2026-11-27 logs). Only if the donut really stayed on the goal: the IMU heading ended

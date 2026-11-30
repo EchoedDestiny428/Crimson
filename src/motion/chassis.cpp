@@ -30,6 +30,26 @@ constexpr std::uint32_t kStallWindowMs = 150;
 constexpr float kStallDeg = 3.75f; // 25 deg/s over kStallWindowMs
 constexpr std::uint32_t kStallBoostMs = 250;
 constexpr float kStallPdMinErrorDeg = 10.0f; // with DonutParams::kP set, a boost only starts this far out
+// A boost only starts on a jam: the outer side's motors (the larger command) average under this measured speed. A slip
+// spins them freely (run 118 p1: 360-440 rpm); a jam holds them (run 99 p7: 0-74 rpm).
+constexpr double kStallOuterMaxRpm = 150.0;
+// DonutParams::exitHold ends once the turn is slower than this.
+constexpr float kExitHoldRateDps = 20.0f;
+// Without an IMU reading, the turn rate comes from the heading change over at least this long.
+constexpr std::uint32_t kRateWindowMs = 30;
+
+// A drive side's measured speed: its motors' average |rpm|. 0 if none reads (keeps the old boost-on-stall behaviour).
+double side_rpm(pros::MotorGroup* motors) {
+    double sum = 0.0;
+    int count = 0;
+    for (const double rpm : motors->get_actual_velocity_all()) {
+        if (std::isfinite(rpm)) {
+            sum += std::fabs(rpm);
+            ++count;
+        }
+    }
+    return count > 0 ? sum / count : 0.0;
+}
 constexpr std::uint32_t kPushMinMs = 80;
 
 struct LemlibPoint {
@@ -182,7 +202,7 @@ void Chassis::donut(float theta, int timeout, DonutParams params, bool async) {
     std::optional<float> previous_raw_error;
     bool settling = false;
     distTraveled = 0;
-    // stallInner: the heading over the last few hundred ms, and the boost in progress
+    // The heading over the last few hundred ms (stallInner, and exitHold's rate without an IMU), and the boost in progress
     struct Heading {
         std::uint32_t ms;
         float deg;
@@ -191,10 +211,32 @@ void Chassis::donut(float theta, int timeout, DonutParams params, bool async) {
     std::size_t heading_count = 0;
     std::uint32_t boost_until = 0;
     std::uint32_t next_stall_check = 0;
+    // exitHold: when it first came within earlyExitRange
+    const bool hold_exit = own_pd && params.exitHold > 0.0f;
+    std::optional<std::uint32_t> exit_at;
+    // |turn rate| in deg/s: the IMU's gyro, else the heading change over kRateWindowMs (infinite until there is one)
+    const auto turn_rate = [this, &headings, &heading_count](std::uint32_t now_ms, float heading) {
+        if (sensors.imu != nullptr) {
+            const double gz = sensors.imu->get_gyro_rate().z;
+            if (std::isfinite(gz)) {
+                return static_cast<float>(std::fabs(gz));
+            }
+        }
+        const std::size_t kept = std::min(heading_count, headings.size());
+        for (std::size_t back = 1; back <= kept; ++back) {
+            const Heading& then = headings[(heading_count - back) % headings.size()];
+            if (now_ms - then.ms >= kRateWindowMs) {
+                return std::fabs(lemlib::angleError(heading, then.deg, false)) * 1000.0f /
+                       static_cast<float>(now_ms - then.ms);
+            }
+        }
+        return std::numeric_limits<float>::infinity();
+    };
 
     while (motionRunning && pros::millis() - start_time < static_cast<std::uint32_t>(timeout) &&
            !angularLargeExit.getExit() && !angularSmallExit.getExit()) {
         const float heading = getPose().theta;
+        const std::uint32_t now_ms = pros::millis();
         distTraveled = std::fabs(heading - start_heading);
 
         const float raw_error = lemlib::angleError(theta, heading, false);
@@ -207,9 +249,18 @@ void Chassis::donut(float theta, int timeout, DonutParams params, bool async) {
         const float error = settling ? raw_error : lemlib::angleError(theta, heading, false, direction);
         angularLargeExit.update(error);
         angularSmallExit.update(error);
-        if (params.earlyExitRange > 0 && std::fabs(error) < params.earlyExitRange) {
+        if (!exit_at && params.earlyExitRange > 0 && std::fabs(error) < params.earlyExitRange) {
+            if (!hold_exit) {
+                break;
+            }
+            exit_at = now_ms; // exitHold: keep spinning and pushing into the goal until the turn has slowed
+        }
+        if (exit_at && (static_cast<float>(now_ms - *exit_at) >= params.exitHold ||
+                        turn_rate(now_ms, heading) < kExitHoldRateDps)) {
             break;
         }
+        headings[heading_count % headings.size()] = {now_ms, heading};
+        ++heading_count;
 
         float spin = std::clamp(pid.update(error), -max_spin, max_spin);
         // minInner: until it has crossed theta, turn at least hard enough that the inner side drives minInner the slow
@@ -223,13 +274,10 @@ void Chassis::donut(float theta, int timeout, DonutParams params, bool async) {
         float left = push + spin;
         float right = push - spin;
         if (params.stallInner > 0) {
-            const std::uint32_t now_ms = pros::millis();
-            headings[heading_count % headings.size()] = {now_ms, heading};
-            ++heading_count;
             const bool full_split = std::fabs(spin) >= max_spin - 0.5f;
             // With its own PD, the brake near the heading comes off full split on purpose: no boost there (it would
-            // push through the heading), and a boost running when the brake starts ends.
-            const bool can_boost = !own_pd || std::fabs(error) > kStallPdMinErrorDeg;
+            // push through the heading), and a boost running when the brake starts ends. None in an exit hold either.
+            const bool can_boost = (!own_pd || std::fabs(error) > kStallPdMinErrorDeg) && !exit_at;
             if (boost_until == 0 && !settling && full_split && can_boost && now_ms - start_time >= kStallAfterMs &&
                 now_ms >= next_stall_check) {
                 // the newest heading at least kStallWindowMs old
@@ -237,7 +285,11 @@ void Chassis::donut(float theta, int timeout, DonutParams params, bool async) {
                 for (std::size_t back = 1; back <= kept; ++back) {
                     const Heading& then = headings[(heading_count - back) % headings.size()];
                     if (now_ms - then.ms >= kStallWindowMs) {
-                        if (std::fabs(lemlib::angleError(heading, then.deg, false)) < kStallDeg) {
+                        // a jam, not a slip: the outer side (the larger command) is nearly stopped too
+                        pros::MotorGroup* outer =
+                            std::fabs(left) > std::fabs(right) ? drivetrain.leftMotors : drivetrain.rightMotors;
+                        if (std::fabs(lemlib::angleError(heading, then.deg, false)) < kStallDeg &&
+                            side_rpm(outer) < kStallOuterMaxRpm) {
                             boost_until = now_ms + kStallBoostMs;
                         }
                         break;
@@ -245,7 +297,7 @@ void Chassis::donut(float theta, int timeout, DonutParams params, bool async) {
                 }
             }
             if (boost_until != 0) {
-                if (now_ms < boost_until && !settling && !(own_pd && !full_split)) {
+                if (now_ms < boost_until && !settling && !(own_pd && !full_split) && !exit_at) {
                     // the inner side (the slower one) at stallInner, the same way it's already going; outer unchanged
                     float& inner = std::fabs(left) <= std::fabs(right) ? left : right;
                     inner = std::copysign(static_cast<float>(params.stallInner), inner);

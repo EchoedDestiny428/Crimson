@@ -36,6 +36,11 @@ Pose stage(int level, int tier = 0);
 // Every arm swing eases in and out, gentler the higher the lift (arm_pivot.cpp): 3000 deg/s^2 with the lift down,
 // about 1100 at L7. The blocking ones return false on a timeout or when stop() cancels them.
 void aim(Pose pose); // start the lift and arm toward pose together (slack adjustment on the arm) and return
+// aim() with a fast swing (arm_pivot::move_to's fast): only for a light claw, the preload.
+void aim_fast(Pose pose);
+// The arm fast onto its back hard stop and held pressed into it (arm_pivot::push_to_back_stop), the lift to lift_cm.
+// Preload only: with a cup-pin the claw hits something at max degrees.
+void aim_back_stop(double lift_cm);
 // aim() split in two, so only the lift moves while driving: aim_lift() starts the lift and remembers the arm angle;
 // swing_arm() (once at the goal) swings the arm there and waits for the lift and arm to settle.
 void aim_lift(Pose pose);
@@ -53,8 +58,9 @@ bool wait_settled(std::uint32_t timeout_ms = 2000); // block until settled (a ho
 bool drop();
 bool home();       // the driver's home stage, blocking until there
 void home_async(); // start the driver's home stage (arm onto the hardstop) and return
-// home_async() with the lift at the carry height (10 cm) even with the claw empty, so it clears the ground (and cups
-// on it) on the way down. Autons lower it for a pickup off the floor, just before grabbing.
+// home_async() with the lift at the auton carry height (constants::kAutonCarryLiftCm, 5 cm) even with the claw empty, so
+// it clears the ground (and cups on it) on the way down. The match auton now homes with home_async() instead, so the
+// claw is already on the floor for the next pin.
 void home_clear_async();
 bool pickup();     // close the claw on the piece in front of it, then wait for the grip
 

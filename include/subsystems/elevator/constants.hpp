@@ -67,6 +67,10 @@ inline constexpr double kOuttakeRaiseCm = 11.0;
 // off the floor. Closing the claw at home raises the lift to it, kCarryDelayMs later so the claw has hold of the piece
 // first; opening the claw at home brings it straight back to 0. (new-robot has the same idea at 9 cm after 200 ms.)
 inline constexpr double kCarryLiftCm = 10.0;
+// The autons' carry height (macros' aim / aim_lift / swing_arm / home_clear_async, and the match auton's lift after a
+// grab): lower than driver control's, so the claw is back down sooner for the next pin (the user, 2026-11-30: "after
+// grabbing a pin go up 5 cm").
+inline constexpr double kAutonCarryLiftCm = 5.0;
 inline constexpr int kCarryDelayMs = 500;
 // Right cycles the goal: neutral = alliance + 7 cm of lift, center = alliance + 14.
 inline constexpr double kGoalTierStepCm = 7.0;
