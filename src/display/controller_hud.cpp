@@ -10,6 +10,11 @@ namespace {
 constexpr std::uint32_t kPrintMs = 60; // the controller drops text sent faster than ~50 ms
 std::uint32_t last_print = 0;
 int line = 0;
+// Two short buzzes when R1/R2 select stage 3, so the driver feels it without looking. Sent in the next print slot (the
+// controller takes one message per ~50 ms); cancelled if the selection moves on first.
+constexpr int kBuzzStage = 3;
+int last_selected = -1;
+bool buzz_pending = false;
 
 }
 
@@ -22,12 +27,23 @@ void update() {
         logger.dump();
     }
 
+    namespace macros = subsystems::elevator::macros;
+    const int selected = macros::selected_stage_now();
+    if (selected != last_selected) {
+        buzz_pending = selected == kBuzzStage && last_selected != -1;
+        last_selected = selected;
+    }
+
     const std::uint32_t now = pros::millis();
     if (now - last_print < kPrintMs) {
         return;
     }
     last_print = now;
-    namespace macros = subsystems::elevator::macros;
+    if (buzz_pending) {
+        buzz_pending = false;
+        controller.rumble(".."); // uses this print slot; the text carries on next time round
+        return;
+    }
     if (line == 0) {
         const macros::Pose pose = macros::pose_now();
         controller.print(0, 0, "L%5.1f A%6.1f   ", pose.lift_cm, pose.arm_deg);

@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include <optional>
+#include <utility>
 
 namespace crimson {
 
@@ -11,6 +12,9 @@ namespace {
 
 constexpr std::uint32_t kPeriodMs = 10;
 constexpr float kSettleWindowDeg = 90.0f;
+// The donut ends within this of its heading, or once it passes it (turns keep LemLib's exits).
+constexpr float kDonutExitDeg = 1.5f;
+constexpr float kDonutMinSpin = 19.0f; // the PID's spin never drops below this, so the donut never stalls short
 
 struct LemlibPoint {
     float x;
@@ -112,7 +116,18 @@ void Chassis::donut(float theta, int timeout, DonutParams params, bool async) {
         return;
     }
 
-    const float start_heading = getPose().theta;
+    // The goal this donut pivots on, from where the robot starts: goal distance behind it (in front when forwards).
+    const lemlib::Pose start_pose = getPose();
+    const float side = params.forwards ? -1.0f : 1.0f; // as in setPoseFromGoal: robot = goal + side * d * facing
+    const float goal_distance =
+        params.goalDistance > 0.0f ? params.goalDistance : (params.forwards ? kGoalResetFrontIn : kGoalResetBackIn);
+    const auto goal_from = [side, goal_distance](const lemlib::Pose& pose) {
+        const float h = lemlib::degToRad(pose.theta); // facing h in the field frame points along (cos h, -sin h)
+        return lemlib::Pose(pose.x - side * goal_distance * std::cos(h), pose.y + side * goal_distance * std::sin(h));
+    };
+    const lemlib::Pose goal = goal_from(start_pose);
+
+    const float start_heading = start_pose.theta;
     const lemlib::AngularDirection direction = lemlib::angleError(theta, start_heading, false, params.direction) >= 0
                                                    ? lemlib::AngularDirection::CW_CLOCKWISE
                                                    : lemlib::AngularDirection::CCW_COUNTERCLOCKWISE;
@@ -122,17 +137,15 @@ void Chassis::donut(float theta, int timeout, DonutParams params, bool async) {
     const float max_spin = static_cast<float>(params.fastSpeed + params.slowSpeed) / 2.0f;
 
     angularPID.reset();
-    angularSmallExit.reset();
 
     const std::uint32_t start_time = pros::millis();
     std::optional<float> previous_raw_error;
     bool settling = false;
     distTraveled = 0;
 
-    // Small exit only (within 1 deg for 50 ms). The large exit ends a turn while it is still up to 3 deg off, which
-    // leaves the claw tilted into a pin. The timeout is the cap when the heading never gets there.
-    while (motionRunning && pros::millis() - start_time < static_cast<std::uint32_t>(timeout) &&
-           !angularSmallExit.getExit()) {
+    // Spin from the PID, capped at max_spin and never under kDonutMinSpin; the donut ends within kDonutExitDeg of
+    // the heading or as soon as it passes it. The timeout is the cap when the heading never gets there.
+    while (motionRunning && pros::millis() - start_time < static_cast<std::uint32_t>(timeout)) {
         const float heading = getPose().theta;
         distTraveled = std::fabs(heading - start_heading);
 
@@ -144,12 +157,12 @@ void Chassis::donut(float theta, int timeout, DonutParams params, bool async) {
         previous_raw_error = raw_error;
 
         const float error = settling ? raw_error : lemlib::angleError(theta, heading, false, direction);
-        angularSmallExit.update(error);
-        if (params.earlyExitRange > 0 && std::fabs(error) < params.earlyExitRange) {
+        if (settling || std::fabs(error) <= std::max(kDonutExitDeg, params.earlyExitRange)) {
             break;
         }
 
-        const float spin = std::clamp(angularPID.update(error), -max_spin, max_spin);
+        const float spin_size = std::clamp(std::fabs(angularPID.update(error)), kDonutMinSpin, max_spin);
+        const float spin = error > 0 ? spin_size : -spin_size;
         drivetrain.leftMotors->move(static_cast<std::int32_t>(std::lround(push + spin)));
         drivetrain.rightMotors->move(static_cast<std::int32_t>(std::lround(push - spin)));
         pros::delay(kPeriodMs);
@@ -157,6 +170,120 @@ void Chassis::donut(float theta, int timeout, DonutParams params, bool async) {
 
     drivetrain.leftMotors->move(0);
     drivetrain.rightMotors->move(0);
+
+    if (params.reanchor) {
+        // Back onto the goal it started on, if it stayed on it: ended facing about where it should (the IMU), and
+        // odometry still puts the goal about where it was.
+        const lemlib::Pose end_pose = getPose();
+        const lemlib::Pose goal_now = goal_from(end_pose);
+        const bool on_heading = std::fabs(lemlib::angleError(theta, end_pose.theta, false)) <= params.reanchorMaxDeg;
+        const bool on_goal = std::hypot(goal_now.x - goal.x, goal_now.y - goal.y) <= params.reanchorMaxDriftIn;
+        if (on_heading && on_goal) {
+            const float h = lemlib::degToRad(end_pose.theta);
+            setPose(goal.x + side * goal_distance * std::cos(h), goal.y - side * goal_distance * std::sin(h),
+                    end_pose.theta);
+        }
+    }
+
+    distTraveled = -1;
+    endMotion();
+}
+
+void Chassis::moveClawTo(float x, float y, std::function<float()> clawOffsetIn, int timeout, ClawPointParams params,
+                         bool async) {
+    moveOffsetTo(x, y, std::move(clawOffsetIn), true, timeout, params, async);
+}
+
+void Chassis::moveBackTo(float goalX, float goalY, int timeout, ClawPointParams params, bool async) {
+    // The back point touching the goal's edge: robot centre kBackPointIn + kGoalRadiusIn from the goal's.
+    moveOffsetTo(goalX, goalY, [] { return kBackPointIn + kGoalRadiusIn; }, false, timeout, params, async);
+}
+
+void Chassis::moveOffsetTo(float x, float y, std::function<float()> offsetIn, bool forwards, int timeout,
+                           ClawPointParams params, bool async) {
+    requestMotionStart();
+    if (!motionRunning) {
+        return;
+    }
+
+    if (async) {
+        pros::Task task([this, x, y, offsetIn, forwards, timeout, params] {
+            moveOffsetTo(x, y, offsetIn, forwards, timeout, params, false);
+        });
+        endMotion();
+        pros::delay(kPeriodMs);
+        return;
+    }
+
+    lateralPID.reset();
+    angularPID.reset();
+    lateralSmallExit.reset();
+    lateralLargeExit.reset();
+
+    const lemlib::Pose start_pose = getPose();
+    const float max_speed = static_cast<float>(params.maxSpeed);
+    const float travel = forwards ? 1.0f : -1.0f; // the point leads along the facing, or trails behind it
+    const std::uint32_t start_time = pros::millis();
+    distTraveled = 0;
+
+    while (motionRunning && pros::millis() - start_time < static_cast<std::uint32_t>(timeout) &&
+           !lateralSmallExit.getExit() && !lateralLargeExit.getExit()) {
+        const lemlib::Pose pose = getPose();
+        distTraveled = std::hypot(pose.x - start_pose.x, pose.y - start_pose.y);
+
+        const float h = lemlib::degToRad(pose.theta); // facing h in the field frame points along (cos h, -sin h)
+        const float dir_x = travel * std::cos(h);     // the way the robot drives, toward the point
+        const float dir_y = -travel * std::sin(h);
+        const float offset = offsetIn();
+        const float dx = x - pose.x;
+        const float dy = y - pose.y;
+        const float distance = std::hypot(dx, dy);
+        // Along the drive direction, how far the offset point still is from (x, y) (negative: past it).
+        const float along = dx * dir_x + dy * dir_y - offset;
+        const float point_distance = std::hypot(x - (pose.x + offset * dir_x), y - (pose.y + offset * dir_y));
+
+        lateralSmallExit.update(along);
+        lateralLargeExit.update(along);
+        if (params.earlyExitRange > 0 && point_distance < params.earlyExitRange) {
+            break;
+        }
+        if (params.minSpeed > 0 && along < 0) {
+            break; // chaining: passed it
+        }
+
+        // Point the drive direction at (x, y). Once it is nearly under the robot's centre the bearing swings around,
+        // so stop steering.
+        float angular = 0;
+        if (distance > 2.0f) {
+            float heading = lemlib::radToDeg(std::atan2(-dy, dx)); // facing that points at (x, y)
+            if (!forwards) {
+                heading += 180.0f; // the back points at it
+            }
+            angular = std::clamp(angularPID.update(lemlib::angleError(heading, pose.theta, false)), -max_speed,
+                                 max_speed);
+        }
+        float lateral = std::clamp(lateralPID.update(along), -max_speed, max_speed);
+        if (params.minSpeed > 0 && lateral > 0 && lateral < params.minSpeed) {
+            lateral = static_cast<float>(params.minSpeed);
+        }
+        lateral *= travel;
+
+        float left = lateral + angular;
+        float right = lateral - angular;
+        const float ratio = std::max(std::fabs(left), std::fabs(right)) / max_speed;
+        if (ratio > 1) {
+            left /= ratio;
+            right /= ratio;
+        }
+        drivetrain.leftMotors->move(static_cast<std::int32_t>(std::lround(left)));
+        drivetrain.rightMotors->move(static_cast<std::int32_t>(std::lround(right)));
+        pros::delay(kPeriodMs);
+    }
+
+    if (params.minSpeed == 0) {
+        drivetrain.leftMotors->move(0);
+        drivetrain.rightMotors->move(0);
+    }
     distTraveled = -1;
     endMotion();
 }
