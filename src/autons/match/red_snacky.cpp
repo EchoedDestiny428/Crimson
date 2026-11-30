@@ -26,7 +26,7 @@ using subsystems::elevator::constants::Goal;
 
 // Driver stage setpoint (1-7), raised kGoalTierStepCm per goal tier like the Right button. Same as skills.
 macros::Pose stage(int level, Goal goal = Goal::Alliance) {
-    const auto& setpoint = subsystems::elevator::constants::kStageSetpoints[level];
+    const macros::Pose setpoint = macros::preset_of(level);
     return {setpoint.lift_cm + static_cast<int>(goal) * subsystems::elevator::constants::kGoalTierStepCm,
             setpoint.arm_deg};
 }
@@ -102,8 +102,8 @@ void run() {
     chassis.moveToPoint(120, 72, 800); // 15.5 in
     chassis.waitUntilDone();
     // Only now, clear of the wall: home, then the lift goes to the preload height and the chain bar swings to 25 deg
-    // above L1 during the turn and the back-in. The pin stays clear of the goal. The last of the L1 swing happens
-    // once the robot is stopped on it.
+    // above L1 during the fast part of the back-in, so the pin stays clear of the goal. The last 25 deg happens
+    // during the slow seat, once the robot is already square.
     macros::home_async();
     // L1's lift is 3 cm. This first pin releases 1.75 cm lower; later scores stay on the normal stages.
     macros::Pose preload = stage(1);
@@ -118,9 +118,9 @@ void run() {
     chassis.waitUntil(11);
     chassis.cancelMotion();
     chassis.moveToPoint(120, 89.0, 500, {.forwards = false, .maxSpeed = 45});
+    macros::aim(preload); // finish L1 while the robot creeps in, already lined up
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 96, {.distance = kGoalTouchIn});
-    macros::aim(preload); // the rest of the L1 motion, only now that the robot is on the goal
     wait_until(arrived, 800);
     claw::release();
     pros::delay(250); // pin has to fall onto the goal before the chain bar moves
@@ -129,9 +129,11 @@ void run() {
     // skills right_start: donut(180, 1750) + moveToPoint(102.3, 96, 750)
     chassis.donut(180, 2100, {.forwards = false, .slowSpeed = 35}); // facing pin (96, 96)
     wait_homed(); // homed before the claw reaches the pin
-    chassis.moveToPoint(103.05, 96, 750, {.earlyExitRange = 0.5}); // claw on yellow pin (96, 96), 0.75 in short of skills' 102.3
-    wait_near(103.05, 96, 1);
-    claw::grab(); // clamp during the last inch
+    // Stay at 80 so the claw carries into the pin instead of creeping up and tipping it. Grab while still 2 in out,
+    // so the claw is closing as it arrives.
+    chassis.moveToPoint(103.05, 96, 600, {.minSpeed = 80, .earlyExitRange = 1.5}); // claw on yellow pin (96, 96)
+    wait_near(103.05, 96, 2);
+    claw::grab();
     chassis.waitUntilDone();
     macros::aim(stage(2)); // lift and chain bar together while backing onto the goal
     // 10 in back. Full speed, then the last 5 in at 45 so the aligner is seated before the donut.
@@ -143,19 +145,25 @@ void run() {
     chassis.setPoseFromGoal(120, 96, {.distance = kGoalTouchIn});
     wait_until(arrived, 800); // chain bar done moving before the pivot, so it doesn't lever the goal off
 
-    // Inner wheel at 20, not 35: at 35 it drives forward hard enough to walk the aligner off the stake.
-    chassis.donut(-90, 2100, {.forwards = false, .slowSpeed = 20}); // facing pin (120, 120)
+    // 30, between the stall at 20 and the walk-off at 35. The slow seat above is what keeps the aligner on.
+    chassis.donut(-90, 2100, {.forwards = false, .slowSpeed = 30}); // facing pin (120, 120)
     score(); // during the donut
     wait_homed(); // homed before the claw reaches the pin
-    chassis.moveToPoint(120, 112.95, 750, {.earlyExitRange = 0.5}); // claw on yellow pin (120, 120), 0.75 in short of skills' 113.7
-    wait_near(120, 112.95, 1);
-    claw::grab(); // clamp during the last inch
+    chassis.moveToPoint(120, 112.95, 600, {.minSpeed = 80, .earlyExitRange = 1.5}); // claw on yellow pin (120, 120)
+    wait_near(120, 112.95, 2);
+    claw::grab();
     chassis.waitUntilDone();
     pros::delay(100); // allow pneumatics to fully bite before whipping arm backward
     macros::aim(stage(3)); // lift and chain bar together while backing onto the goal
-    chassis.moveToPoint(120, 103.0, 1200, {.forwards = false}); // red goal 2, centre kGoalTouchIn out
+    // Same seat as the previous goal: the last 5 in at 45, then the reset. A full-speed hit stops in a different
+    // place each run, and setPoseFromGoal would lock that in.
+    chassis.moveToPoint(120, 103.0, 900, {.forwards = false});
+    chassis.waitUntil(5);
+    chassis.cancelMotion();
+    chassis.moveToPoint(120, 103.0, 500, {.forwards = false, .maxSpeed = 45});
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 96, {.distance = kGoalTouchIn});
+    wait_until(arrived, 800);
 
     // skills transition: donut(0, 950) + moveToPoint(135.5, 96, 700)
     chassis.donut(0, 2100, {.forwards = false, .slowSpeed = 35}); // facing the wall pin; a 90 deg turn like the others
@@ -168,10 +176,12 @@ void run() {
     macros::pickup();
     pros::delay(250); // let the claw finish biting before the arm swings, so the wall pin isn't flung
     macros::aim(stage(2, Goal::Neutral)); // L2 on the neutral goal; lift and chain bar move during the turn and drive
-    chassis.turnToPoint(120, 48, 500, {.forwards = false});
+    chassis.turnToPoint(120, 48, 800, {.forwards = false});
     chassis.waitUntilDone();
-    // neutral goal (120, 48), centre kGoalTouchIn out on the line from the wall pin: seated in the aligner
-    chassis.moveToPoint(122.3, 54.6, 1600, {.forwards = false});
+    // Fast until 5 in out, then seat at 45 before the reset. The heading of that seat is what setPoseFromGoal keeps.
+    chassis.moveToPoint(122.3, 54.6, 1400, {.forwards = false, .earlyExitRange = 5});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(122.3, 54.6, 600, {.forwards = false, .maxSpeed = 45});
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 48, {.distance = kGoalTouchIn});
     score();

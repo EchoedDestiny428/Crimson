@@ -22,6 +22,9 @@ constexpr int kFullPower = 127;
 
 int stage = -1;           // stage last commanded: 0 home, 1-7 scoring, -1 none yet
 int goal_tier = 0;        // 0 alliance, 1 neutral, 2 center
+// Driver-tunable copy of the header presets. Holds until the brain reboots; copy the numbers
+// off the controller back into constants::kStageSetpoints to keep them.
+std::array<constants::Setpoint, 8> tuned = constants::kStageSetpoints;
 bool lift_manual = false; // Up/Down driving the lift by hand
 int selected = 1;         // stage R1/R2 have selected (1-7); L1 goes there
 bool score_held = false;  // L1 was held on the last tick
@@ -60,7 +63,7 @@ Pose current_pose() {
 void go_to_stage(int next) {
     ++command_id;
     stage = std::clamp(next, 0, constants::kTopStage);
-    const constants::Setpoint& setpoint = constants::kStageSetpoints[stage];
+    const constants::Setpoint& setpoint = tuned[stage];
     const bool scoring = stage > 0;
     arm_pivot::set_slow_zone(stage <= 1);
     extension::set_target(constants::extension_cm_to_motor_deg(setpoint.lift_cm + (scoring ? offset_cm() : 0.0)));
@@ -69,6 +72,39 @@ void go_to_stage(int next) {
     } else {
         arm_pivot::home(constants::arm_deg_to_motor_deg(setpoint.arm_deg)); // then into the hardstop
     }
+}
+
+bool tuning() {
+    return controller.get_digital(controls::kStageSelectUp) && controller.get_digital(controls::kStageSelectDown);
+}
+
+// Hold R1 and R2 together. Up/Down step the selected preset's lift by 0.5 cm, and the right
+// stick's Y steps its chain bar by 1 deg. The robot follows. Left stick still drives.
+void tune_selected() {
+    static std::uint32_t next_ms = 0;
+    const std::uint32_t now = pros::millis();
+    if (now < next_ms) {
+        return;
+    }
+    int lift_steps = 0;
+    if (controller.get_digital(controls::kLiftManualUp)) {
+        lift_steps = 1;
+    } else if (controller.get_digital(controls::kLiftManualDown)) {
+        lift_steps = -1;
+    }
+    const int arm_stick = controller.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_Y);
+    // Stick up raises the pin, which is a smaller arm angle. Stick down lowers it.
+    const int arm_steps = arm_stick > 40 ? -1 : arm_stick < -40 ? 1 : 0;
+    if (lift_steps == 0 && arm_steps == 0) {
+        return;
+    }
+    constants::Setpoint& setpoint = tuned[selected];
+    setpoint.lift_cm = std::clamp(setpoint.lift_cm + lift_steps * 0.5, 0.0, 80.0);
+    setpoint.arm_deg = std::clamp(setpoint.arm_deg + arm_steps * 1.0, 180.0, 320.0);
+    next_ms = now + 200;
+    score_state = Score::Idle;
+    release_at_home = false;
+    go_to_stage(selected);
 }
 
 }
@@ -120,17 +156,26 @@ bool solve_from(const Pose& from, double tip_cm, Pose& out, double arm_min_deg, 
 }
 
 void update() {
-    // R1/R2 pick the stage (shown on the controller); nothing moves until L1.
-    if (controller.get_digital_new_press(controls::kStageSelectUp)) {
+    const bool tuning_presets = tuning();
+    // R1/R2 pick the stage (shown on the controller); nothing moves until L1. Holding both edits
+    // the preset instead, so a press only counts while the other bumper is up.
+    if (!tuning_presets && controller.get_digital_new_press(controls::kStageSelectUp) &&
+        !controller.get_digital(controls::kStageSelectDown)) {
         selected = std::min(selected + 1, constants::kTopStage);
     }
-    if (controller.get_digital_new_press(controls::kStageSelectDown)) {
+    if (!tuning_presets && controller.get_digital_new_press(controls::kStageSelectDown) &&
+        !controller.get_digital(controls::kStageSelectUp)) {
         selected = std::max(selected - 1, 1);
+    }
+    if (tuning_presets) {
+        tune_selected();
     }
 
     const std::uint32_t now = pros::millis();
     const bool go = controller.get_digital(controls::kScore);
-    if (go) {
+    if (tuning_presets) {
+        score_held = false; // letting go of L1 while tuning must not start a score
+    } else if (go) {
         // Held: go to the selected stage (and follow it if it changes), cancelling any score.
         score_state = Score::Idle;
         release_at_home = false;
@@ -173,8 +218,8 @@ void update() {
     }
 
     // Up/Down: the lift by hand; it holds where it is let go.
-    const bool lift_up = controller.get_digital(controls::kLiftManualUp);
-    const bool lift_down = controller.get_digital(controls::kLiftManualDown) && !lift_up;
+    const bool lift_up = !tuning_presets && controller.get_digital(controls::kLiftManualUp);
+    const bool lift_down = !tuning_presets && controller.get_digital(controls::kLiftManualDown) && !lift_up;
     if (lift_up || lift_down) {
         score_state = Score::Idle; // the driver has the lift
         lift_manual = true;
@@ -191,7 +236,7 @@ void update() {
         const double old_offset = offset_cm();
         goal_tier = (goal_tier + 1) % 3;
         if (!lift_manual) {
-            const double lift = stage > 0 ? constants::kStageSetpoints[stage].lift_cm + offset_cm()
+            const double lift = stage > 0 ? tuned[stage].lift_cm + offset_cm()
                                           : current_pose().lift_cm + offset_cm() - old_offset;
             extension::set_target(constants::extension_cm_to_motor_deg(lift));
         }
@@ -387,6 +432,19 @@ void stop() {
     lift_manual = false;
     extension::hold();
     arm_pivot::stop();
+}
+
+bool tuning_now() {
+    return tuning();
+}
+
+Pose preset_now() {
+    return preset_of(selected);
+}
+
+Pose preset_of(int level) {
+    const constants::Setpoint& setpoint = tuned[std::clamp(level, 0, constants::kTopStage)];
+    return {setpoint.lift_cm, setpoint.arm_deg};
 }
 
 Pose pose_now() {

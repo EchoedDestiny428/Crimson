@@ -42,7 +42,7 @@ inline constexpr double kClawReleaseOffsetCm = 7.0;
 //   L3+ at kArmScoreHighDeg (228): claw tip about 59 cm up with the lift down.
 // Lift = release height - that tip height, plus about 5 cm found on the robot (the lifts below
 // are the measured ones). L1 can't go lower than the low angle's ~20 cm.
-// Release heights (alliance goal): L1 17.5 cm (the first pin alone), L2 36 cm, then
+// Release heights (alliance goal): L1 17.5 cm (the first pin alone), L2 34 cm, then
 // +17 cm per stage. L3 (53 cm) is about what the high angle already reaches with the lift
 // down, so it uses the high angle with no lift.
 inline constexpr double kArmScoreLowDeg = 312.0;
@@ -53,8 +53,8 @@ struct Setpoint {
 };
 inline constexpr std::array<Setpoint, 8> kStageSetpoints{{
     {0.0, 30.0},               // home / intake: PID to 30 deg, then pushed onto the hardstop
-    {3.0, kArmScoreLowDeg},    // L1  20.5 cm (lift 3 cm up; was 0 / 17.5 cm, too low)
-    {20.0, kArmScoreLowDeg},   // L2  36.0 cm
+    {3.0, 316.0},              // L1  20.5 cm. 4 deg further down than L2's 312, so the pin releases inside the goal
+    {18.0, kArmScoreLowDeg},   // L2  34.0 cm
     {0.0, kArmScoreHighDeg},   // L3  53.0 cm (the high angle already reaches it, lift stays down)
     {16.8, kArmScoreHighDeg},  // L4  70.0 cm
     {33.8, kArmScoreHighDeg},  // L5  87.0 cm

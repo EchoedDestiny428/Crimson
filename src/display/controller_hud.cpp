@@ -33,8 +33,13 @@ void update() {
         controller.print(0, 0, "L%5.1f A%6.1f   ", pose.lift_cm, pose.arm_deg);
     } else if (line == 1) {
         static constexpr char kGoal[] = {'A', 'N', 'C'};
-        controller.print(1, 0, "tip%5.1f %c SEL%d  ", macros::tip_now(), kGoal[macros::goal_tier_now()],
-                         macros::selected_stage_now());
+        if (macros::tuning_now()) {
+            const macros::Pose preset = macros::preset_now();
+            controller.print(1, 0, "SET%d L%4.1f A%5.1f", macros::selected_stage_now(), preset.lift_cm, preset.arm_deg);
+        } else {
+            controller.print(1, 0, "tip%5.1f %c SEL%d  ", macros::tip_now(), kGoal[macros::goal_tier_now()],
+                             macros::selected_stage_now());
+        }
     } else if (!display::motor_temps::print_warning(2)) {
         const macros::Pose target = macros::target_now();
         controller.print(2, 0, "T%d L%4.1f A%5.1f  ", macros::target_stage(), target.lift_cm, target.arm_deg);

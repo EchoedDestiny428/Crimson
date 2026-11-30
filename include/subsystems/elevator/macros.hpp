@@ -71,6 +71,9 @@ bool score_front(constants::Goal goal, int level, float goal_x_in, float goal_y_
 bool score_behind(constants::Goal goal, int level, float goal_x_in, float goal_y_in, std::uint32_t timeout_ms = 3000);
 
 // Live readings for the controller readout.
+bool tuning_now();   // R1 and R2 both held: the sticks edit the selected preset
+Pose preset_now();   // that preset's lift and arm, before the goal offset and the arm slack
+Pose preset_of(int level); // a stage's stored preset, 1-7; what an auton should aim at
 Pose pose_now();
 double tip_now();    // piece height (cm) from the lift and arm
 int selected_stage_now(); // the stage R1/R2 have selected, 1-7
