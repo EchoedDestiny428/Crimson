@@ -81,7 +81,7 @@ void skills_loop_test_start() {
     telemetry::mark(1006);
     chassis.setPoseFromGoal(120, 48, {.distance = 7.17});
     telemetry::mark(1007);
-    macros::aim_back_stop(kPreload1aLiftCm);
+    swing_preload(kPreload1aLiftCm);
     wait_until(preload_ready, 800);
     chassis.donut(0, 1200, {.forwards = false, .earlyExitRange = 6, .minInner = 25});
     telemetry::mark(1008);
@@ -200,7 +200,7 @@ void skills_loop_test_transition() {
     telemetry::mark(3009);
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
     telemetry::mark(3010);
-    macros::aim_back_stop(kPreloadLiftCm);
+    swing_preload(kPreloadLiftCm);
     wait_until(preload_ready, 800);
     chassis.donut(0, 850, {.forwards = false, .earlyExitRange = 6, .minInner = 25});
     telemetry::mark(3011);
@@ -231,9 +231,9 @@ void skills_loop_test_transition() {
     telemetry::mark(3021);
     score();
     wait_claw_low();
-    chassis.moveToPoint(118.5, 113.7, 950, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (120, 120), note: Exit 0.5 in with min speed 1, as the match's pin drives: done within half an inch instead of LemLib's 1 in / 200 ms settle (run 110: 0.17-0.21 s tails). Aim right -1.5 in (1.5 in to the robot's left as it drives in; the user, 2026-12-01: "we miss it (too right, offset it left by 1.5 inches)"). On a ~10 in drive the claw has moved ~1.6-2x the aim (match runs 120-121), so if it lands left next time, come back toward -1.
+    chassis.moveToPoint(120, 113.7, 950, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (120, 120), note: Exit 0.5 in with min speed 1, as the match's pin drives: done within half an inch instead of LemLib's 1 in / 200 ms settle (run 110: 0.17-0.21 s tails). Aim right -1.5 in (1.5 in to the robot's left as it drives in; the user, 2026-12-01: "we miss it (too right, offset it left by 1.5 inches)"). On a ~10 in drive the claw has moved ~1.6-2x the aim (match runs 120-121), so if it lands left next time, come back toward -1. Aim right 0 (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
     telemetry::mark(3022);
-    grab_near(118.5, 113.7);
+    grab_near(120, 113.7);
     chassis.moveToPoint(120, 96, 700, {.forwards = false, .maxSpeed = 65}); // red goal 2, note: No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
     telemetry::mark(3023);
     macros::aim(next_goal2());
@@ -383,7 +383,7 @@ void skills_loop_test_ending() {
 }
 
 void run() {
-    telemetry::route("skills-full #3aa8e6d5");
+    telemetry::route("skills-full #37339040");
     skills_loop_test_start();
     skills_loop_test_left_loop();
     skills_loop_test_left_loop();

@@ -112,8 +112,11 @@ double home_lift_cm() {
 }
 
 Pose stage(int level, int tier) {
-    const constants::Setpoint& setpoint = constants::kStageSetpoints[std::clamp(level, 1, constants::kTopStage)];
-    return {setpoint.lift_cm + std::clamp(tier, 0, 2) * constants::kGoalTierStepCm, setpoint.arm_deg};
+    level = std::clamp(level, 1, constants::kTopStage);
+    tier = std::clamp(tier, 0, 2);
+    const constants::Setpoint& setpoint =
+        level == 3 && tier == 0 ? constants::kAllianceL3Setpoint : constants::kStageSetpoints[level];
+    return {setpoint.lift_cm + tier * constants::kGoalTierStepCm, setpoint.arm_deg};
 }
 
 // Fastest-pose solver, kept for autons (the driver stages don't use it: they are hard
@@ -387,9 +390,15 @@ void aim_fast(Pose pose) {
     lift_for_swing(pose.lift_cm);
 }
 
-void aim_back_stop(double lift_cm) {
+void aim_steady(Pose pose, float max_speed_deg_s) {
     start_auton_command();
-    arm_pivot::push_to_back_stop();
+    arm_pivot::move_steady(constants::arm_deg_to_motor_deg(slack_adjusted(pose.arm_deg)), max_speed_deg_s);
+    lift_for_swing(pose.lift_cm);
+}
+
+void aim_back_stop(double lift_cm, float max_speed_deg_s) {
+    start_auton_command();
+    arm_pivot::push_to_back_stop(max_speed_deg_s);
     lift_for_swing(lift_cm);
 }
 

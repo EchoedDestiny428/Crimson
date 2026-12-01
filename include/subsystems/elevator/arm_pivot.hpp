@@ -13,10 +13,14 @@ void set_hold(bool hold);
 // slowdown (slowing harder makes the arm slap through its gear slack and overshoot, run 125); the back soft limit's
 // slowdown only in its last 5 deg, not 15. Scoring swings with a pin keep the tuned profile (false).
 void move_to(double motor_deg, bool fast = false);
+// move_to(motor_deg, true), but with max_speed_deg_s > 0: one steady swing at that top speed with no slow finish (only
+// the profile's own easing). 0: the fast swing's usual speed and finish.
+void move_steady(double motor_deg, float max_speed_deg_s);
 // A fast swing to the back soft limit (max degrees, where the arm meets a hard stop), then a steady push into the stop,
 // held until the next arm command so it can't bounce back off it. Preload only: with a cup-pin the claw hits something
 // there.
-void push_to_back_stop();
+// max_speed_deg_s: as move_steady's. No auton uses it since 2026-12-01 (the preload now stops 10 deg short of the stop).
+void push_to_back_stop(float max_speed_deg_s = 0.0f);
 // push_to_back_stop() has reached the stop and is pressing into it (the stop is at ~321 deg, past the 315 target, so
 // "within a few degrees of the target" never comes true there).
 bool on_back_stop();

@@ -135,6 +135,9 @@ constexpr float kFullSwingSpeedDegPerS = 600.0f;
 constexpr float kFastFinishFraction = 0.15f;
 constexpr float kFastFinishSpeedDegPerS = 190.0f;
 std::atomic<bool> fast_swing{false};
+// move_steady / push_to_back_stop(max_speed_deg_s > 0): that top speed instead, and no slow finish (only the profile's own easing),
+// for one steady swing all the way into the stop; 0: the mode's usual speed.
+std::atomic<float> swing_speed_override{0.0f};
 
 // The brake is for scoring swings: on a home, gravity carries the arm down the front ahead of its setpoint, and the
 // brake held it back (homes ~0.1 s slower in run 39 than run 37). The fade stays: it only stops pushing the arm on
@@ -145,7 +148,9 @@ void update_profile() {
     const double accel = std::isfinite(lift_cm) ? swing_accel_for(lift_cm) : kSwingAccelMinDegPerS2;
     swing_accel_now = static_cast<float>(accel);
     const float brake = home_state.load() == Home::Idle ? swing_brake_now.load() : 0.0f;
-    motor.setProfile(static_cast<float>(accel), full ? kFullSwingSpeedDegPerS : kSwingMaxSpeedDegPerS, kSwingKV,
+    const float speed_override = swing_speed_override.load();
+    const float top_speed = speed_override > 0.0f ? speed_override : (full ? kFullSwingSpeedDegPerS : kSwingMaxSpeedDegPerS);
+    motor.setProfile(static_cast<float>(accel), top_speed, kSwingKV,
                      kSwingMaxLagDeg, swing_fade_now, brake);
 }
 
@@ -292,12 +297,14 @@ double hold_power() {
 }
 
 void stop() {
+    swing_speed_override = 0.0f;
     home_state = Home::Idle;
     back_push = BackPush::Idle;
     motor.holdCurrent();
 }
 
 void set_hold(bool hold) {
+    swing_speed_override = 0.0f;
     home_state = Home::Idle;
     back_push = BackPush::Idle;
     arm_pivot_motor.set_brake_mode_all(hold ? pros::E_MOTOR_BRAKE_HOLD : pros::E_MOTOR_BRAKE_COAST);
@@ -307,6 +314,7 @@ void set_hold(bool hold) {
 }
 
 void home(double motor_deg) {
+    swing_speed_override = 0.0f;
     fast_swing = false;
     back_push = BackPush::Idle;
     motor.setProfileFinish(kHomeFinishFraction, kHomeFinishSpeedDegPerS);
@@ -331,6 +339,7 @@ void set_slow_zone(bool enabled) {
 }
 
 void set_power(int power) {
+    swing_speed_override = 0.0f;
     home_state = Home::Idle;
     back_push = BackPush::Idle;
     fast_swing = false;
@@ -338,6 +347,7 @@ void set_power(int power) {
 }
 
 void move_to(double motor_deg, bool fast) {
+    swing_speed_override = 0.0f;
     home_state = Home::Idle;
     back_push = BackPush::Idle;
     fast_swing = fast;
@@ -350,8 +360,17 @@ void move_to(double motor_deg, bool fast) {
     motor.setTarget(static_cast<float>(clamp_motor_deg(motor_deg)));
 }
 
-void push_to_back_stop() {
-    move_to(constants::arm_deg_to_motor_deg(kMaxArmDeg), true);
+void move_steady(double motor_deg, float max_speed_deg_s) {
+    move_to(motor_deg, true);
+    if (max_speed_deg_s > 0.0f) {
+        swing_speed_override = max_speed_deg_s;
+        motor.setProfileFinish(0.0f, 0.0f);
+        update_profile();
+    }
+}
+
+void push_to_back_stop(float max_speed_deg_s) {
+    move_steady(constants::arm_deg_to_motor_deg(kMaxArmDeg), max_speed_deg_s);
     back_push = BackPush::Approach;
 }
 
