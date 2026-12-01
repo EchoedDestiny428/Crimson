@@ -198,14 +198,14 @@ void skills_loop_test_start() {
     grab_now(); // the preload
     pros::delay(1000);
     telemetry::mark(1001);
-    chassis.moveToPoint(120, 48, 550, {.forwards = false, .maxSpeed = 100}); // goal 1, note: Donut 127/25 (the robot default) with min inner 25 = the slow speed, so it holds the full split to the 6 deg exit: run 110 with no floor ran to its timeout parked ~7 deg out.
+    chassis.moveToPoint(120, 48, 550, {.forwards = false, .maxSpeed = 115}); // preload: 15 faster than 100 // goal 1, note: Donut 127/25 (the robot default) with min inner 25 = the slow speed, so it holds the full split to the 6 deg exit: run 110 with no floor ran to its timeout parked ~7 deg out.
     macros::aim(preload_hover()); // Zach's preload hover, at neutral height
     telemetry::mark(1002);
     chassis.waitUntil(5.66);
     telemetry::mark(1003);
     chassis.cancelMotion();
     telemetry::mark(1004);
-    chassis.moveToPoint(120, 48, 1300, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // last 80%
+    chassis.moveToPoint(120, 48, 1300, {.forwards = false, .maxSpeed = 55, .minSpeed = 1, .earlyExitRange = 8}); // 15 faster than 40 // last 80%
     telemetry::mark(1005);
     chassis.waitUntilDone();
     telemetry::mark(1006);
