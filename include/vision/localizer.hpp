@@ -15,9 +15,11 @@ enum class Outcome {
     Accepted,     // moved the estimate
     Ambiguous,    // two or more poses fit about as well, nothing changed
     Rejected,     // far from the estimate; five in a row in one place jump the estimate there
-    Stale,        // same corners as last time although odometry moved: an old picture, skipped
-    Turning,      // turning too fast for a sharp, well-timed picture, skipped
+    Stale,        // same corners as the last read: the same picture again, skipped (each picture counts once)
+    Turning,      // turning around the time the picture was taken (over kStillMaxDegPerS), skipped
     NoHistory,    // taken before the last setPose, skipped
+    TooFar,       // every answer was further than config::kCameraMaxRangeIn: too rough to correct with, skipped
+    Moving,       // driving around the time the picture was taken (over kStillMaxInPerS), skipped
 };
 
 // Estimated robot position in inches and heading in degrees, in the frame described in field_constants.hpp.
@@ -27,13 +29,14 @@ struct FieldPose {
     double heading_deg;
 };
 
-// Largest tag in view, unsolved, for calibrating against a tape measure.
+// Largest tag in view, unsolved, for calibrating against a tape measure (and from logs, against odometry).
 struct RawTag {
     int id;
     double u;
     double v;
     double width_px;
     double height_px;
+    std::array<Pixel, 4> corners; // as order_corners() puts them: top left, top right, bottom right, bottom left
 };
 
 struct Snapshot {
@@ -48,6 +51,8 @@ struct Snapshot {
     Outcome outcome = Outcome::NoTags;
     double correction_in = 0.0; // how far the last accepted picture moved the estimate
     std::uint32_t accepted = 0; // accepted pictures since boot; goes up by one per fix
+    std::uint32_t read_ms = 0;  // pros::millis() when the sensor was last read (the picture is older by the latency)
+    std::uint32_t reads = 0;    // sensor reads since boot; goes up by one per read, tags or not
 };
 
 void start();

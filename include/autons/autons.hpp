@@ -23,6 +23,15 @@ void run();
 
 }
 
+// The 15 s match auton "default" from PointWeaver (its own drawn RedSnacky). "default" is a C++ keyword, hence the
+// namespace name. run_mirror(): the same auton mirrored across y = x, onto red goal 3's quadrant.
+namespace match::default_match {
+
+void setup();
+void run();
+
+}
+
 namespace skills {
 
 void setup();
@@ -34,6 +43,15 @@ namespace loop_test {
 
 void setup();
 void run();
+
+}
+
+// Bench: today's donut against the donut-only PD (DonutParams::kP / kD). run() on red goal 2, run_1a() on goal 1a.
+namespace donut_bench {
+
+void setup();
+void run();
+void run_1a();
 
 }
 
