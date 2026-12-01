@@ -12,6 +12,12 @@ namespace {
 
 constexpr int kNeutral = 1;
 
+// Wall pin 2: the chain bar 1.5 deg higher than raise_for_wall_pin()'s 29.
+void raise_for_wall_pin_2() {
+    namespace constants = subsystems::elevator::constants;
+    subsystems::elevator::arm_pivot::move_to(constants::arm_deg_to_motor_deg(29.0 + 1.5 + constants::kArmSlackAdjustmentDeg));
+}
+
 // 5 deg lower, toward the goal, than mech's hover (293.5 -> 298.5): a 20 deg swing onto the back stop instead of 25.
 macros::Pose preload_hover() {
     macros::Pose pose = mech::preload_hover(kPreloadLiftCm);
@@ -131,7 +137,7 @@ void red_snacky_main() {
     telemetry::mark(1039);
     score();
     wait_claw_low();
-    raise_for_wall_pin();
+    raise_for_wall_pin_2();
     chassis.moveToPoint(135.5, 49, 700, {.minSpeed = 100, .earlyExitRange = 0.5}); // claw on yellow pin (141.8, 48), note: Claw on wall pin 4 (141.8, 48). Mechanism: wait for the home before the drive (the claw can't come down on the wall); claw grab on arrival; aim(stage(3, neutral)) while backing. Into the wall at 100/127 (the user, after trying 127): min speed 100 so the drive doesn't slow toward the pin, then push on at 100/127 until it stops against the wall (up to 400 ms); the claw only seats on the wall pin when the robot rams the wall (run 126). Aim right -1 in, as the cup-pins (the user); on this ~8 in drive LemLib barely steers (it stops steering inside 7.5 in), so tune it from the log.
     telemetry::mark(1040);
     chassis.waitUntilDone();
@@ -259,7 +265,7 @@ void red_snacky_mirror_main() {
     telemetry::mark(1039);
     score();
     wait_claw_low();
-    raise_for_wall_pin();
+    raise_for_wall_pin_2();
     chassis.moveToPoint(47, 135.5, 700, {.minSpeed = 100, .earlyExitRange = 0.5});
     telemetry::mark(1040);
     chassis.waitUntilDone();
