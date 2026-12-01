@@ -10,9 +10,7 @@ using namespace mech;
 
 namespace {
 
-constexpr float kGrabWithinIn = 1.0f;
 constexpr int kNeutral = 1;
-constexpr float kLowerWithinIn = 6.0f;
 
 macros::Pose preload_hover() {
     return mech::preload_hover(kPreloadLiftCm);
@@ -20,27 +18,6 @@ macros::Pose preload_hover() {
 
 void score_preload() {
     mech::score_preload(0.0);
-}
-
-void grab_near(float x, float y) {
-    bool lowered = false;
-    while (chassis.isInMotion()) {
-        const lemlib::Pose pose = chassis.getPose();
-        const float distance = std::hypot(pose.x - x, pose.y - y);
-        if (!lowered && distance <= kLowerWithinIn) {
-            lift_to(0.0);
-            lowered = true;
-        }
-        if (distance <= kGrabWithinIn) {
-            break;
-        }
-        pros::delay(10);
-    }
-    if (!lowered) {
-        lift_to(0.0);
-        wait_until(lift_arrived, 300);
-    }
-    grab_now();
 }
 
 }

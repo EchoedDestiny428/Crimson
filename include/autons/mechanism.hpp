@@ -47,6 +47,9 @@ void lift_to(double cm);
 
 void grab_now();  // close the claw; 150 ms later, if the arm is low, lift to the auton carry height
 void grab_wait(); // close the claw, wait kGripMs, then lift to the auton carry height
+// During the drive to a free-standing pin at (x, y): the lift to 0 within 6 in, then grab_now() within 1 in (or when
+// the drive ends).
+void grab_near(float x, float y);
 void wait_arrived(std::uint32_t timeout_ms);
 // Until the claw is low enough to drive at the next pin: the arm under 45 deg and the lift arrived (or still), 1.2 s
 // at most.
@@ -54,13 +57,14 @@ void wait_claw_low();
 // Home the arm holding the lift where it is until the arm is past straight up (so the claw doesn't come down onto
 // the pin it just scored), then the lift to 0.
 void home_then_lower();
-// The arm still for 100 ms at its pose, open the claw, drop_ms, then home_then_lower().
-void score(std::uint32_t drop_ms = kDropMs);
-void release_when_arrived(); // the arm still for 100 ms, then open the claw (the last score: no home)
+// The arm steady at its pose for 100 ms (within a 2 deg band, not by its speed), then (push_down_cm > 0) the lift that much lower onto the post, as the preload
+// does, open the claw, drop_ms, then home_then_lower().
+void score(std::uint32_t drop_ms = kDropMs, double push_down_cm = 0.0);
+void release_when_arrived(); // the arm steady at its pose for 100 ms, then open the claw (the last score: no home)
 // score() but, instead of homing, the arm only swings to park_arm_deg (skills: 135, forward with the claw up high, so
 // that near a wall the chain bar stays above it), and the lift drops to 0 once the arm is past straight up (not onto
 // the pin it just scored). Home later, e.g. with home_then_lower_after(), once clear of the wall.
-void score_and_park(double park_arm_deg);
+void score_and_park(double park_arm_deg, double push_down_cm = 0.0);
 void home_then_lower_after(std::uint32_t delay_ms); // home_then_lower() delay_ms from now, in the background
 void raise_for_wall_pin();   // the arm up off its hardstop to 29 deg: the claw ~1.8 cm forward, ~0.9 cm up
 // The two side toggles: 120 deg up, 135 down, 135 up each (the right one 150 ms after the left), in the background.

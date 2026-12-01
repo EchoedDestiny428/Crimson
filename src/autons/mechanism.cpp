@@ -3,6 +3,7 @@
 #include "pros/motors.hpp"
 #include "subsystems/elevator/arm_pivot.hpp"
 #include "subsystems/elevator/extension.hpp"
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -16,8 +17,16 @@ namespace constants = subsystems::elevator::constants;
 constexpr double kArriveLiftCm = 1.5;
 constexpr double kArriveArmDeg = 4.0;
 constexpr std::uint32_t kStillHoldMs = 100;
+// Released once arrived and the arm has stayed inside a band this wide for kStillHoldMs. Not its speed: at the 228 deg
+// pose the arm hunts ~1 deg with the speed reading jumping -15..+13 rpm, which kept an under-10-rpm check from
+// passing for 0.9 s (skills runs 155 / 156, goal 1a L3); an arm swinging through (the match's run 142 / 144 misses,
+// ~60 rpm) moves ~36 deg in 100 ms.
+constexpr double kSteadyBandDeg = 2.0;
+constexpr std::uint32_t kPushDownMaxMs = 400; // score(..., push_down_cm): the lift's wait to get there
 constexpr double kLowerLiftBelowArmDeg = 180.0;
 constexpr std::uint32_t kLowerLiftMaxMs = 1500;constexpr double kWallPinArmDeg = 29.0;
+constexpr float kLowerWithinIn = 6.0f; // grab_near: the lift to 0 this close to the pin
+constexpr float kGrabWithinIn = 1.0f;  // grab_near: close the claw this close
 constexpr double kClawLowDeg = 45.0;
 constexpr double kArmLowDeg = 60.0;
 constexpr std::uint32_t kClawLowMaxMs = 1200;
@@ -117,6 +126,27 @@ void grab_wait() {
     }
 }
 
+void grab_near(float x, float y) {
+    bool lowered = false;
+    while (chassis.isInMotion()) {
+        const lemlib::Pose pose = chassis.getPose();
+        const float distance = std::hypot(pose.x - x, pose.y - y);
+        if (!lowered && distance <= kLowerWithinIn) {
+            lift_to(0.0);
+            lowered = true;
+        }
+        if (distance <= kGrabWithinIn) {
+            break;
+        }
+        pros::delay(10);
+    }
+    if (!lowered) {
+        lift_to(0.0);
+        wait_until(lift_arrived, 300);
+    }
+    grab_now();
+}
+
 void wait_arrived(std::uint32_t timeout_ms) {
     wait_until(arrived, timeout_ms);
 }
@@ -155,20 +185,53 @@ void home_then_lower() {
     });
 }
 
-void score(std::uint32_t drop_ms) {
-    wait_held(arrived_still, kStillHoldMs, 1500);
+void wait_steady(std::uint32_t timeout_ms) {
+    const std::uint32_t start = pros::millis();
+    std::uint32_t since = 0;
+    double low = 0.0;
+    double high = 0.0;
+    while (pros::millis() - start < timeout_ms) {
+        const std::uint32_t now = pros::millis();
+        const double arm = macros::pose_now().arm_deg;
+        if (!arrived()) {
+            since = 0;
+        } else if (since == 0 || std::max(high, arm) - std::min(low, arm) > kSteadyBandDeg) {
+            since = now == 0 ? 1 : now;
+            low = high = arm;
+        } else {
+            low = std::min(low, arm);
+            high = std::max(high, arm);
+            if (now - since >= kStillHoldMs) {
+                return;
+            }
+        }
+        pros::delay(10);
+    }
+}
+
+void push_lift_down(double cm) {
+    if (cm > 0.0) {
+        lift_to(std::max(0.0, macros::target_now().lift_cm - cm));
+        wait_until(lift_arrived, kPushDownMaxMs);
+    }
+}
+
+void score(std::uint32_t drop_ms, double push_down_cm) {
+    wait_steady(1500);
+    push_lift_down(push_down_cm);
     claw::release();
     pros::delay(drop_ms);
     home_then_lower();
 }
 
 void release_when_arrived() {
-    wait_held(arrived_still, kStillHoldMs, 1500);
+    wait_steady(1500);
     claw::release();
 }
 
-void score_and_park(double park_arm_deg) {
-    wait_held(arrived_still, kStillHoldMs, 1500);
+void score_and_park(double park_arm_deg, double push_down_cm) {
+    wait_steady(1500);
+    push_lift_down(push_down_cm);
     claw::release();
     pros::delay(kDropMs);
     const double held = macros::target_now().lift_cm;
