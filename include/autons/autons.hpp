@@ -8,6 +8,7 @@ namespace match::default_match {
 
 void setup();
 void run();
+void run_mirror(); // run() mirrored across y = x: red goal 3's quadrant
 
 }
 
