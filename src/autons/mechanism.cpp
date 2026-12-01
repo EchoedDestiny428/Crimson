@@ -38,7 +38,6 @@ constexpr double kToggleStrokeDeg = 540.0;
 constexpr double kToggleStrokeDoneDeg = 30.0;
 constexpr std::int32_t kToggleStrokeRpm = 200;
 constexpr std::uint32_t kToggleStrokeMaxMs = 500;
-constexpr std::uint32_t kToggleStaggerMs = 150;
 constexpr std::uint32_t kToggleMaxMs = 1600;
 constexpr double kPreloadArmDeg = 315.0 + constants::kArmSlackAdjustmentDeg; // the back stop, after the slack
 constexpr double kPreloadHoverDeg = 25.0;
@@ -281,7 +280,7 @@ void score_preload(double push_to_cm) {
 void flick_side_toggles() {
     pros::Task task([] {
         ToggleStrokes left{pros::Motor(ports::kSideToggleLeft), 0};
-        ToggleStrokes right{pros::Motor(ports::kSideToggleRight), kToggleStaggerMs};
+        ToggleStrokes right{pros::Motor(ports::kSideToggleRight), 0};
         const std::uint32_t start = pros::millis();
         while (!(left.done() && right.done()) && pros::millis() - start < kToggleMaxMs) {
             const std::uint32_t elapsed = pros::millis() - start;

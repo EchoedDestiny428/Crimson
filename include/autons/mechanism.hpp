@@ -67,7 +67,7 @@ void release_when_arrived(); // the arm steady at its pose for 100 ms, then open
 void score_and_park(double park_arm_deg, double push_down_cm = 0.0);
 void home_then_lower_after(std::uint32_t delay_ms); // home_then_lower() delay_ms from now, in the background
 void raise_for_wall_pin();   // the arm up off its hardstop to 29 deg: the claw ~1.8 cm forward, ~0.9 cm up
-// The two side toggles: 120 deg up, 135 down, 135 up each (the right one 150 ms after the left), in the background.
+// The two side toggles: 120 deg up, 135 down, 135 up each, both at the same time and speed, in the background.
 void flick_side_toggles();
 
 // The preload (the match auton's, run 120 on): hover 25 deg short of the arm's back hard stop on the back-in
