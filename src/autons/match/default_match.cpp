@@ -12,10 +12,10 @@ namespace {
 
 constexpr int kNeutral = 1;
 
-// 10 deg further from the back stop than mech's hover (293.5 -> 283.5): a 35 deg swing onto the stop instead of 25.
+// 10 deg lower, toward the goal, than mech's hover (293.5 -> 303.5): a 15 deg swing onto the back stop instead of 25.
 macros::Pose preload_hover() {
     macros::Pose pose = mech::preload_hover(kPreloadLiftCm);
-    pose.arm_deg -= 10.0;
+    pose.arm_deg += 10.0;
     return pose;
 }
 
