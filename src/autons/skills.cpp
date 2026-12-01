@@ -250,7 +250,7 @@ void skills_loop_test_start() {
     telemetry::mark(1022);
     chassis.turnToHeading(0, 1050, {.minSpeed = 1, .earlyExitRange = 3});
     telemetry::mark(1023);
-    chassis.moveToPose(135.3, 12.75, 0, 800); // claw on red left loader (141.6, 12.8), note: Loader drive cut at 800 ms, about 5 in out (runs 31/34: 5 in out at 0.74-0.77 s), then chassis.pushUntilStopped at 45/127 finishes it. Before, LemLib crept the last inches to the timeout. The 0.2 slowdown is gone: the push makes the gentle contact now.
+    chassis.moveToPose(135.3, 13.75, 0, 800); // claw on red left loader (141.6, 12.8), note: Loader drive cut at 800 ms, about 5 in out (runs 31/34: 5 in out at 0.74-0.77 s), then chassis.pushUntilStopped at 45/127 finishes it. Before, LemLib crept the last inches to the timeout. The 0.2 slowdown is gone: the push makes the gentle contact now.
     telemetry::mark(1024);
     chassis.waitUntilDone();
     telemetry::mark(1025);
@@ -286,7 +286,7 @@ void skills_loop_test_left_loop(int pass) {
     telemetry::mark(2010);
     chassis.turnToHeading(0, 350, {.minSpeed = 1, .earlyExitRange = 3});
     telemetry::mark(2011);
-    chassis.moveToPose(135.3, 12.75, 0, 650); // claw on red left loader (141.6, 12.8), note: Loader drive cut at 650 ms, about 5 in out (runs 31/34: 5 in out at 0.59-0.60 s), then chassis.pushUntilStopped at 45/127 finishes it. Before, LemLib crept the last inches to the timeout.
+    chassis.moveToPose(135.3, 13.75, 0, 650); // claw on red left loader (141.6, 12.8), note: Loader drive cut at 650 ms, about 5 in out (runs 31/34: 5 in out at 0.59-0.60 s), then chassis.pushUntilStopped at 45/127 finishes it. Before, LemLib crept the last inches to the timeout.
     telemetry::mark(2012);
     chassis.waitUntilDone();
     telemetry::mark(2013);
@@ -377,7 +377,7 @@ void skills_loop_test_transition() {
     telemetry::mark(3030);
     chassis.turnToHeading(0, 900, {.minSpeed = 1, .earlyExitRange = 3});
     telemetry::mark(3031);
-    chassis.moveToPose(135.3, 132, 0, 750); // claw on red right loader (141.6, 132), note: Loader drive cut at 750 ms, about 5 in out (runs 31/34: 5 in out at 0.70 s), then chassis.pushUntilStopped at 45/127 finishes it. Before, LemLib crept the last inches to the timeout.
+    chassis.moveToPose(135.3, 133, 0, 750); // claw on red right loader (141.6, 132), note: Loader drive cut at 750 ms, about 5 in out (runs 31/34: 5 in out at 0.70 s), then chassis.pushUntilStopped at 45/127 finishes it. Before, LemLib crept the last inches to the timeout.
     telemetry::mark(3032);
     chassis.waitUntilDone();
     telemetry::mark(3033);
@@ -413,7 +413,7 @@ void skills_loop_test_right_loop(int pass) {
     telemetry::mark(4010);
     chassis.turnToHeading(0, 900, {.minSpeed = 1, .earlyExitRange = 3});
     telemetry::mark(4011);
-    chassis.moveToPose(135.3, 132, 0, 750); // claw on red right loader (141.6, 132), note: Loader drive cut at 750 ms, about 5 in out (runs 31/34: 5 in out at 0.70-0.71 s), then chassis.pushUntilStopped at 45/127 finishes it. Before, LemLib crept the last inches to the timeout.
+    chassis.moveToPose(135.3, 133, 0, 750); // claw on red right loader (141.6, 132), note: Loader drive cut at 750 ms, about 5 in out (runs 31/34: 5 in out at 0.70-0.71 s), then chassis.pushUntilStopped at 45/127 finishes it. Before, LemLib crept the last inches to the timeout.
     telemetry::mark(4012);
     chassis.waitUntilDone();
     telemetry::mark(4013);
