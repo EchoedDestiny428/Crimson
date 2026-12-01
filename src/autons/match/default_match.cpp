@@ -97,7 +97,7 @@ void red_snacky_main() {
     telemetry::mark(1026);
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .maxCorrection = 3, .pushPower = 0, .holdPower = 40}); // again, before the donut
     telemetry::mark(1027);
-    chassis.donut(0, 1600, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 4, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
+    chassis.donut(0, 1450, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 4, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
     telemetry::mark(1028);
     score();
     wait_claw_low();
@@ -124,7 +124,7 @@ void red_snacky_main() {
     telemetry::mark(1037);
     chassis.setPoseFromGoal(120, 48, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(1038);
-    chassis.donut(0, 1600, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 4, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
+    chassis.donut(0, 1450, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 4, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
     telemetry::mark(1039);
     score();
     wait_claw_low();
@@ -225,7 +225,7 @@ void red_snacky_mirror_main() {
     telemetry::mark(1026);
     chassis.setPoseFromGoal(96, 120, {.distance = 7.17, .maxCorrection = 3, .pushPower = 0, .holdPower = 40});
     telemetry::mark(1027);
-    chassis.donut(-90, 1600, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 4, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
+    chassis.donut(-90, 1450, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 4, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
     telemetry::mark(1028);
     score();
     wait_claw_low();
@@ -252,7 +252,7 @@ void red_snacky_mirror_main() {
     telemetry::mark(1037);
     chassis.setPoseFromGoal(48, 120, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(1038);
-    chassis.donut(-90, 1600, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 4, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
+    chassis.donut(-90, 1450, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 4, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
     telemetry::mark(1039);
     score();
     wait_claw_low();
