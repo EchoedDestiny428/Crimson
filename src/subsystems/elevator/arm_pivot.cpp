@@ -114,7 +114,7 @@ std::atomic<Home> home_state{Home::Idle};
 enum class BackPush { Idle, Approach, Push };
 std::atomic<BackPush> back_push{BackPush::Idle};
 constexpr float kBackPushHandoffDeg = 3.0f;
-constexpr int kBackPushPower = 20; // of 127, ~1.9 V, like the home's push onto the front hardstop
+constexpr int kBackPushPower = 27; // of 127, ~2.6 V (was 20, like the home's push onto the front hardstop)
 
 // Fast swings (move_to(..., true)), for the preload: the scoring swings' gentle slowdown (their lift-scaled rate, ~2500
 // deg/s^2 at the preload's 7.5 cm) and ~190 deg/s finish, but a 600 deg/s top speed and only the last
