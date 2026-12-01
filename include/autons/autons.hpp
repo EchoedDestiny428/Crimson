@@ -29,6 +29,7 @@ namespace match::default_match {
 
 void setup();
 void run();
+void run_mirror();
 
 }
 

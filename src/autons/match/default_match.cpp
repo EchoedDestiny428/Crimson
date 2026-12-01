@@ -377,12 +377,148 @@ void red_snacky_main() {
     telemetry::mark(1049);
 }
 
+// red_snacky_main mirrored across y = x for the other red quadrant: red goal 3 (96, 120), neutral goal (48, 120),
+// wall pins (96, 141.8) and (48, 141.8). (x, y) -> (y, x), heading -> -90 - heading. Zach's robot-relative aim
+// offsets (cup pins 1 in to the robot's left, wall pins 1 in left, neutral goal 2.5 in right) stay on the same side
+// of the robot instead of flipping with the mirror. Telemetry marks are the original's.
+void red_snacky_mirror_main() {
+    pros::delay(1000);
+    telemetry::mark(1001);
+    chassis.moveToPoint(96, 120, 600, {.forwards = false});
+    telemetry::mark(1002);
+    macros::aim(preload_hover());
+    chassis.waitUntil(7.13);
+    telemetry::mark(1003);
+    chassis.cancelMotion();
+    telemetry::mark(1004);
+    chassis.moveToPoint(96, 120, 1200, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8});
+    telemetry::mark(1005);
+    chassis.waitUntilDone();
+    telemetry::mark(1006);
+    chassis.setPoseFromGoal(96, 120, {.distance = 7.17, .holdPower = 40});
+    telemetry::mark(1007);
+    macros::aim_back_stop(kPreloadLiftCm);
+    wait_until(preload_ready, 800);
+    chassis.setPoseFromGoal(96, 120, {.distance = 7.17, .maxCorrection = 3, .pushPower = 0, .holdPower = 40});
+    telemetry::mark(1008);
+    chassis.donut(90, 1800, {.forwards = false, .earlyExitRange = 4, .stallInner = 100, .kP = 40, .kD = 240});
+    telemetry::mark(1009);
+    score_preload();
+    wait_claw_low();
+    chassis.moveToPoint(97, 102.3, 950, {.minSpeed = 1, .earlyExitRange = 0.5});
+    telemetry::mark(1010);
+    grab_near(97, 102.3);
+    chassis.moveToPoint(96, 120, 750, {.forwards = false});
+    telemetry::mark(1011);
+    macros::aim(macros::stage(2));
+    chassis.waitUntil(7.08);
+    telemetry::mark(1012);
+    chassis.cancelMotion();
+    telemetry::mark(1013);
+    chassis.moveToPoint(96, 120, 350, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8});
+    telemetry::mark(1014);
+    chassis.waitUntilDone();
+    telemetry::mark(1015);
+    chassis.setPoseFromGoal(96, 120, {.distance = 7.17, .holdPower = 40});
+    telemetry::mark(1016);
+    wait_arrived(800);
+    chassis.donut(0, 1450, {.forwards = false, .earlyExitRange = 4, .stallInner = 100, .kP = 40, .kD = 240});
+    telemetry::mark(1017);
+    score();
+    wait_claw_low();
+    chassis.moveToPoint(113.7, 121, 950, {.minSpeed = 1, .earlyExitRange = 0.5});
+    telemetry::mark(1018);
+    grab_near(113.7, 121);
+    chassis.waitUntilDone();
+    telemetry::mark(1019);
+    pros::delay(100);
+    telemetry::mark(1020);
+    chassis.moveToPoint(96, 120, 600, {.forwards = false});
+    telemetry::mark(1021);
+    macros::aim(macros::stage(3));
+    chassis.waitUntil(5.31);
+    telemetry::mark(1022);
+    chassis.cancelMotion();
+    telemetry::mark(1023);
+    chassis.moveToPoint(96, 120, 450, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8});
+    telemetry::mark(1024);
+    chassis.waitUntilDone();
+    telemetry::mark(1025);
+    chassis.setPoseFromGoal(96, 120, {.distance = 7.17, .holdPower = 40});
+    telemetry::mark(1026);
+    chassis.setPoseFromGoal(96, 120, {.distance = 7.17, .maxCorrection = 3, .pushPower = 0, .holdPower = 40});
+    telemetry::mark(1027);
+    chassis.donut(-90, 1450, {.forwards = false, .earlyExitRange = 4, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
+    telemetry::mark(1028);
+    score();
+    wait_claw_low();
+    raise_for_wall_pin();
+    chassis.moveToPoint(95, 135.5, 700, {.minSpeed = 100, .earlyExitRange = 0.5});
+    telemetry::mark(1029);
+    chassis.waitUntilDone();
+    telemetry::mark(1030);
+    chassis.pushUntilStopped(true, 100, 400);
+    telemetry::mark(1031);
+    grab_wait();
+    chassis.turnToPoint(48, 120, 800, {.forwards = false, .minSpeed = 1, .earlyExitRange = 3});
+    telemetry::mark(1032);
+    macros::aim(macros::stage(2, kNeutral));
+    chassis.moveToPoint(48, 117.5, 1250, {.forwards = false, .maxSpeed = 100, .earlyExitRange = 11});
+    telemetry::mark(1033);
+    chassis.waitUntil(27.35);
+    telemetry::mark(1034);
+    chassis.cancelMotion();
+    telemetry::mark(1035);
+    chassis.moveToPoint(48, 117.5, 1050, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 11});
+    telemetry::mark(1036);
+    chassis.waitUntilDone();
+    telemetry::mark(1037);
+    chassis.setPoseFromGoal(48, 120, {.distance = 7.17, .holdPower = 40});
+    telemetry::mark(1038);
+    chassis.donut(-90, 1600, {.forwards = false, .earlyExitRange = 4, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
+    telemetry::mark(1039);
+    score();
+    wait_claw_low();
+    raise_for_wall_pin();
+    chassis.moveToPoint(47, 135.5, 700, {.minSpeed = 100, .earlyExitRange = 0.5});
+    telemetry::mark(1040);
+    chassis.waitUntilDone();
+    telemetry::mark(1041);
+    chassis.pushUntilStopped(true, 100, 400);
+    telemetry::mark(1042);
+    grab_wait();
+    chassis.moveToPoint(48, 120, 550, {.forwards = false});
+    telemetry::mark(1043);
+    macros::aim(macros::stage(3, kNeutral));
+    chassis.waitUntil(5.43);
+    telemetry::mark(1044);
+    chassis.cancelMotion();
+    telemetry::mark(1045);
+    chassis.moveToPoint(48, 120, 300, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8});
+    telemetry::mark(1046);
+    chassis.waitUntilDone();
+    telemetry::mark(1047);
+    chassis.setPoseFromGoal(48, 120, {.distance = 7.17});
+    telemetry::mark(1048); 
+    release_when_arrived();
+    pros::delay(250);
+    telemetry::mark(1049);
+}
+
 void run() {
     telemetry::route("default #a9724f2d");
     chassis.setPose(135.4, 72, 90);
     grab_now();
     flick_side_toggles();
     red_snacky_main();
+}
+
+void run_mirror() {
+    telemetry::route("default mirror");
+    chassis.setPose(72, 135.4, 180); // (135.4, 72, 90) mirrored
+    grab_now();
+    flick_side_toggles();
+    red_snacky_mirror_main();
 }
 
 }
