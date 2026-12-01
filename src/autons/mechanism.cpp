@@ -280,8 +280,8 @@ void score_preload(double push_to_cm) {
 
 void flick_side_toggles() {
     pros::Task task([] {
-        ToggleStrokes left{pros::Motor(ports::kSideToggleLeft), 0};
-        ToggleStrokes right{pros::Motor(ports::kSideToggleRight), kToggleStaggerMs};
+        ToggleStrokes left{pros::Motor(ports::kSideToggleLeft), kToggleStaggerMs}; // left 150 ms behind the right
+        ToggleStrokes right{pros::Motor(ports::kSideToggleRight), 0};
         const std::uint32_t start = pros::millis();
         while (!(left.done() && right.done()) && pros::millis() - start < kToggleMaxMs) {
             const std::uint32_t elapsed = pros::millis() - start;
