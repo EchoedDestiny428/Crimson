@@ -27,6 +27,12 @@ constexpr double kStillRpm = 10.0;
 constexpr double kClawLowDeg = 45.0;
 constexpr float kLowerWithinIn = 6.0f;
 constexpr std::uint32_t kGripMs = 150;
+// Zach's preload (default_match.cpp), raised one goal tier: the first pin goes on the neutral goal, not an alliance one.
+constexpr std::uint32_t kPreloadDropMs = 400;
+constexpr double kPreloadHoverDeg = 25.0;
+constexpr double kPreloadArmDeg = 315.0 + subsystems::elevator::constants::kArmSlackAdjustmentDeg;
+constexpr double kPreloadLiftCm = 7.5 + kNeutral * subsystems::elevator::constants::kGoalTierStepCm; // 14.5
+constexpr double kPreloadSlamCm = kNeutral * subsystems::elevator::constants::kGoalTierStepCm; // 0 + 7 on a neutral goal
 constexpr double kArmLowDeg = 60.0;
 constexpr std::uint32_t kClawLowMaxMs = 1200;
 constexpr double kLiftStillCm = 0.1;
@@ -69,6 +75,26 @@ void carry_after_grip() {
 void grab_now() {
     claw::grab();
     carry_after_grip();
+}
+
+bool preload_ready() {
+    const double rpm = arm_pivot_motor.get_actual_velocity();
+    return lift_arrived() && subsystems::elevator::arm_pivot::on_back_stop() &&
+           (!std::isfinite(rpm) || std::fabs(rpm) < kStillRpm);
+}
+
+macros::Pose preload_hover() {
+    return {kPreloadLiftCm, kPreloadArmDeg - kPreloadHoverDeg};
+}
+
+// Zach's score_preload: the lift slams down (to the neutral tier here, his 0 on an alliance goal) with the chain bar on
+// its back stop, then the drop.
+void score_preload() {
+    lift_to(kPreloadSlamCm);
+    wait_until(preload_ready, 1500);
+    claw::release();
+    pros::delay(kPreloadDropMs);
+    macros::home_async();
 }
 
 void wait_arrived(std::uint32_t timeout_ms) {
@@ -173,7 +199,7 @@ void skills_loop_test_start() {
     pros::delay(1000);
     telemetry::mark(1001);
     chassis.moveToPoint(120, 48, 550, {.forwards = false, .maxSpeed = 100}); // goal 1, note: Donut 127/25 (the robot default) with min inner 25 = the slow speed, so it holds the full split to the 6 deg exit: run 110 with no floor ran to its timeout parked ~7 deg out.
-    macros::aim(macros::stage(1, kNeutral));
+    macros::aim(preload_hover()); // Zach's preload hover, at neutral height
     telemetry::mark(1002);
     chassis.waitUntil(5.66);
     telemetry::mark(1003);
@@ -183,25 +209,22 @@ void skills_loop_test_start() {
     telemetry::mark(1005);
     chassis.waitUntilDone();
     telemetry::mark(1006);
-    chassis.setPoseFromGoal(120, 48, {.distance = 7.17});
-    wait_arrived(800);
+    chassis.setPoseFromGoal(120, 48, {.distance = 7.17, .holdPower = 40});
+    macros::aim_back_stop(kPreloadLiftCm);
+    wait_until(preload_ready, 800);
+    chassis.setPoseFromGoal(120, 48, {.distance = 7.17, .maxCorrection = 3, .pushPower = 0, .holdPower = 40}); // again, before the donut
     telemetry::mark(1007);
-    chassis.donut(0, 900, {.forwards = false, .earlyExitRange = 6, .minInner = 25});
-    score();
+    chassis.donut(0, 1450, {.forwards = false, .earlyExitRange = 4, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
+    score_preload();
     wait_claw_low();
     raise_for_wall_pin();
     telemetry::mark(1008);
-    chassis.moveToPoint(135.5, 48, 600, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (141.8, 48), note: Exit 0.5 in with min speed 1, as the match's pin drives: done within half an inch instead of LemLib's 1 in / 200 ms settle (run 110: 0.17-0.21 s tails).
-    telemetry::mark(1009);
-    chassis.waitUntil(5.83);
-    telemetry::mark(1010);
-    chassis.cancelMotion();
-    telemetry::mark(1011);
-    chassis.moveToPoint(135.5, 48, 400, {.maxSpeed = 50, .minSpeed = 1, .earlyExitRange = 0.5}); // last 30%
+    chassis.moveToPoint(135.5, 49, 700, {.minSpeed = 100, .earlyExitRange = 0.5}); // claw on wall pin (141.8, 48): into the wall at 100, aimed 1 in left like Zach's
     chassis.waitUntilDone();
+    chassis.pushUntilStopped(true, 100, 400); // Zach's: push on at 100 until it stops against the wall
     grab_wait(); // wall pin (141.8, 48)
     telemetry::mark(1012);
-    chassis.moveToPoint(120, 48, 400, {.forwards = false}); // goal 1, note: Donut 127/25 (the robot default) with min inner 25 = the slow speed, so it holds the full split to the 6 deg exit: run 110 with no floor ran to its timeout parked ~7 deg out.
+    chassis.moveToPoint(120, 48, 400, {.forwards = false, .maxSpeed = 100});
     macros::aim(macros::stage(2, kNeutral));
     telemetry::mark(1013);
     chassis.waitUntil(0.78);
@@ -212,10 +235,10 @@ void skills_loop_test_start() {
     telemetry::mark(1016);
     chassis.waitUntilDone();
     telemetry::mark(1017);
-    chassis.setPoseFromGoal(120, 48, {.distance = 7.17});
+    chassis.setPoseFromGoal(120, 48, {.distance = 7.17, .holdPower = 40});
     wait_arrived(800);
     telemetry::mark(1018);
-    chassis.donut(55, 800, {.forwards = false, .earlyExitRange = 6, .minInner = 25});
+    chassis.donut(55, 1450, {.forwards = false, .earlyExitRange = 4, .stallInner = 100, .kP = 40, .kD = 240});
     score();
     wait_claw_low();
     telemetry::mark(1019);
@@ -239,7 +262,7 @@ void skills_loop_test_start() {
 
 // skills-loop-test/left loop
 void skills_loop_test_left_loop(int pass) {
-    chassis.moveToPoint(120, 48, 1200, {.forwards = false}); // goal 1
+    chassis.moveToPoint(120, 48, 1200, {.forwards = false, .maxSpeed = 100}); // max 100 onto the neutral goal like Zach's (tips back with the lift up)
     macros::aim(macros::stage(3 + pass, kNeutral));
     telemetry::mark(2001);
     chassis.waitUntil(23.06);
@@ -250,7 +273,7 @@ void skills_loop_test_left_loop(int pass) {
     telemetry::mark(2004);
     chassis.waitUntilDone();
     telemetry::mark(2005);
-    chassis.setPoseFromGoal(120, 48, {.distance = 7.17});
+    chassis.setPoseFromGoal(120, 48, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(2006);
     score();
     wait_claw_low();
@@ -294,16 +317,17 @@ void skills_loop_test_transition() {
     telemetry::mark(3008);
     chassis.waitUntilDone();
     telemetry::mark(3009);
-    chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
+    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .holdPower = 40});
     wait_arrived(800);
     telemetry::mark(3010);
-    chassis.donut(0, 850, {.forwards = false, .earlyExitRange = 6, .minInner = 25});
+    chassis.donut(0, 1450, {.forwards = false, .earlyExitRange = 4, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
     score();
     wait_claw_low();
     raise_for_wall_pin();
     telemetry::mark(3011);
-    chassis.moveToPoint(135.5, 96, 850, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (141.8, 96), note: Exit 0.5 in with min speed 1, as the match's pin drives: done within half an inch instead of LemLib's 1 in / 200 ms settle (run 110: 0.17-0.21 s tails).
+    chassis.moveToPoint(135.5, 97, 700, {.minSpeed = 100, .earlyExitRange = 0.5}); // claw on wall pin (141.8, 96): into the wall at 100, aimed 1 in left like Zach's
     chassis.waitUntilDone();
+    chassis.pushUntilStopped(true, 100, 400); // Zach's: push on at 100 until it stops against the wall
     grab_wait(); // wall pin (141.8, 96)
     telemetry::mark(3012);
     chassis.moveToPoint(120, 96, 550, {.forwards = false}); // red goal 2, note: Min inner 25 = the slow speed, so it holds the full split to the 6 deg exit (run 110: all six skills donuts ran to their timeouts, parked 6.6-7 deg out). Donut 1450 ms (was 1200: at 127/25 it needs ~1.35 s to reach 6 deg; run 110 ended 14 deg short and skipped its re-anchor).
@@ -317,18 +341,19 @@ void skills_loop_test_transition() {
     telemetry::mark(3016);
     chassis.waitUntilDone();
     telemetry::mark(3017);
-    chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
+    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .holdPower = 40});
     wait_arrived(800);
     telemetry::mark(3018);
-    chassis.donut(-90, 1450, {.forwards = false, .earlyExitRange = 6, .minInner = 25});
+    chassis.donut(-90, 1450, {.forwards = false, .earlyExitRange = 4, .stallInner = 100, .kP = 40, .kD = 240});
     score();
     wait_claw_low();
     telemetry::mark(3019);
-    chassis.moveToPoint(120, 113.7, 950, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (120, 120), note: Exit 0.5 in with min speed 1, as the match's pin drives: done within half an inch instead of LemLib's 1 in / 200 ms settle (run 110: 0.17-0.21 s tails).
-    grab_near(120, 113.7); // cup pin (120, 120)
+    chassis.moveToPoint(119, 113.7, 950, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on cup pin (120, 120), aimed 1 in to the robot's left like Zach's
+    grab_near(119, 113.7); // cup pin (120, 120)
     chassis.waitUntilDone();
+    pros::delay(100); // Zach's: let the claw bite before the arm whips back
     telemetry::mark(3020);
-    chassis.moveToPoint(120, 96, 700, {.forwards = false, .maxSpeed = 65}); // red goal 2
+    chassis.moveToPoint(120, 96, 700, {.forwards = false}); // full speed like Zach's third-pin back-in
     macros::aim(macros::stage(3));
     telemetry::mark(3021);
     chassis.waitUntil(4.6);
@@ -339,7 +364,7 @@ void skills_loop_test_transition() {
     telemetry::mark(3024);
     chassis.waitUntilDone();
     telemetry::mark(3025);
-    chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
+    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(3026);
     score();
     wait_claw_low();
@@ -375,7 +400,7 @@ void skills_loop_test_right_loop(int pass) {
     telemetry::mark(4004);
     chassis.waitUntilDone();
     telemetry::mark(4005);
-    chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
+    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(4006);
     score();
     wait_claw_low();
@@ -423,15 +448,15 @@ void skills_loop_test_ending() {
     telemetry::mark(5010);
     chassis.waitUntilDone();
     telemetry::mark(5011);
-    chassis.setPoseFromGoal(72, 72, {.distance = 7.17});
+    chassis.setPoseFromGoal(72, 72, {.distance = 7.17, .holdPower = 40});
     wait_arrived(800);
     telemetry::mark(5012);
-    chassis.donut(-45, 350, {.forwards = false, .earlyExitRange = 6, .minInner = 25}); // facing point 5
+    chassis.donut(-45, 1450, {.forwards = false, .earlyExitRange = 4, .stallInner = 100, .kP = 40, .kD = 240});
     score();
     wait_claw_low();
     telemetry::mark(5013);
-    chassis.moveToPoint(91.55, 91.55, 1150); // claw on yellow pin (96, 96)
-    grab_near(91.55, 91.55); // pin (96, 96)
+    chassis.moveToPoint(90.84, 92.26, 1150, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on pin (96, 96), aimed 1 in to the robot's left
+    grab_near(90.84, 92.26); // pin (96, 96)
     chassis.waitUntilDone();
     telemetry::mark(5014);
     chassis.turnToPoint(72, 72, 150, {.forwards = false, .minSpeed = 1, .earlyExitRange = 3}); // facing point 6
@@ -447,15 +472,15 @@ void skills_loop_test_ending() {
     telemetry::mark(5019);
     chassis.waitUntilDone();
     telemetry::mark(5020);
-    chassis.setPoseFromGoal(72, 72, {.distance = 7.17});
+    chassis.setPoseFromGoal(72, 72, {.distance = 7.17, .holdPower = 40});
     wait_arrived(800);
     telemetry::mark(5021);
-    chassis.donut(135, 2400, {.direction = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE, .forwards = false, .earlyExitRange = 6, .minInner = 25});
+    chassis.donut(135, 2400, {.direction = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE, .forwards = false, .earlyExitRange = 4, .stallInner = 100, .kP = 40, .kD = 240});
     score();
     wait_claw_low();
     telemetry::mark(5022);
-    chassis.moveToPoint(52.45, 52.45, 1500); // claw on yellow pin (48, 48)
-    grab_near(52.45, 52.45); // pin (48, 48)
+    chassis.moveToPoint(53.16, 51.74, 1500, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on pin (48, 48), aimed 1 in to the robot's left
+    grab_near(53.16, 51.74); // pin (48, 48)
     chassis.waitUntilDone();
     telemetry::mark(5023);
     chassis.moveToPoint(72, 72, 700, {.forwards = false, .maxSpeed = 80}); // goal 0
@@ -469,13 +494,13 @@ void skills_loop_test_ending() {
     telemetry::mark(5027);
     chassis.waitUntilDone();
     telemetry::mark(5028);
-    chassis.setPoseFromGoal(72, 72, {.distance = 7.17});
+    chassis.setPoseFromGoal(72, 72, {.distance = 7.17, .holdPower = 40});
     score();
     wait_claw_low();
     telemetry::mark(5029);
     telemetry::mark(5030);
-    chassis.moveToPoint(28.45, 28.45, 1600); // claw on yellow pin (24, 24), note: Timeout 1600 (was 2400): it gets here at 1.3-1.4 s, overshoots ~1.6 in and creeps back; run 110 crept to within LemLib's 1 in at 1.89 s, run 116 stalled at 1.06 in and sat out the 2400 ms.
-    grab_near(28.45, 28.45); // pin (24, 24)
+    chassis.moveToPoint(29.16, 27.74, 1600, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on pin (24, 24), aimed 1 in to the robot's left like Zach's pins
+    grab_near(29.16, 27.74); // pin (24, 24)
     chassis.waitUntilDone();
     telemetry::mark(5031);
     chassis.moveToPoint(72, 72, 1550, {.forwards = false}); // goal 0, note: Last stop: coasts 100 ms before the goal reset's push (the other goals push straight from the exit).
