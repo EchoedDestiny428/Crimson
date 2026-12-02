@@ -65,7 +65,7 @@ inline constexpr int kTopStage = static_cast<int>(kStageSetpoints.size()) - 1;
 // so the peak now lands about where 228 was. (The user, 2026-12-01, after trying lift 37 at 312 for a day: "go back to
 // low elevator high arm for t3, but i guess just swing it less, cuz it overshoots".) Neutral goals and driver control
 // keep 228.
-inline constexpr double kAllianceL3ShortDeg = 5.0;
+inline constexpr double kAllianceL3ShortDeg = 7.0; // 5, then 2 more toward vertical (2026-12-02: still too high)
 inline constexpr Setpoint kAllianceL3Setpoint{0.0, kArmScoreHighDeg - kAllianceL3ShortDeg};
 // Scoring (L1 release): after the claw opens, wait this long and raise the lift this far.
 inline constexpr int kOuttakeRaiseDelayMs = 300;
