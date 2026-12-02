@@ -45,7 +45,7 @@ constexpr std::uint32_t kToggleMaxMs = 1600;
 constexpr double kPreloadArmDeg = 311.0 + constants::kArmSlackAdjustmentDeg;
 // Skills' hover on the back-in, unchanged: 25 deg short of the back stop's pose (318.5).
 constexpr double kPreloadHoverArmDeg = 315.0 + constants::kArmSlackAdjustmentDeg - 25.0;
-constexpr std::uint32_t kPreloadDropMs = 400;
+constexpr std::uint32_t kPreloadDropMs = 350; // was 400 (2026-12-02)
 
 void carry_after_grip() {
     pros::Task task([] {
