@@ -67,17 +67,25 @@ void release_when_arrived(); // the arm steady at its pose for 100 ms, then open
 void score_and_park(double park_arm_deg, double push_down_cm = 0.0);
 void home_then_lower_after(std::uint32_t delay_ms); // home_then_lower() delay_ms from now, in the background
 void raise_for_wall_pin();   // the arm up off its hardstop to 29 deg: the claw ~1.8 cm forward, ~0.9 cm up
-// The two side toggles: 120 deg up, 135 down, 135 up each (the right one 150 ms after the left), in the background.
+// The two side toggles: 120 deg up, 135 down, 135 up each, both at the same time and speed, in the background.
 void flick_side_toggles();
 
 // The preload (the match auton's, run 120 on): hover 25 deg short of the arm's back hard stop on the back-in
-// (preload_hover), push into the stop on the goal (macros::aim_back_stop(lift_cm)), then during the donut push the lift
-// down onto the post, open the claw once it's there (preload_ready) and home (score_preload). Lift heights are for an
-// alliance goal; a neutral goal is kNeutralGoalExtraCm taller, so add it to both (skills' goal 1a).
+// (preload_hover, skills), swing to the preload pose on the goal (swing_preload), then during the donut push the lift
+// down onto the post, open the claw once the arm is steady there and home (score_preload). Since 2026-12-01 the pose is
+// ~10 deg higher than the back hard stop (~312 deg instead of ~321), so the arm holds it by PID instead of pressing into
+// the stop. Lift heights are for an alliance goal; a neutral goal is kNeutralGoalExtraCm taller, so add it to both
+// (skills' goal 1a).
 inline constexpr double kPreloadLiftCm = 7.5;       // the swing and hover, over an alliance goal
+// The match preload's one steady swing (no hover stop): ~1.1 s for the ~286 deg, so it lands about
+// as the robot re-seats on goal 2 (the old hover swing reached 290 at ~0.93 s, then waited 0.3-0.4 s mid air).
+inline constexpr float kPreloadSwingDegPerS = 280.0f;
 inline constexpr double kNeutralGoalExtraCm = 6.4;  // neutral goal 14.65 cm vs alliance 8.25 cm (new-robot's constants)
 macros::Pose preload_hover(double lift_cm);
-bool preload_ready(); // the lift arrived, the arm pressed on the back stop and still
-void score_preload(double push_to_cm); // lift to push_to_cm, then preload_ready, open, 400 ms, home
+// The arm to the preload pose and the lift to lift_cm: one steady swing at max_speed_deg_s with no slow finish (the
+// match), or the fast swing (0, skills: from the hover). Returns at once.
+void swing_preload(double lift_cm, float max_speed_deg_s = 0.0f);
+bool preload_ready(); // the lift and arm arrived (arrived())
+void score_preload(double push_to_cm); // lift to push_to_cm, then the arm steady (wait_steady), open, 400 ms, home
 
 }

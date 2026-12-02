@@ -38,10 +38,13 @@ constexpr double kToggleStrokeDeg = 540.0;
 constexpr double kToggleStrokeDoneDeg = 30.0;
 constexpr std::int32_t kToggleStrokeRpm = 200;
 constexpr std::uint32_t kToggleStrokeMaxMs = 500;
-constexpr std::uint32_t kToggleStaggerMs = 150;
 constexpr std::uint32_t kToggleMaxMs = 1600;
-constexpr double kPreloadArmDeg = 315.0 + constants::kArmSlackAdjustmentDeg; // the back stop, after the slack
-constexpr double kPreloadHoverDeg = 25.0;
+// The preload's arm pose: commanded 311 deg after the slack adjustment, where it should sit ~312 (a 308.5 command sat
+// at 309-311 in runs 142 / 144). That is 10 deg higher than the back hard stop it was pushed into until 2026-12-01
+// (320-323.6 in those runs; the user: "for the preload pivot move it just like 10 degrees higher").
+constexpr double kPreloadArmDeg = 311.0 + constants::kArmSlackAdjustmentDeg;
+// Skills' hover on the back-in, unchanged: 25 deg short of the back stop's pose (318.5).
+constexpr double kPreloadHoverArmDeg = 315.0 + constants::kArmSlackAdjustmentDeg - 25.0;
 constexpr std::uint32_t kPreloadDropMs = 400;
 
 void carry_after_grip() {
@@ -225,7 +228,7 @@ void score(std::uint32_t drop_ms, double push_down_cm) {
 }
 
 void release_when_arrived() {
-    wait_steady(1500);
+    wait_steady(1200);
     claw::release();
 }
 
@@ -261,18 +264,20 @@ void raise_for_wall_pin() {
 }
 
 macros::Pose preload_hover(double lift_cm) {
-    return {lift_cm, kPreloadArmDeg - kPreloadHoverDeg};
+    return {lift_cm, kPreloadHoverArmDeg};
+}
+
+void swing_preload(double lift_cm, float max_speed_deg_s) {
+    macros::aim_steady({lift_cm, kPreloadArmDeg}, max_speed_deg_s);
 }
 
 bool preload_ready() {
-    const double rpm = arm_pivot_motor.get_actual_velocity();
-    return lift_arrived() && subsystems::elevator::arm_pivot::on_back_stop() &&
-           (!std::isfinite(rpm) || std::fabs(rpm) < kStillRpm);
+    return arrived();
 }
 
 void score_preload(double push_to_cm) {
     lift_to(push_to_cm);
-    wait_until(preload_ready, 1500);
+    wait_steady(1200);
     claw::release();
     pros::delay(kPreloadDropMs);
     macros::home_async();
@@ -280,7 +285,7 @@ void score_preload(double push_to_cm) {
 
 void flick_side_toggles() {
     pros::Task task([] {
-        ToggleStrokes left{pros::Motor(ports::kSideToggleLeft), kToggleStaggerMs}; // left 150 ms behind the right
+        ToggleStrokes left{pros::Motor(ports::kSideToggleLeft), 0};
         ToggleStrokes right{pros::Motor(ports::kSideToggleRight), 0};
         const std::uint32_t start = pros::millis();
         while (!(left.done() && right.done()) && pros::millis() - start < kToggleMaxMs) {

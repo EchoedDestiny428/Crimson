@@ -60,6 +60,13 @@ inline constexpr std::array<Setpoint, 8> kStageSetpoints{{
     {67.8, kArmScoreHighDeg},  // L7 121.0 cm
 }};
 inline constexpr int kTopStage = static_cast<int>(kStageSetpoints.size()) - 1;
+// Autons' L3 on an alliance goal (macros::stage(3, 0)): the stage's lift 0 and high arm, but swung kAllianceL3ShortDeg
+// less. The 228 swing with the lift down overshot to 232.8 / 233.8 before settling back to ~225 (match runs 142 / 144),
+// so the peak now lands about where 228 was. (The user, 2026-12-01, after trying lift 37 at 312 for a day: "go back to
+// low elevator high arm for t3, but i guess just swing it less, cuz it overshoots".) Neutral goals and driver control
+// keep 228.
+inline constexpr double kAllianceL3ShortDeg = 5.0;
+inline constexpr Setpoint kAllianceL3Setpoint{0.0, kArmScoreHighDeg - kAllianceL3ShortDeg};
 // Scoring (L1 release): after the claw opens, wait this long and raise the lift this far.
 inline constexpr int kOuttakeRaiseDelayMs = 300;
 inline constexpr double kOuttakeRaiseCm = 11.0;

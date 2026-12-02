@@ -30,6 +30,7 @@ double home_lift_cm();
 // The driver's stage `level` (1-7, constants::kStageSetpoints) on a goal of `tier` (0 alliance, 1 neutral, 2 center):
 // the stage's lift plus constants::kGoalTierStepCm (7 cm) per tier, as the driver's Right button adds, and its arm
 // angle. Both are clamped into range. Hand it to aim / aim_lift / aim_swing_first, which add the slack adjustment.
+// One exception: L3 on an alliance goal (tier 0) is constants::kAllianceL3Setpoint, the high arm swung 5 deg less.
 Pose stage(int level, int tier = 0);
 
 // ---- Auton motions (from new-robot, retuned from the arm-swing tests) ----
@@ -38,9 +39,11 @@ Pose stage(int level, int tier = 0);
 void aim(Pose pose); // start the lift and arm toward pose together (slack adjustment on the arm) and return
 // aim() with a fast swing (arm_pivot::move_to's fast): only for a light claw, the preload.
 void aim_fast(Pose pose);
+// aim_fast() as one steady swing at max_speed_deg_s (arm_pivot::move_steady; 0 = aim_fast). The preload.
+void aim_steady(Pose pose, float max_speed_deg_s);
 // The arm fast onto its back hard stop and held pressed into it (arm_pivot::push_to_back_stop), the lift to lift_cm.
 // Preload only: with a cup-pin the claw hits something at max degrees.
-void aim_back_stop(double lift_cm);
+void aim_back_stop(double lift_cm, float max_speed_deg_s = 0.0f); // max_speed: see arm_pivot::push_to_back_stop
 // aim() split in two, so only the lift moves while driving: aim_lift() starts the lift and remembers the arm angle;
 // swing_arm() (once at the goal) swings the arm there and waits for the lift and arm to settle.
 void aim_lift(Pose pose);
