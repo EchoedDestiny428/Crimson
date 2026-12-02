@@ -18,10 +18,10 @@ void score_preload() {
 
 }
 
-// Wall pin 2: the chain bar 2.5 deg higher than raise_for_wall_pin()'s 29 (the last 1 deg takes up chain slack).
+// Wall pin 2: the chain bar 1.5 deg higher than raise_for_wall_pin()'s 29.
 void raise_for_wall_pin_2() {
     namespace constants = subsystems::elevator::constants;
-    subsystems::elevator::arm_pivot::move_to(constants::arm_deg_to_motor_deg(29.0 + 2.5 + constants::kArmSlackAdjustmentDeg));
+    subsystems::elevator::arm_pivot::move_to(constants::arm_deg_to_motor_deg(29.0 + 1.5 + constants::kArmSlackAdjustmentDeg));
 }
 
 // The 15 s cutoff, from the auton's start (autons::auton_start_ms(), before its setup and log file), whatever the route
