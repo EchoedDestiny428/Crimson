@@ -137,7 +137,6 @@ void red_snacky_main() {
     telemetry::mark(1027);
     chassis.donut(0, 1450, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
     telemetry::mark(1028);
-    chassis.waitUntilDone(); // cup pin 2: the donut finishes first, then the drop
     score();
     wait_claw_low();
     raise_for_wall_pin();
@@ -264,7 +263,6 @@ void red_snacky_mirror_main() {
     telemetry::mark(1027);
     chassis.donut(-90, 1450, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
     telemetry::mark(1028);
-    chassis.waitUntilDone(); // cup pin 2: the donut finishes first, then the drop
     score();
     wait_claw_low();
     raise_for_wall_pin();
