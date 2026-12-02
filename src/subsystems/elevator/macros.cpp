@@ -142,7 +142,7 @@ void tune_selected() {
     }
     constants::Setpoint& setpoint = tuned[selected];
     setpoint.lift_cm = std::clamp(setpoint.lift_cm + lift_steps * 0.5, 0.0, 80.0);
-    setpoint.arm_deg = std::clamp(setpoint.arm_deg + arm_steps * 1.0, 180.0, 320.0);
+    setpoint.arm_deg = std::clamp(setpoint.arm_deg + arm_steps * 1.0, 90.0, 320.0); // 90: L7 scores in front
     next_ms = now + 200;
     score = Score::Idle;
     go_to_stage(selected);

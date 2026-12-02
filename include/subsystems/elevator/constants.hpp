@@ -32,7 +32,7 @@ inline constexpr double kArmSlackAdjustmentDeg = 3.5;
 // = 194.0 deg. Straight up (180) would drop it 7 cm in front of the pivot.
 inline constexpr double kClawReleaseOffsetCm = 7.0;
 
-// Driver scoring stages, all behind (reverse scoring): {lift cm, arm deg from straight down}.
+// Driver scoring stages, all behind (reverse scoring) except L7 (in front): {lift cm, arm deg from straight down}.
 // The arm has two hard scoring angles, mirrored about horizontal behind (270 deg), so the
 // claw is the same distance behind the pivot at both (29 * sin(40) - 7 = 15.2 cm) and the
 // piece releases in the same spot; the lift makes up the rest of the height.
@@ -57,7 +57,10 @@ inline constexpr std::array<Setpoint, 8> kStageSetpoints{{
     {16.8, kArmScoreHighDeg},  // L4  70.0 cm
     {33.8, kArmScoreHighDeg},  // L5  87.0 cm
     {50.8, kArmScoreHighDeg},  // L6 104.0 cm
-    {67.8, kArmScoreHighDeg},  // L7 121.0 cm
+    // L7 from the FRONT (2026-12-02), so the driver can back straight away after scoring: the chain bar forward and up at
+    // 155 deg (claw ~6.2 in ahead of the robot's centre, over the goal with the robot's front against it), the lift
+    // making up the height. Same claw-tip height as the old behind L7 (67.8 at 228): 39.6 + 60.9 - 29 cos 155 = 126.8.
+    {60.9, 155.0},             // L7 121.0 cm, in front
 }};
 inline constexpr int kTopStage = static_cast<int>(kStageSetpoints.size()) - 1;
 // Autons' L3 on an alliance goal (macros::stage(3, 0)), the match auton's cup pin 2: the claw at the low angle (312)
