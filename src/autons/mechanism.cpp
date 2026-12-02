@@ -27,7 +27,7 @@ constexpr double kLowerLiftBelowArmDeg = 180.0;
 constexpr std::uint32_t kLowerLiftMaxMs = 1500;constexpr double kWallPinArmDeg = 29.0;
 constexpr float kLowerWithinIn = 6.0f; // grab_near: the lift to 0 this close to the pin
 constexpr float kGrabWithinIn = 1.0f;  // grab_near: close the claw this close
-constexpr double kClawLowDeg = 50.0; // was 45 (2026-12-02): the drive to the next pin starts sooner
+constexpr double kClawLowDeg = 55.0; // was 45, then 50 (2026-12-02): the drive to the next pin starts sooner
 constexpr double kArmLowDeg = 60.0;
 constexpr std::uint32_t kClawLowMaxMs = 1200;
 constexpr double kLiftStillCm = 0.1;

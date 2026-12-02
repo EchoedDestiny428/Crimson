@@ -8,7 +8,7 @@
 // these (the match auton and skills), so the names stay short.
 namespace autons::mech {
 
-inline constexpr std::uint32_t kDropMs = 150; // claw open -> the arm homes (the scored pin falls clear first)
+inline constexpr std::uint32_t kDropMs = 100; // claw open -> the arm homes (the scored pin falls clear first); was 150
 inline constexpr std::uint32_t kGripMs = 150; // claw closed -> it has the pin
 inline constexpr double kStillRpm = 10.0;     // the arm counts as still under this
 
