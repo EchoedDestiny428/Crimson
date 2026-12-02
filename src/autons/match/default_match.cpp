@@ -26,12 +26,10 @@ void raise_for_wall_pin_2() {
 
 // The 15 s cutoff, from the auton's start (autons::auton_start_ms(), before its setup and log file), whatever the route
 // is doing: at kHoldAtMs the lift and chain bar stop where they are and hold (macros::stop(), which also cancels any
-// wait or swing still running), so the arm is still when, kDropAfterHoldMs later, the claw opens and the last pin
-// drops. The drop is 40 ms before 15 s: twice the ~20 ms between the command and the claw opening (~1-2 ms
-// scheduling, ~15-20 ms for the solenoid valve). delay_until wakes on the exact 1 ms tick.
-constexpr std::uint32_t kDropDeadlineMs = 15000 - 40;
-constexpr std::uint32_t kDropAfterHoldMs = 30;
-constexpr std::uint32_t kHoldAtMs = kDropDeadlineMs - kDropAfterHoldMs;
+// wait or swing still running), so the arm is still when, at kDropAtMs, the claw opens and the last pin drops (20 ms
+// before 15 s; the solenoid takes ~15-20 ms to switch). delay_until wakes on the exact 1 ms tick.
+constexpr std::uint32_t kHoldAtMs = 14900;
+constexpr std::uint32_t kDropAtMs = 14980;
 void drop_at_deadline() {
     pros::Task task([] {
         std::uint32_t wake = autons::auton_start_ms();
@@ -40,7 +38,7 @@ void drop_at_deadline() {
         }
         pros::Task::delay_until(&wake, kHoldAtMs);
         macros::stop();
-        pros::Task::delay_until(&wake, kDropAfterHoldMs);
+        pros::Task::delay_until(&wake, kDropAtMs - kHoldAtMs);
         claw::release();
     });
 }
@@ -58,6 +56,7 @@ macros::Pose neutral_stage(int level) {
 // swing overshoots).
 macros::Pose final_wall_pin_l3() {
     macros::Pose pose = neutral_stage(3);
+    pose.lift_cm -= 2.0; // 2 cm lower (2026-12-02)
     pose.arm_deg = subsystems::elevator::constants::kArmScoreHighDeg - 7.0;
     return pose;
 }
