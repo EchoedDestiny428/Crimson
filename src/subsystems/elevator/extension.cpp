@@ -16,6 +16,10 @@ constexpr float kI = 0.0f;
 constexpr float kD = 4.0f;
 constexpr float kSettleRange = 20.0f;          // motor deg (~0.6 cm)
 constexpr std::uint32_t kSettleTimeMs = 100;   // brakes (HOLD) after this long inside kSettleRange
+// Close enough: once within kHoldRange for kHoldTimeMs, stop the PID and hold (HOLD brake) instead of chattering
+// around the target at kP 3 (full power ~1.3 cm out); it only drives again if it sags out of kHoldRange.
+constexpr float kHoldRange = 50.0f;            // motor deg (~1.5 cm)
+constexpr std::uint32_t kHoldTimeMs = 1000;
 
 lemlib::SmartMotor motor(&extension_motors, lemlib::PID(kP, kI, kD), kSettleRange);
 
@@ -24,6 +28,7 @@ lemlib::SmartMotor motor(&extension_motors, lemlib::PID(kP, kI, kD), kSettleRang
 void init() {
     extension_motors.set_brake_mode_all(pros::E_MOTOR_BRAKE_HOLD);
     motor.setSettleTime(kSettleTimeMs);
+    motor.setSettleHold(kHoldRange, kHoldTimeMs);
     motor.reset();
     motor.setMaxReversePower(constants::kExtensionDownPower); // coming down at 70% at most
     motor.start();
