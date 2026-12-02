@@ -68,8 +68,8 @@ constexpr double kCupPin2LowerBelowArmDeg = 260.0;
 constexpr std::uint32_t kCupPin2LowerMaxWaitMs = 1500;
 // Drop times (claw open -> home) for the two cup pins. Cup pin 2 sits higher (alliance L3, 34 cm at 312), which is
 // less stable, so it gets slightly longer for the pin to fall clear.
-constexpr std::uint32_t kCupPin1DropMs = 70;
-constexpr std::uint32_t kCupPin2DropMs = 90;
+constexpr std::uint32_t kCupPin1DropMs = 75;
+constexpr std::uint32_t kCupPin2DropMs = 100;
 void score_cup_pin_2() {
     wait_until(arrived_still, 1500);
     claw::release();
