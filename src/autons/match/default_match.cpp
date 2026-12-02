@@ -18,10 +18,17 @@ void score_preload() {
 
 }
 
-// Wall pin 2: the chain bar 1.5 deg higher than raise_for_wall_pin()'s 29.
-void raise_for_wall_pin_2() {
+// The wall pins' chain bar (mech's raise_for_wall_pin() is 29): wall pin 1 at 31, wall pin 2 at 32.5 (both 2 deg
+// higher, 2026-12-02).
+void raise_to(double arm_deg) {
     namespace constants = subsystems::elevator::constants;
-    subsystems::elevator::arm_pivot::move_to(constants::arm_deg_to_motor_deg(29.0 + 1.5 + constants::kArmSlackAdjustmentDeg));
+    subsystems::elevator::arm_pivot::move_to(constants::arm_deg_to_motor_deg(arm_deg + constants::kArmSlackAdjustmentDeg));
+}
+void raise_for_wall_pin_1() {
+    raise_to(31.0);
+}
+void raise_for_wall_pin_2() {
+    raise_to(32.5);
 }
 
 // The 15 s cutoff, from the auton's start (autons::auton_start_ms(), before its setup and log file), whatever the route
@@ -165,7 +172,7 @@ void red_snacky_main() {
     telemetry::mark(1028);
     score_cup_pin_2(); // the lift starts down once the arm is back past 260
     wait_claw_low();
-    raise_for_wall_pin();
+    raise_for_wall_pin_1();
     chassis.moveToPoint(135.5, 97, 650, {.minSpeed = 80, .earlyExitRange = 0.5}); // claw on yellow pin (141.8, 96), note: Claw on wall pin 5. Turns toward goal 1a right away: with its nose ~1 in from the wall, the turn runs a corner into the wall and the wall cups (on purpose: it levers the pin out of its holder). Mechanism: aim_lift({6 cm, 30 deg}) before the drive; claw grab on arrival; aim(stage(2, neutral)) during the turn and the drive to goal 1a. Into the wall at 100/127 (the user, after trying 127): min speed 100 so the drive doesn't slow toward the pin, then push on at 100/127 until it stops against the wall (up to 400 ms); the claw only seats on the wall pin when the robot rams the wall (run 126). Aim right -1 in, as the cup-pins (the user); on this ~8 in drive LemLib barely steers (it stops steering inside 7.5 in), so tune it from the log. Ram 80/127 (min speed 80, push 80) (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
     telemetry::mark(1029);
     chassis.waitUntilDone();
@@ -291,7 +298,7 @@ void red_snacky_mirror_main() {
     telemetry::mark(1028);
     score_cup_pin_2(); // the lift starts down once the arm is back past 260
     wait_claw_low();
-    raise_for_wall_pin();
+    raise_for_wall_pin_1();
     chassis.moveToPoint(95, 135.5, 650, {.minSpeed = 80, .earlyExitRange = 0.5});
     telemetry::mark(1029);
     chassis.waitUntilDone();
