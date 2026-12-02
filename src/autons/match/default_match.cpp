@@ -137,6 +137,7 @@ void red_snacky_main() {
     telemetry::mark(1027);
     chassis.donut(0, 1450, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
     telemetry::mark(1028);
+    chassis.waitUntilDone(); // cup pin 2: the donut finishes first, then the drop
     score();
     wait_claw_low();
     raise_for_wall_pin();
@@ -164,7 +165,7 @@ void red_snacky_main() {
     telemetry::mark(1038);
     chassis.donut(0, 1450, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
     telemetry::mark(1039);
-    score();
+    score(kDropMs, 5.0); // wall pin 1: lift 5 cm down onto the post, then the drop
     wait_claw_low();
     raise_for_wall_pin_2();
     chassis.moveToPoint(135.5, 49, 700, {.minSpeed = 80, .earlyExitRange = 0.5}); // claw on yellow pin (141.8, 48), note: Claw on wall pin 4 (141.8, 48). Mechanism: wait for the home before the drive (the claw can't come down on the wall); claw grab on arrival; aim(stage(3, neutral)) while backing. Into the wall at 100/127 (the user, after trying 127): min speed 100 so the drive doesn't slow toward the pin, then push on at 100/127 until it stops against the wall (up to 400 ms); the claw only seats on the wall pin when the robot rams the wall (run 126). Aim right -1 in, as the cup-pins (the user); on this ~8 in drive LemLib barely steers (it stops steering inside 7.5 in), so tune it from the log. Ram 80/127 (min speed 80, push 80) (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
@@ -263,6 +264,7 @@ void red_snacky_mirror_main() {
     telemetry::mark(1027);
     chassis.donut(-90, 1450, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
     telemetry::mark(1028);
+    chassis.waitUntilDone(); // cup pin 2: the donut finishes first, then the drop
     score();
     wait_claw_low();
     raise_for_wall_pin();
@@ -290,7 +292,7 @@ void red_snacky_mirror_main() {
     telemetry::mark(1038);
     chassis.donut(-90, 1450, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
     telemetry::mark(1039);
-    score();
+    score(kDropMs, 5.0); // wall pin 1: lift 5 cm down onto the post, then the drop
     wait_claw_low();
     raise_for_wall_pin_2();
     chassis.moveToPoint(47, 135.5, 700, {.minSpeed = 80, .earlyExitRange = 0.5});
