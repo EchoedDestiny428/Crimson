@@ -74,6 +74,9 @@ bool solve_from(const Pose& from, double tip_cm, Pose& out, double arm_min_deg, 
 double move_seconds(const Pose& from, const Pose& to); // the slower of the lift and arm moves
 
 // Live readings for the controller readout.
+bool tuning_now();   // R1 and R2 both held: the sticks edit the selected preset (Roy's)
+Pose preset_now();   // that preset's lift and arm, before the goal offset and the arm slack
+Pose preset_of(int level); // a stage's stored preset, 1-7; what an auton should aim at
 Pose pose_now();
 double tip_now();    // piece height (cm) from the lift and arm
 int selected_stage_now(); // the stage Up/Down have selected, 1-7
