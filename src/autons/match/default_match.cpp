@@ -62,20 +62,26 @@ macros::Pose final_wall_pin_l3() {
     return pose;
 }
 
-// Cup pin 2's aim at alliance L3 (lift 34 at 312): the chain bar swings now, but the lift stays where it is until the
-// arm has crossed kCupPin2LiftAfterArmDeg, then rises to L3's height.
-constexpr double kCupPin2LiftAfterArmDeg = 260.0;
-constexpr std::uint32_t kCupPin2LiftMaxWaitMs = 2000;
-void aim_cup_pin_2() {
-    const macros::Pose pose = macros::stage(3);
-    macros::aim(pose);
-    lift_to(macros::pose_now().lift_cm); // hold the lift for now
-    pros::Task task([pose] {
+// Cup pin 2's score: as score() (arm still, open, kDropMs), but its home lowers the lift once the arm has swung back
+// past kCupPin2LowerBelowArmDeg instead of home_then_lower()'s 180: the lift is high (alliance L3, 34 cm at 312), so it
+// starts down sooner.
+constexpr double kCupPin2LowerBelowArmDeg = 260.0;
+constexpr std::uint32_t kCupPin2LowerMaxWaitMs = 1500;
+void score_cup_pin_2() {
+    wait_until(arrived_still, 1500);
+    claw::release();
+    pros::delay(kDropMs);
+    const double held = macros::target_now().lift_cm;
+    macros::home_async();
+    lift_to(held); // the lift stays up while the arm swings back
+    pros::Task task([held] {
         const std::uint32_t start = pros::millis();
-        while (macros::pose_now().arm_deg < kCupPin2LiftAfterArmDeg && pros::millis() - start < kCupPin2LiftMaxWaitMs) {
+        while (macros::pose_now().arm_deg >= kCupPin2LowerBelowArmDeg && pros::millis() - start < kCupPin2LowerMaxWaitMs) {
             pros::delay(10);
         }
-        lift_to(pose.lift_cm);
+        if (std::fabs(macros::target_now().lift_cm - held) < 0.01) {
+            lift_to(0.0);
+        }
     });
 }
 
@@ -139,7 +145,7 @@ void red_snacky_main() {
     telemetry::mark(1020);
     chassis.moveToPoint(120, 96, 550, {.forwards = false}); // red goal 2, note: Red goal 2, third pin. Slowdown 0.7 (was 0.6: run 99 hit the goal at 24 in/s with the L3 swing landing in the push, which rocked it so the reset never saw it still and was skipped). Re-seat before the donut: puts the pose back on goal 2 even when the reset was skipped (run 99: 1.1 in off, so the wall-pin-5 drive came in too close, got no heading correction and ended 4 in low, 18 deg off). Mechanism: score during the donut, then wait until the claw is low before driving at the wall. Donut 127/25, the robot default since 2026-11-28 (at 127/35 the donuts slipped off their goals: runs 53, 55, 57; at 127/25 p3 stayed on). Min inner 25 = the slow speed (only if the PD is taken off). Donut 1450 ms (was 1300: run 107 took 1.15 s, and the PD may wait on LemLib 3 deg / 150 ms exit), so a start 10-15 deg late still finishes. Donut to 0 faces the wall pin. Donut PD kP 40 / kD 240, exit 2 (setting E of the run 115 bench: within 0.6 deg of the heading 0.5 s after the exit on every cw repeat, about as fast as exit 6 at full split, which ended 4-5 deg past). Min inner is left out of the code with kP set. Hold into the goal 40 (run 50: with the drive off after the reset, the arm finishing its swing on the goal rocked the robot forward off it and the donut never grabbed): keep pushing in until the donut takes over. Stall rescue 100: if the donut stops turning (a jammed or slipping seat: run 99 p7, run 98 p1), the inside wheels drive at 100 for a moment to break it free. Exit hold 80 ms: keeps the donut PID and its push into the goal running past the exit until under 20 deg/s, so it stops on the post instead of sliding 0.5-0.7 in off it (run 118), which put the claw off the wall pin on the short wall-pin drive. Exit 4 (was 2): after the exit the PD donut keeps turning another 3.2-5 deg (runs 120, 121), so at exit 2 it ended 1-3 deg past; at 4 the coast should land on the heading. Donut exit: the robot-wide 6 (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
     telemetry::mark(1021);
-    aim_cup_pin_2(); // alliance L3: the arm first, the lift once it passes 260
+    macros::aim(macros::stage(3)); // alliance L3: lift 34 at the low angle (312)
     chassis.waitUntil(5.31);
     telemetry::mark(1022);
     chassis.cancelMotion();
@@ -154,7 +160,7 @@ void red_snacky_main() {
     telemetry::mark(1027);
     chassis.donut(0, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
     telemetry::mark(1028);
-    score();
+    score_cup_pin_2(); // the lift starts down once the arm is back past 260
     wait_claw_low();
     raise_for_wall_pin();
     chassis.moveToPoint(135.5, 97, 650, {.minSpeed = 80, .earlyExitRange = 0.5}); // claw on yellow pin (141.8, 96), note: Claw on wall pin 5. Turns toward goal 1a right away: with its nose ~1 in from the wall, the turn runs a corner into the wall and the wall cups (on purpose: it levers the pin out of its holder). Mechanism: aim_lift({6 cm, 30 deg}) before the drive; claw grab on arrival; aim(stage(2, neutral)) during the turn and the drive to goal 1a. Into the wall at 100/127 (the user, after trying 127): min speed 100 so the drive doesn't slow toward the pin, then push on at 100/127 until it stops against the wall (up to 400 ms); the claw only seats on the wall pin when the robot rams the wall (run 126). Aim right -1 in, as the cup-pins (the user); on this ~8 in drive LemLib barely steers (it stops steering inside 7.5 in), so tune it from the log. Ram 80/127 (min speed 80, push 80) (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
@@ -265,7 +271,7 @@ void red_snacky_mirror_main() {
     telemetry::mark(1020);
     chassis.moveToPoint(96, 120, 550, {.forwards = false});
     telemetry::mark(1021);
-    aim_cup_pin_2(); // alliance L3: the arm first, the lift once it passes 260
+    macros::aim(macros::stage(3)); // alliance L3: lift 34 at the low angle (312)
     chassis.waitUntil(5.31);
     telemetry::mark(1022);
     chassis.cancelMotion();
@@ -280,7 +286,7 @@ void red_snacky_mirror_main() {
     telemetry::mark(1027);
     chassis.donut(-90, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
     telemetry::mark(1028);
-    score();
+    score_cup_pin_2(); // the lift starts down once the arm is back past 260
     wait_claw_low();
     raise_for_wall_pin();
     chassis.moveToPoint(95, 135.5, 650, {.minSpeed = 80, .earlyExitRange = 0.5});
