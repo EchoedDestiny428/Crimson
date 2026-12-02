@@ -33,6 +33,19 @@ macros::Pose cup_pin_2_high() {
     return pose;
 }
 
+// The 15 s cutoff: kDropDeadlineMs after the auton starts, open the claw whatever the route is doing (the last pin
+// still on its way to its pose, the drive still seating), so the pin drops before the auton ends.
+constexpr std::uint32_t kDropDeadlineMs = 14800;
+void drop_at_deadline() {
+    const std::uint32_t start = pros::millis();
+    pros::Task task([start] {
+        while (pros::millis() - start < kDropDeadlineMs) {
+            pros::delay(10);
+        }
+        claw::release();
+    });
+}
+
 void setup() {
     chassis.setBrakeMode(pros::E_MOTOR_BRAKE_BRAKE);
 }
@@ -294,6 +307,7 @@ void red_snacky_mirror_main() {
 void run() {
     telemetry::route("default #760e43da");
     chassis.setPose(135.4, 72, 90);
+    drop_at_deadline();
     grab_now();
     flick_side_toggles();
     red_snacky_main();
@@ -302,6 +316,7 @@ void run() {
 void run_mirror() {
     telemetry::route("default mirror");
     chassis.setPose(72, 135.4, 180); // (135.4, 72, 90) mirrored
+    drop_at_deadline();
     grab_now();
     flick_side_toggles();
     red_snacky_mirror_main();
