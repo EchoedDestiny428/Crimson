@@ -16,7 +16,7 @@ namespace constants = subsystems::elevator::constants;
 
 constexpr double kArriveLiftCm = 1.5;
 constexpr double kArriveArmDeg = 4.0;
-constexpr std::uint32_t kStillHoldMs = 60; // was 100 (2026-12-02)
+constexpr std::uint32_t kStillHoldMs = 80; // was 100, then 60 (2026-12-02)
 // Released once arrived and the arm has stayed inside a band this wide for kStillHoldMs. Not its speed: at the 228 deg
 // pose the arm hunts ~1 deg with the speed reading jumping -15..+13 rpm, which kept an under-10-rpm check from
 // passing for 0.9 s (skills runs 155 / 156, goal 1a L3); an arm swinging through (the match's run 142 / 144 misses,
