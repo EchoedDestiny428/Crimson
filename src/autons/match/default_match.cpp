@@ -322,7 +322,7 @@ void red_snacky_mirror_main() {
 
 void run() {
     telemetry::route("default #760e43da");
-    chassis.setPose(135.4, 72, 90);
+    chassis.setPose(135.4, 79, 90); // 7 in more Y than (135.4, 72)
     drop_at_deadline();
     grab_now();
     flick_side_toggles();
@@ -331,7 +331,7 @@ void run() {
 
 void run_mirror() {
     telemetry::route("default mirror");
-    chassis.setPose(72, 135.4, 180); // (135.4, 72, 90) mirrored
+    chassis.setPose(79, 135.4, 180); // (135.4, 79, 90) mirrored
     drop_at_deadline();
     grab_now();
     flick_side_toggles();
