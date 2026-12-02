@@ -22,10 +22,6 @@ struct Pose {
 // later, and home never brings it lower while the claw stays closed.
 void update();
 void stop();
-// The next B (home) in driver control first raises the lift kFirstHomeRaiseCm from where it is, then homes. The match
-// auton sets it when it leaves its last pin slammed onto the post, still held: the claw clears the post again without
-// letting go, and the driver keeps the pin (X / A still open the claw to drop it).
-void raise_before_next_home();
 
 // Lift height (cm) for home: constants::kCarryLiftCm while the claw is closed, so a held piece stays off the floor;
 // 0 while it's open.

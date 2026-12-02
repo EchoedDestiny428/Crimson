@@ -26,9 +26,6 @@ int goal_tier = 0;        // 0 alliance, 1 neutral, 2 center
 bool lift_manual = false; // R1/R2 driving the lift by hand
 int selected = 1;         // stage Up/Down have selected (1-7); L1 goes there
 bool score_held = false;  // L1 was held on the last tick
-std::atomic<bool> raise_first_home{false}; // raise_before_next_home(): the next B raises the lift first
-constexpr double kFirstHomeRaiseCm = 8.0;
-constexpr std::uint32_t kFirstHomeRaiseMaxMs = 1000;
 
 // Scoring after L1 is released: the claw opens, kOuttakeRaiseDelayMs later the lift goes up
 // kOuttakeRaiseCm, and once it is up (or kRaiseTimeoutMs passes) everything goes home.
@@ -208,25 +205,7 @@ void update() {
 
     if (controller.get_digital_new_press(controls::kHome)) {
         score = Score::Idle;
-        if (raise_first_home.exchange(false)) {
-            // Up kFirstHomeRaiseCm first, then home, unless another lift/arm command takes over meanwhile.
-            const std::uint32_t mine = ++command_id;
-            current_stage = -1;
-            const double target = extension::height() + constants::extension_cm_to_motor_deg(kFirstHomeRaiseCm);
-            extension::set_target(target);
-            pros::Task task([mine, target] {
-                const std::uint32_t start = pros::millis();
-                while (command_id == mine && std::fabs(extension::height() - target) > constants::extension_cm_to_motor_deg(1.0) &&
-                       pros::millis() - start < kFirstHomeRaiseMaxMs) {
-                    pros::delay(10);
-                }
-                if (command_id == mine) {
-                    go_to_stage(0);
-                }
-            });
-        } else {
-            go_to_stage(0);
-        }
+        go_to_stage(0);
     }
 
     // R1/R2: the lift by hand; it holds where it is let go.
@@ -501,10 +480,6 @@ bool home() {
 bool pickup() {
     claw::grab();
     return pause(kGripMs);
-}
-
-void raise_before_next_home() {
-    raise_first_home = true;
 }
 
 void stop() {
