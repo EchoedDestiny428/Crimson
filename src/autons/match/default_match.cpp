@@ -45,6 +45,14 @@ void drop_at_deadline() {
     });
 }
 
+// The final wall pin's L3 on the neutral goal: the neutral lift (7 cm), but the chain bar at alliance L3's 221 instead
+// of 228, the same reduction (the fast swing overshoots).
+macros::Pose final_wall_pin_l3() {
+    macros::Pose pose = macros::stage(3, kNeutral);
+    pose.arm_deg = subsystems::elevator::constants::kAllianceL3Setpoint.arm_deg;
+    return pose;
+}
+
 void setup() {
     chassis.setBrakeMode(pros::E_MOTOR_BRAKE_BRAKE);
 }
@@ -160,7 +168,7 @@ void red_snacky_main() {
     grab_wait();
     chassis.moveToPoint(120, 48, 550, {.forwards = false}); // goal 1, note: Neutral goal 1a again, 15 in back from the wall pin: most of it slowed (the slow part has to start 2 in before its exit line). Mechanism: score (wait arrived, drop). The 250 ms is the scoring dwell; the auton ends here.
     telemetry::mark(1043);
-    macros::aim(macros::stage(3, kNeutral));
+    macros::aim(final_wall_pin_l3()); // neutral L3, chain bar 221 like alliance L3
     chassis.waitUntil(5.43);
     telemetry::mark(1044);
     chassis.cancelMotion();
@@ -287,7 +295,7 @@ void red_snacky_mirror_main() {
     grab_wait();
     chassis.moveToPoint(48, 120, 550, {.forwards = false});
     telemetry::mark(1043);
-    macros::aim(macros::stage(3, kNeutral));
+    macros::aim(final_wall_pin_l3()); // neutral L3, chain bar 221 like alliance L3
     chassis.waitUntil(5.43);
     telemetry::mark(1044);
     chassis.cancelMotion();
