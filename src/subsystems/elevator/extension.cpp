@@ -26,13 +26,16 @@ constexpr std::uint32_t kHoldTimeMs = 1000;
 lemlib::SmartMotor motor(&extension_motors, lemlib::PID(kP, kI, kD), kSettleRange);
 
 // set_high_slow(): above kHighSlowAboveCm (L5's lift) the power is capped at kHighSlowFraction of full, the cap easing
-// down from full over the kHighSlowRampCm below it, so the lift slows gradually instead of stopping hard.
+// down from full over the kHighSlowRampCm below it, so the lift slows gradually instead of stopping hard. Only for
+// moves to a target (the stage macros: a stage, the score's lift-up, home); the driver's manual lift (set_manual) is
+// never capped.
 std::atomic<bool> high_slow{false};
+std::atomic<bool> manual_now{false}; // the last command was set_manual()
 constexpr double kHighSlowAboveCm = constants::kStageSetpoints[5].lift_cm;
 constexpr double kHighSlowRampCm = 6.0;
-constexpr float kHighSlowFraction = 1.0f / 3.0f;
+constexpr float kHighSlowFraction = 0.75f;
 float high_slow_filter(float position, float output) {
-    if (!high_slow) {
+    if (!high_slow || manual_now) {
         return output;
     }
     const double cm = constants::extension_motor_deg_to_cm(position);
@@ -71,11 +74,13 @@ void hold() {
 }
 
 void set_target(double height) {
+    manual_now = false;
     motor.setTarget(static_cast<float>(height));
 }
 
 // No software limits on purpose: if the encoder skips, the driver still has full manual control.
 void set_manual(int power) {
+    manual_now = true;
     motor.setManual(power);
 }
 

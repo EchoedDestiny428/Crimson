@@ -11,8 +11,8 @@ void set_manual(int power);
 double height();
 double target();
 bool is_settled(); // the PID has settled on its target (autons)
-// Driver control: above L5's lift height the lift runs at a third of its power (eased in over the few cm below it,
-// no sudden stop), going up to L7 and coming back down, and by hand. Off in autons.
+// Driver control: above L5's lift height the stage macros' lift moves (a stage, the score's lift-up, home) run at 75%
+// power, eased in over the few cm below it (no sudden stop). Manual lift is never capped. Off in autons.
 void set_high_slow(bool on);
 
 }
