@@ -302,13 +302,13 @@ void red_snacky_mirror_main() {
     chassis.turnToPoint(48, 120, 750, {.forwards = false, .minSpeed = 1, .earlyExitRange = 3});
     telemetry::mark(1032);
     macros::aim(neutral_stage(2));
-    chassis.moveToPoint(48, 117.5, 1200, {.forwards = false, .maxSpeed = 103, .minSpeed = 35, .earlyExitRange = 11});
+    chassis.moveToPoint(48, 122.5, 1200, {.forwards = false, .maxSpeed = 103, .minSpeed = 35, .earlyExitRange = 11});
     telemetry::mark(1033);
     chassis.waitUntil(30.35); // 3 in more at up to 100 before the slow part (was 27.35)
     telemetry::mark(1034);
     chassis.cancelMotion();
     telemetry::mark(1035);
-    chassis.moveToPoint(48, 117.5, 1000, {.forwards = false, .maxSpeed = 55, .minSpeed = 1, .earlyExitRange = 11});
+    chassis.moveToPoint(48, 122.5, 1000, {.forwards = false, .maxSpeed = 55, .minSpeed = 1, .earlyExitRange = 11});
     telemetry::mark(1036);
     chassis.waitUntilDone();
     telemetry::mark(1037);
