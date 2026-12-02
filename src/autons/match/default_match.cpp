@@ -54,11 +54,11 @@ macros::Pose neutral_stage(int level) {
     return pose;
 }
 
-// The final wall pin's L3 on the neutral goal: the neutral lift, but the chain bar at alliance L3's 221 instead of
-// 228, the same reduction (the fast swing overshoots).
+// The final wall pin's L3 on the neutral goal: the neutral lift, but the chain bar at 221 instead of 228 (the fast
+// swing overshoots).
 macros::Pose final_wall_pin_l3() {
     macros::Pose pose = neutral_stage(3);
-    pose.arm_deg = subsystems::elevator::constants::kAllianceL3Setpoint.arm_deg;
+    pose.arm_deg = subsystems::elevator::constants::kArmScoreHighDeg - 7.0;
     return pose;
 }
 
