@@ -34,8 +34,6 @@ constexpr double kLiftStillCm = 0.1;
 constexpr std::uint32_t kLiftStillMs = 100;
 // Side toggles, in these 5.5W motors' counts: 1440 is one toggle turn (runs 122 / 125).
 constexpr double kToggleFirstUpDeg = 480.0;
-// Which way the first stroke goes: +1 now (2026-12-02); it was -1 (the motor's negative direction first).
-constexpr double kToggleFirstDir = 1.0;
 constexpr double kToggleStrokeDeg = 540.0;
 constexpr double kToggleStrokeDoneDeg = 30.0;
 constexpr std::int32_t kToggleStrokeRpm = 200;
@@ -77,8 +75,8 @@ struct ToggleStrokes {
                 return;
             }
             const double rest = motor.get_position();
-            const double up = rest + kToggleFirstDir * kToggleFirstUpDeg;
-            targets = {up, up - kToggleFirstDir * kToggleStrokeDeg, up};
+            const double up = rest - kToggleFirstUpDeg;
+            targets = {up, up + kToggleStrokeDeg, up};
             started = true;
             step_at = elapsed_ms;
             motor.move_absolute(targets[0], kToggleStrokeRpm);
