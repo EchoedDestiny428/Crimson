@@ -70,6 +70,7 @@ void competition_initialize() {
 
 void autonomous() {
     elevator::arm_pivot::set_hold(true);
+    elevator::extension::set_high_slow(false); // full lift speed in the auton
     autons::run_selected();
 }
 
@@ -77,6 +78,7 @@ void opcontrol() {
     logger.begin_run("driver", false); // a new log file for driver control
     chassis.cancelAllMotions();
     elevator::arm_pivot::set_hold(true);
+    elevator::extension::set_high_slow(true); // above L5 the lift runs at a third of its speed
     util::start_driver_task("Elevator stages", elevator::macros::update, elevator::macros::stop);
     util::start_driver_task("Claw", elevator::claw::update);
     util::start_driver_task("Side toggle", side_toggle::update, side_toggle::stop);

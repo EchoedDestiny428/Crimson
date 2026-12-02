@@ -2,6 +2,8 @@
 #include "lemlib/smartMotor.hpp"
 #include "robotconfig.hpp"
 #include <cmath>
+#include <atomic>
+#include <algorithm>
 
 namespace subsystems::elevator::extension {
 
@@ -23,15 +25,40 @@ constexpr std::uint32_t kHoldTimeMs = 1000;
 
 lemlib::SmartMotor motor(&extension_motors, lemlib::PID(kP, kI, kD), kSettleRange);
 
+// set_high_slow(): above kHighSlowAboveCm (L5's lift) the power is capped at kHighSlowFraction of full, the cap easing
+// down from full over the kHighSlowRampCm below it, so the lift slows gradually instead of stopping hard.
+std::atomic<bool> high_slow{false};
+constexpr double kHighSlowAboveCm = constants::kStageSetpoints[5].lift_cm;
+constexpr double kHighSlowRampCm = 6.0;
+constexpr float kHighSlowFraction = 1.0f / 3.0f;
+float high_slow_filter(float position, float output) {
+    if (!high_slow) {
+        return output;
+    }
+    const double cm = constants::extension_motor_deg_to_cm(position);
+    const double start = kHighSlowAboveCm - kHighSlowRampCm;
+    if (!(cm > start)) { // also catches a NaN position
+        return output;
+    }
+    const double t = std::min(1.0, (cm - start) / kHighSlowRampCm);
+    const float cap = 127.0f * static_cast<float>(1.0 - t * (1.0 - kHighSlowFraction));
+    return std::clamp(output, -cap, cap);
+}
+
 }
 
 void init() {
     extension_motors.set_brake_mode_all(pros::E_MOTOR_BRAKE_HOLD);
     motor.setSettleTime(kSettleTimeMs);
     motor.setSettleHold(kHoldRange, kHoldTimeMs);
+    motor.setOutputFilter(high_slow_filter);
     motor.reset();
     motor.setMaxReversePower(constants::kExtensionDownPower); // coming down at 70% at most
     motor.start();
+}
+
+void set_high_slow(bool on) {
+    high_slow = on;
 }
 
 void hold() {
