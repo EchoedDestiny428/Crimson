@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 namespace autons {
 
 // The 15 s match auton "default" from PointWeaver (its own drawn RedSnacky). "default" is a C++ keyword, hence the
@@ -31,5 +33,7 @@ void run_1a();
 void select();
 void draw_selector();
 void run_selected();
+// pros::millis() when run_selected() started the auton, before its setup and log file.
+std::uint32_t auton_start_ms();
 
 }

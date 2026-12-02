@@ -54,6 +54,7 @@ constexpr std::uint32_t kPollMs = 20;
 std::atomic<std::size_t> selected{kDefaultIndex};
 bool prepared = false;
 bool auton_ran = false;
+std::uint32_t auton_started_ms = 0;
 
 void prepare() {
     if (kRoutines[selected].setup != nullptr) {
@@ -88,12 +89,17 @@ void select() {
     }
 }
 
+std::uint32_t auton_start_ms() {
+    return auton_started_ms;
+}
+
 void draw_selector() {
     const lemlib::Pose pose = chassis.getPose();
     dashboard.show_autons(kNames, selected, {pose.x, pose.y, pose.theta});
 }
 
 void run_selected() {
+    auton_started_ms = pros::millis(); // before setup and the log file, which take a few ms
     prepare();
     prepared = false;
     auton_ran = true;

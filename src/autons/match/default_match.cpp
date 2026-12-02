@@ -33,15 +33,18 @@ macros::Pose cup_pin_2_high() {
     return pose;
 }
 
-// The 15 s cutoff: kDropDeadlineMs after the auton starts, open the claw whatever the route is doing (the last pin
-// still on its way to its pose, the drive still seating), so the pin drops before the auton ends.
-constexpr std::uint32_t kDropDeadlineMs = 14800;
+// The 15 s cutoff: kDropDeadlineMs after the auton started (autons::auton_start_ms(), before its setup and log file),
+// open the claw whatever the route is doing (the last pin still on its way to its pose, the drive still seating), so
+// the pin drops before the auton ends. delay_until wakes on that 1 ms tick. Buffer 40 ms: twice the ~20 ms between
+// the command and the claw opening (~1-2 ms scheduling, ~15-20 ms for the solenoid valve to switch).
+constexpr std::uint32_t kDropDeadlineMs = 15000 - 40;
 void drop_at_deadline() {
-    const std::uint32_t start = pros::millis();
-    pros::Task task([start] {
-        while (pros::millis() - start < kDropDeadlineMs) {
-            pros::delay(10);
+    pros::Task task([] {
+        std::uint32_t wake = autons::auton_start_ms();
+        if (wake == 0) {
+            wake = pros::millis(); // run without run_selected(): time from now instead
         }
+        pros::Task::delay_until(&wake, kDropDeadlineMs);
         claw::release();
     });
 }
