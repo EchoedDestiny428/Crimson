@@ -24,27 +24,38 @@ void raise_for_wall_pin_2() {
     subsystems::elevator::arm_pivot::move_to(constants::arm_deg_to_motor_deg(29.0 + 1.5 + constants::kArmSlackAdjustmentDeg));
 }
 
-// Cup pin 2's slam, like the preload's: carried kCupPin2SlamCm above L3 on the way in, then score() pushes the lift
-// back down that much onto the post before it opens the claw.
-constexpr double kCupPin2SlamCm = 7.0;
-macros::Pose cup_pin_2_high() {
-    macros::Pose pose = macros::stage(3);
-    pose.lift_cm += kCupPin2SlamCm;
-    return pose;
+// Cup pin 2's slam: aimed at L3 (lift 0, the high arm), then on the goal the chain bar swings kCupPin2SlamDeg further
+// back, which brings the claw ~3 cm down onto the post (29 cm arm: cos 223 -> cos 231), before it opens the claw. The
+// lift can't do it: L3's lift is already 0.
+constexpr double kCupPin2SlamDeg = 8.0;
+void score_cup_pin_2() {
+    wait_until(arrived_still, 1500);
+    macros::Pose slam = macros::stage(3);
+    slam.arm_deg += kCupPin2SlamDeg;
+    macros::aim(slam);
+    wait_until(arrived, 400);
+    claw::release();
+    pros::delay(kDropMs);
+    home_then_lower();
 }
 
-// The 15 s cutoff: kDropDeadlineMs after the auton started (autons::auton_start_ms(), before its setup and log file),
-// open the claw whatever the route is doing (the last pin still on its way to its pose, the drive still seating), so
-// the pin drops before the auton ends. delay_until wakes on that 1 ms tick. Buffer 40 ms: twice the ~20 ms between
-// the command and the claw opening (~1-2 ms scheduling, ~15-20 ms for the solenoid valve to switch).
+// The 15 s cutoff, from the auton's start (autons::auton_start_ms(), before its setup and log file), whatever the route
+// is doing: at kHoldAtMs the lift and chain bar stop where they are and hold (macros::stop(), which also cancels any
+// wait or swing still running), so the arm is still when, kDropAfterHoldMs later, the claw opens and the last pin
+// drops. The drop is 40 ms before 15 s: twice the ~20 ms between the command and the claw opening (~1-2 ms
+// scheduling, ~15-20 ms for the solenoid valve). delay_until wakes on the exact 1 ms tick.
 constexpr std::uint32_t kDropDeadlineMs = 15000 - 40;
+constexpr std::uint32_t kDropAfterHoldMs = 30;
+constexpr std::uint32_t kHoldAtMs = kDropDeadlineMs - kDropAfterHoldMs;
 void drop_at_deadline() {
     pros::Task task([] {
         std::uint32_t wake = autons::auton_start_ms();
         if (wake == 0) {
             wake = pros::millis(); // run without run_selected(): time from now instead
         }
-        pros::Task::delay_until(&wake, kDropDeadlineMs);
+        pros::Task::delay_until(&wake, kHoldAtMs);
+        macros::stop();
+        pros::Task::delay_until(&wake, kDropAfterHoldMs);
         claw::release();
     });
 }
@@ -110,7 +121,7 @@ void red_snacky_main() {
     telemetry::mark(1020);
     chassis.moveToPoint(120, 96, 600, {.forwards = false}); // red goal 2, note: Red goal 2, third pin. Slowdown 0.7 (was 0.6: run 99 hit the goal at 24 in/s with the L3 swing landing in the push, which rocked it so the reset never saw it still and was skipped). Re-seat before the donut: puts the pose back on goal 2 even when the reset was skipped (run 99: 1.1 in off, so the wall-pin-5 drive came in too close, got no heading correction and ended 4 in low, 18 deg off). Mechanism: score during the donut, then wait until the claw is low before driving at the wall. Donut 127/25, the robot default since 2026-11-28 (at 127/35 the donuts slipped off their goals: runs 53, 55, 57; at 127/25 p3 stayed on). Min inner 25 = the slow speed (only if the PD is taken off). Donut 1450 ms (was 1300: run 107 took 1.15 s, and the PD may wait on LemLib 3 deg / 150 ms exit), so a start 10-15 deg late still finishes. Donut to 0 faces the wall pin. Donut PD kP 40 / kD 240, exit 2 (setting E of the run 115 bench: within 0.6 deg of the heading 0.5 s after the exit on every cw repeat, about as fast as exit 6 at full split, which ended 4-5 deg past). Min inner is left out of the code with kP set. Hold into the goal 40 (run 50: with the drive off after the reset, the arm finishing its swing on the goal rocked the robot forward off it and the donut never grabbed): keep pushing in until the donut takes over. Stall rescue 100: if the donut stops turning (a jammed or slipping seat: run 99 p7, run 98 p1), the inside wheels drive at 100 for a moment to break it free. Exit hold 80 ms: keeps the donut PID and its push into the goal running past the exit until under 20 deg/s, so it stops on the post instead of sliding 0.5-0.7 in off it (run 118), which put the claw off the wall pin on the short wall-pin drive. Exit 4 (was 2): after the exit the PD donut keeps turning another 3.2-5 deg (runs 120, 121), so at exit 2 it ended 1-3 deg past; at 4 the coast should land on the heading. Donut exit: the robot-wide 6 (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
     telemetry::mark(1021);
-    macros::aim(cup_pin_2_high()); // L3, 7 cm high for the slam
+    macros::aim(macros::stage(3)); // L3; the slam swings it ~3 cm lower on the goal
     chassis.waitUntil(5.31);
     telemetry::mark(1022);
     chassis.cancelMotion();
@@ -125,7 +136,7 @@ void red_snacky_main() {
     telemetry::mark(1027);
     chassis.donut(0, 1450, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
     telemetry::mark(1028);
-    score(kDropMs, kCupPin2SlamCm); // cup pin 2: lift 7 cm down onto the post, then drop and home as usual
+    score_cup_pin_2(); // cup pin 2: chain bar 8 deg further (~3 cm down onto the post), then drop and home as usual
     wait_claw_low();
     raise_for_wall_pin();
     chassis.moveToPoint(135.5, 97, 700, {.minSpeed = 80, .earlyExitRange = 0.5}); // claw on yellow pin (141.8, 96), note: Claw on wall pin 5. Turns toward goal 1a right away: with its nose ~1 in from the wall, the turn runs a corner into the wall and the wall cups (on purpose: it levers the pin out of its holder). Mechanism: aim_lift({6 cm, 30 deg}) before the drive; claw grab on arrival; aim(stage(2, neutral)) during the turn and the drive to goal 1a. Into the wall at 100/127 (the user, after trying 127): min speed 100 so the drive doesn't slow toward the pin, then push on at 100/127 until it stops against the wall (up to 400 ms); the claw only seats on the wall pin when the robot rams the wall (run 126). Aim right -1 in, as the cup-pins (the user); on this ~8 in drive LemLib barely steers (it stops steering inside 7.5 in), so tune it from the log. Ram 80/127 (min speed 80, push 80) (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
@@ -237,7 +248,7 @@ void red_snacky_mirror_main() {
     telemetry::mark(1020);
     chassis.moveToPoint(96, 120, 600, {.forwards = false});
     telemetry::mark(1021);
-    macros::aim(cup_pin_2_high());
+    macros::aim(macros::stage(3));
     chassis.waitUntil(5.31);
     telemetry::mark(1022);
     chassis.cancelMotion();
@@ -252,7 +263,7 @@ void red_snacky_mirror_main() {
     telemetry::mark(1027);
     chassis.donut(-90, 1450, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
     telemetry::mark(1028);
-    score(kDropMs, kCupPin2SlamCm);
+    score_cup_pin_2();
     wait_claw_low();
     raise_for_wall_pin();
     chassis.moveToPoint(95, 135.5, 700, {.minSpeed = 80, .earlyExitRange = 0.5});
