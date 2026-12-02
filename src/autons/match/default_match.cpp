@@ -112,9 +112,9 @@ void red_snacky_main() {
     telemetry::mark(1017);
     score();
     wait_claw_low();
-    chassis.moveToPoint(119, 113.7, 950, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (120, 120), note: Claw on yellow pin (120, 120). Snapped (robot at 113.7); RedSnacky stopped 0.75 in short, at 112.95, if the grab suffers. Mechanism: wait_homed() before the drive; claw::grab() within the last inch; the 100 ms lets the pneumatics bite before the arm whips back; then aim(stage(3)) while backing. Aim right -1 in (1 in to the robot's left as it drives in; -0.5 still landed a little right, run 126): at +1 the claw closed 1.5-2 in right of the pin (run 121; LemLib turns the robot toward the shifted spot, so the claw moves ~1.6-2x the aim), and the user saw it well right. Tune it on the field. Aim right 0 (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
+    chassis.moveToPoint(119.25, 113.7, 950, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (120, 120), note: Claw on yellow pin (120, 120). Snapped (robot at 113.7); RedSnacky stopped 0.75 in short, at 112.95, if the grab suffers. Mechanism: wait_homed() before the drive; claw::grab() within the last inch; the 100 ms lets the pneumatics bite before the arm whips back; then aim(stage(3)) while backing. Aim right -1 in (1 in to the robot's left as it drives in; -0.5 still landed a little right, run 126): at +1 the claw closed 1.5-2 in right of the pin (run 121; LemLib turns the robot toward the shifted spot, so the claw moves ~1.6-2x the aim), and the user saw it well right. Tune it on the field. Aim right 0 (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
     telemetry::mark(1018);
-    grab_near(119, 113.7);
+    grab_near(119.25, 113.7);
     chassis.waitUntilDone();
     telemetry::mark(1019);
     pros::delay(100);
@@ -239,9 +239,9 @@ void red_snacky_mirror_main() {
     telemetry::mark(1017);
     score();
     wait_claw_low();
-    chassis.moveToPoint(113.7, 121, 950, {.minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.moveToPoint(113.7, 120.75, 950, {.minSpeed = 1, .earlyExitRange = 0.5});
     telemetry::mark(1018);
-    grab_near(113.7, 121);
+    grab_near(113.7, 120.75);
     chassis.waitUntilDone();
     telemetry::mark(1019);
     pros::delay(100);
