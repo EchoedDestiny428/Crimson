@@ -60,13 +60,13 @@ inline constexpr std::array<Setpoint, 8> kStageSetpoints{{
     {67.8, kArmScoreHighDeg},  // L7 121.0 cm
 }};
 inline constexpr int kTopStage = static_cast<int>(kStageSetpoints.size()) - 1;
-// Autons' L3 on an alliance goal (macros::stage(3, 0)): the stage's lift 0 and high arm, but swung kAllianceL3ShortDeg
-// less. The 228 swing with the lift down overshot to 232.8 / 233.8 before settling back to ~225 (match runs 142 / 144),
-// so the peak now lands about where 228 was. (The user, 2026-12-01, after trying lift 37 at 312 for a day: "go back to
-// low elevator high arm for t3, but i guess just swing it less, cuz it overshoots".) Neutral goals and driver control
-// keep 228.
-inline constexpr double kAllianceL3ShortDeg = 6.25; // 5, then 1.25 more toward vertical (2026-12-02)
-inline constexpr Setpoint kAllianceL3Setpoint{0.0, kArmScoreHighDeg - kAllianceL3ShortDeg};
+// Autons' L3 on an alliance goal (macros::stage(3, 0)), the match auton's cup pin 2: the claw at the low angle (312)
+// with the lift up, instead of lift 0 at the high arm (2026-12-02). Lift 37 at 312 is L3's release height at the low
+// angle (L2's 20 + 17 per stage, the one tried for a day on 2026-12-01); kAllianceL3LowerCm less, to get it closer to
+// the post. The high-arm version swung 228 overshot to ~233 (runs 142 / 144). Neutral goals and driver control keep
+// L3 at lift 0 and 228.
+inline constexpr double kAllianceL3LowerCm = 3.0;
+inline constexpr Setpoint kAllianceL3Setpoint{37.0 - kAllianceL3LowerCm, kArmScoreLowDeg};
 // Scoring (L1 release): after the claw opens, wait this long and raise the lift this far.
 inline constexpr int kOuttakeRaiseDelayMs = 300;
 inline constexpr double kOuttakeRaiseCm = 11.0;
