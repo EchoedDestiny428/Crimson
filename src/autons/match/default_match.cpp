@@ -179,7 +179,7 @@ void red_snacky_main() {
     telemetry::mark(1034);
     chassis.cancelMotion();
     telemetry::mark(1035);
-    chassis.moveToPoint(122.5, 48, 1000, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 11}); // last 45%
+    chassis.moveToPoint(122.5, 48, 1000, {.forwards = false, .maxSpeed = 55, .minSpeed = 1, .earlyExitRange = 11}); // last 45%
     telemetry::mark(1036);
     chassis.waitUntilDone();
     telemetry::mark(1037);
@@ -305,7 +305,7 @@ void red_snacky_mirror_main() {
     telemetry::mark(1034);
     chassis.cancelMotion();
     telemetry::mark(1035);
-    chassis.moveToPoint(48, 117.5, 1000, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 11});
+    chassis.moveToPoint(48, 117.5, 1000, {.forwards = false, .maxSpeed = 55, .minSpeed = 1, .earlyExitRange = 11});
     telemetry::mark(1036);
     chassis.waitUntilDone();
     telemetry::mark(1037);
