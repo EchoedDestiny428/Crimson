@@ -77,6 +77,7 @@ void opcontrol() {
     logger.begin_run("driver", false); // a new log file for driver control
     chassis.cancelAllMotions();
     elevator::arm_pivot::set_hold(true);
+    elevator::extension::set_coast(false); // the auton may leave the lift coasting (its last pin slammed down)
     util::start_driver_task("Elevator stages", elevator::macros::update, elevator::macros::stop);
     util::start_driver_task("Claw", elevator::claw::update);
     util::start_driver_task("Side toggle", side_toggle::update, side_toggle::stop);

@@ -42,6 +42,15 @@ void set_target(double height) {
     motor.setTarget(static_cast<float>(height));
 }
 
+void set_coast(bool coast) {
+    extension_motors.set_brake_mode_all(coast ? pros::E_MOTOR_BRAKE_COAST : pros::E_MOTOR_BRAKE_HOLD);
+    if (coast) {
+        motor.setManual(0);
+    } else {
+        hold();
+    }
+}
+
 // No software limits on purpose: if the encoder skips, the driver still has full manual control.
 void set_manual(int power) {
     motor.setManual(power);

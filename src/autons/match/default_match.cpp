@@ -1,6 +1,7 @@
 #include "autons/mechanism.hpp"
 #include "autons/routine.hpp"
 #include "subsystems/elevator/arm_pivot.hpp"
+#include "subsystems/elevator/extension.hpp"
 #include <cmath>
 #include <cstdint>
 
@@ -24,27 +25,6 @@ void raise_for_wall_pin_2() {
     subsystems::elevator::arm_pivot::move_to(constants::arm_deg_to_motor_deg(29.0 + 1.5 + constants::kArmSlackAdjustmentDeg));
 }
 
-// The 15 s cutoff, from the auton's start (autons::auton_start_ms(), before its setup and log file), whatever the route
-// is doing: at kHoldAtMs the lift and chain bar stop where they are and hold (macros::stop(), which also cancels any
-// wait or swing still running), so the arm is still when, kDropAfterHoldMs later, the claw opens and the last pin
-// drops. The drop is 40 ms before 15 s: twice the ~20 ms between the command and the claw opening (~1-2 ms
-// scheduling, ~15-20 ms for the solenoid valve). delay_until wakes on the exact 1 ms tick.
-constexpr std::uint32_t kDropDeadlineMs = 15000 - 40;
-constexpr std::uint32_t kDropAfterHoldMs = 30;
-constexpr std::uint32_t kHoldAtMs = kDropDeadlineMs - kDropAfterHoldMs;
-void drop_at_deadline() {
-    pros::Task task([] {
-        std::uint32_t wake = autons::auton_start_ms();
-        if (wake == 0) {
-            wake = pros::millis(); // run without run_selected(): time from now instead
-        }
-        pros::Task::delay_until(&wake, kHoldAtMs);
-        macros::stop();
-        pros::Task::delay_until(&wake, kDropAfterHoldMs);
-        claw::release();
-    });
-}
-
 // A stage on the neutral goal, with the neutral goal's lift offset kNeutralLiftTrimCm lower than the usual 7 cm
 // (0.75 in less, 2026-12-02).
 constexpr double kNeutralLiftTrimCm = 0.75 * 2.54;
@@ -60,6 +40,23 @@ macros::Pose final_wall_pin_l3() {
     macros::Pose pose = neutral_stage(3);
     pose.arm_deg = subsystems::elevator::constants::kArmScoreHighDeg - 7.0;
     return pose;
+}
+
+// The last pin is not dropped. Once the chain bar has swung past kFinalSlamArmDeg on its way to L3, the lift goes limp
+// and falls, slamming the pin down onto the post while the claw keeps hold of it: if it isn't scored, the driver still
+// has it. The lift coasts until driver control starts (opcontrol puts it back to hold), and the first home there raises
+// it 8 cm before homing so the claw clears the post without letting go. X / A still open the claw to drop it.
+constexpr double kFinalSlamArmDeg = 210.0;
+constexpr std::uint32_t kFinalSlamMaxWaitMs = 3000;
+void slam_final_pin() {
+    macros::raise_before_next_home();
+    pros::Task task([] {
+        const std::uint32_t start = pros::millis();
+        while (macros::pose_now().arm_deg < kFinalSlamArmDeg && pros::millis() - start < kFinalSlamMaxWaitMs) {
+            pros::delay(10);
+        }
+        subsystems::elevator::extension::set_coast(true);
+    });
 }
 
 void setup() {
@@ -178,6 +175,7 @@ void red_snacky_main() {
     chassis.moveToPoint(120, 48, 550, {.forwards = false}); // goal 1, note: Neutral goal 1a again, 15 in back from the wall pin: most of it slowed (the slow part has to start 2 in before its exit line). Mechanism: score (wait arrived, drop). The 250 ms is the scoring dwell; the auton ends here.
     telemetry::mark(1043);
     macros::aim(final_wall_pin_l3()); // neutral L3, chain bar 221 like alliance L3
+    slam_final_pin(); // past 210 deg the lift goes limp: the pin slams down, still held
     chassis.waitUntil(5.43);
     telemetry::mark(1044);
     chassis.cancelMotion();
@@ -188,8 +186,6 @@ void red_snacky_main() {
     telemetry::mark(1047);
     chassis.setPoseFromGoal(120, 48, {.distance = 7.17});
     telemetry::mark(1048);
-    release_when_arrived();
-    pros::delay(250);
     telemetry::mark(1049);
 }
 
@@ -305,6 +301,7 @@ void red_snacky_mirror_main() {
     chassis.moveToPoint(48, 120, 550, {.forwards = false});
     telemetry::mark(1043);
     macros::aim(final_wall_pin_l3()); // neutral L3, chain bar 221 like alliance L3
+    slam_final_pin(); // past 210 deg the lift goes limp: the pin slams down, still held
     chassis.waitUntil(5.43);
     telemetry::mark(1044);
     chassis.cancelMotion();
@@ -315,15 +312,12 @@ void red_snacky_mirror_main() {
     telemetry::mark(1047);
     chassis.setPoseFromGoal(48, 120, {.distance = 7.17});
     telemetry::mark(1048);
-    release_when_arrived();
-    pros::delay(250);
     telemetry::mark(1049);
 }
 
 void run() {
     telemetry::route("default #760e43da");
     chassis.setPose(135.4, 72, 90);
-    drop_at_deadline();
     grab_now();
     flick_side_toggles();
     red_snacky_main();
@@ -332,7 +326,6 @@ void run() {
 void run_mirror() {
     telemetry::route("default mirror");
     chassis.setPose(72, 135.4, 180); // (135.4, 72, 90) mirrored
-    drop_at_deadline();
     grab_now();
     flick_side_toggles();
     red_snacky_mirror_main();
