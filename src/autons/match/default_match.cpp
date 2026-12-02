@@ -89,7 +89,7 @@ void red_snacky_main() {
     wait_until(preload_ready, 800);
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .maxCorrection = 3, .pushPower = 0, .holdPower = 40}); // again, before the donut
     telemetry::mark(1008);
-    chassis.donut(180, 1700, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240});
+    chassis.donut(180, 1700, {.forwards = false, .slowSpeed = 29, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240});
     telemetry::mark(1009);
     score_preload();
     wait_claw_low();
@@ -215,7 +215,7 @@ void red_snacky_mirror_main() {
     wait_until(preload_ready, 800);
     chassis.setPoseFromGoal(96, 120, {.distance = 7.17, .maxCorrection = 3, .pushPower = 0, .holdPower = 40});
     telemetry::mark(1008);
-    chassis.donut(90, 1700, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240});
+    chassis.donut(90, 1700, {.forwards = false, .slowSpeed = 29, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240});
     telemetry::mark(1009);
     score_preload();
     wait_claw_low();
