@@ -27,12 +27,14 @@ int goal_tier = 0;        // 0 alliance, 1 neutral, 2 center
 bool lift_manual = false; // R1/R2 driving the lift by hand
 int selected = 1;         // stage Up/Down have selected (1-7); L1 goes there
 bool score_held = false;  // L1 was held on the last tick
+bool l1_overridden = false; // A homed while L1 was held: L1 is ignored until it's let go
 // Driver-tunable copy of the header presets (Roy's). Holds until the brain reboots; copy the numbers
 // off the controller back into constants::kStageSetpoints to keep them.
 std::array<constants::Setpoint, 8> tuned = constants::kStageSetpoints;
 
 // Scoring after L1 is released: the claw opens, kOuttakeRaiseDelayMs later the lift goes up
-// kOuttakeRaiseCm, and once it is up (or kRaiseTimeoutMs passes) everything goes home.
+// kOuttakeRaiseCm, and once it is up (or kRaiseTimeoutMs passes) everything goes home. L7 (in front) instead goes
+// vertical with the lift coming down, and stays there until B.
 enum class Score { Idle, Opened, Raising };
 constexpr double kRaiseDoneCm = 1.5;
 // B: go home, then open the claw once the arm is on the hardstop and the lift is within
@@ -59,12 +61,14 @@ double offset_cm() {
 
 // Where a driver scoring stage goes on the current goal: tuned[] plus the goal offset, with the 15 s auton's tuned
 // setpoints (2026-12-03): alliance L3 is kAllianceL3Setpoint (34 cm at the low angle), neutral goals sit
-// kNeutralLiftTrimCm lower, and neutral L3 another kNeutralL3LowerCm lower at kNeutralL3ArmDeg. Once L3 is tuned live
-// (R1+R2), the tuned numbers win over the auton's L3s.
+// kNeutralLiftTrimCm lower, and neutral L3 another kNeutralL3LowerCm lower at kNeutralL3ArmDeg. Then each stage's
+// driver trims (kDriverLiftTrimCm, kDriverL4ArmDeg) on every goal. Once a stage is tuned live (R1+R2), the tuned numbers
+// win over all of that.
 constants::Setpoint driver_setpoint(int stage) {
     constants::Setpoint setpoint = tuned[stage];
-    const bool auton_l3 = stage == 3 && tuned[3].lift_cm == constants::kStageSetpoints[3].lift_cm &&
-                          tuned[3].arm_deg == constants::kStageSetpoints[3].arm_deg;
+    const bool untuned = tuned[stage].lift_cm == constants::kStageSetpoints[stage].lift_cm &&
+                         tuned[stage].arm_deg == constants::kStageSetpoints[stage].arm_deg;
+    const bool auton_l3 = stage == 3 && untuned;
     if (auton_l3 && goal_tier == 0) {
         setpoint = constants::kAllianceL3Setpoint;
     }
@@ -76,8 +80,20 @@ constants::Setpoint driver_setpoint(int stage) {
             setpoint.arm_deg = constants::kNeutralL3ArmDeg;
         }
     }
+    if (untuned) {
+        setpoint.lift_cm += constants::kDriverLiftTrimCm[stage];
+        if (stage == 4) {
+            setpoint.arm_deg += constants::kDriverL4ArmDeg;
+        }
+    }
     return setpoint;
 }
+
+// Going to L6, the arm's real target waits here while it holds vertical (arm_wait_id: the command it belongs to,
+// 0 for none); update_arm_wait() sends it once the lift has arrived.
+std::uint32_t arm_wait_id = 0;
+double arm_wait_motor_deg = 0.0;
+std::uint32_t arm_wait_at_ms = 0;
 
 Pose current_pose() {
     return {constants::extension_motor_deg_to_cm(extension::height()),
@@ -96,10 +112,38 @@ void go_to_stage(int next) {
     const constants::Setpoint setpoint = scoring ? driver_setpoint(current_stage) : tuned[current_stage];
     arm_pivot::set_slow_zone(current_stage == 1); // L1 only: homes run fast onto the padded hardstop (arm_pivot.cpp)
     extension::set_target(constants::extension_cm_to_motor_deg(scoring ? setpoint.lift_cm : home_lift_cm()));
-    if (scoring) {
-        arm_pivot::move_to(constants::arm_deg_to_motor_deg(setpoint.arm_deg - constants::kArmSlackAdjustmentDeg));
+    const bool high_angle = setpoint.arm_deg > constants::kArmVerticalDeg && setpoint.arm_deg < 270.0;
+    const double slack_deg =
+        constants::kArmSlackAdjustmentDeg + (high_angle ? constants::kDriverHighAngleExtraSlackDeg : 0.0);
+    const double arm_motor_deg = constants::arm_deg_to_motor_deg(setpoint.arm_deg - slack_deg);
+    arm_wait_id = 0;
+    if (current_stage == 6) {
+        // L6: the arm holds vertical until the lift is up, then swings back (update_arm_wait()).
+        arm_pivot::move_to(constants::arm_deg_to_motor_deg(constants::kArmVerticalDeg));
+        arm_wait_id = command_id;
+        arm_wait_motor_deg = arm_motor_deg;
+        arm_wait_at_ms = pros::millis();
+    } else if (scoring) {
+        arm_pivot::move_to(arm_motor_deg);
     } else {
         arm_pivot::home(constants::arm_deg_to_motor_deg(setpoint.arm_deg)); // then into the hardstop
+    }
+}
+
+// Sends L6's waiting arm target once the lift is within kRaiseDoneCm of its target (or kL6ArmWaitMs passes), unless
+// another command has taken over since.
+void update_arm_wait() {
+    if (arm_wait_id == 0) {
+        return;
+    }
+    if (arm_wait_id != command_id) {
+        arm_wait_id = 0;
+        return;
+    }
+    const double gap_cm = std::fabs(constants::extension_motor_deg_to_cm(extension::target() - extension::height()));
+    if (gap_cm < kRaiseDoneCm || pros::millis() - arm_wait_at_ms >= static_cast<std::uint32_t>(constants::kL6ArmWaitMs)) {
+        arm_wait_id = 0;
+        arm_pivot::move_to(arm_wait_motor_deg);
     }
 }
 
@@ -244,7 +288,20 @@ void update() {
     }
 
     const std::uint32_t now = pros::millis();
-    const bool go = controller.get_digital(controls::kScore);
+    // A: home with the claw left as it is, overriding L1: a held L1 is ignored (no stage, and letting go doesn't score)
+    // until it's let go.
+    if (controller.get_digital_new_press(controls::kHomeKeepClaw)) {
+        score = Score::Idle;
+        release_at_home = false;
+        go_to_stage(0);
+        l1_overridden = true;
+        score_held = false;
+    }
+    bool go = controller.get_digital(controls::kScore);
+    if (l1_overridden) {
+        l1_overridden = go;
+        go = false;
+    }
     if (tuning_presets) {
         score_held = false; // letting go of L1 while tuning must not start a score
     } else if (go) {
@@ -260,10 +317,21 @@ void update() {
         claw::open();
         score = Score::Opened;
         score_at_ms = now;
+        arm_wait_id = 0; // let go before L6's arm swung back: it stays where it is
     }
     score_held = go;
 
-    if (score == Score::Opened && now - score_at_ms >= static_cast<std::uint32_t>(constants::kOuttakeRaiseDelayMs)) {
+    if (score == Score::Opened && now - score_at_ms >= static_cast<std::uint32_t>(constants::kOuttakeRaiseDelayMs) &&
+        current_stage == 7) {
+        // L7: vertical with the lift coming down, and it stays there; B homes once the robot has driven out.
+        // current_stage -1 so holding L1 again goes back to the selected stage, even L7.
+        ++command_id;
+        arm_pivot::move_to(constants::arm_deg_to_motor_deg(constants::kArmVerticalDeg));
+        extension::set_target(constants::extension_cm_to_motor_deg(home_lift_cm()));
+        score = Score::Idle;
+        current_stage = -1;
+    } else if (score == Score::Opened &&
+               now - score_at_ms >= static_cast<std::uint32_t>(constants::kOuttakeRaiseDelayMs)) {
         extension::set_target(extension::target() + constants::extension_cm_to_motor_deg(constants::kOuttakeRaiseCm));
         score = Score::Raising;
         score_at_ms = now;
@@ -332,6 +400,7 @@ void update() {
         carry_at_ms = 0; // the driver has the lift
     }
     update_carry();
+    update_arm_wait();
 }
 
 namespace {

@@ -61,6 +61,14 @@ macros::Pose final_wall_pin_l3() {
     return pose;
 }
 
+// Cup pin 1's score: alliance L2, kCupPin1LowerCm lower (2026-12-03).
+constexpr double kCupPin1LowerCm = 1.0;
+macros::Pose cup_pin_1_stage() {
+    macros::Pose pose = macros::stage(2);
+    pose.lift_cm -= kCupPin1LowerCm;
+    return pose;
+}
+
 // Cup pin 2's score: as score() (arm still, open, kDropMs), but its home lowers the lift once the arm has swung back
 // past kCupPin2LowerBelowArmDeg instead of home_then_lower()'s 180: the lift is high (alliance L3, 34 cm at 312), so it
 // starts down sooner.
@@ -69,15 +77,9 @@ constexpr std::uint32_t kCupPin2LowerMaxWaitMs = 1500;
 // Drop times (claw open -> home) for the two cup pins. Cup pin 2 sits higher (alliance L3, 34 cm at 312), which is
 // less stable, so it gets slightly longer for the pin to fall clear.
 constexpr std::uint32_t kCupPin1DropMs = 75;
-constexpr double kCupPin1LowerCm = 4.0; // pin 2 opens 4 cm under alliance L2
 constexpr std::uint32_t kCupPin2DropMs = 100;
-constexpr double kCupPin2LowerCm = 4.0; // pin 3 opens 4 cm under alliance L3
-constexpr std::uint32_t kCupPin2PushDownMs = 400;
 void score_cup_pin_2() {
     wait_until(arrived_still, 1500);
-    const double at = macros::target_now().lift_cm;
-    lift_to(at > kCupPin2LowerCm ? at - kCupPin2LowerCm : 0.0);
-    wait_until(lift_arrived, kCupPin2PushDownMs);
     claw::release();
     pros::delay(kCupPin2DropMs);
     const double held = macros::target_now().lift_cm;
@@ -130,7 +132,7 @@ void red_snacky_main() {
     grab_near(102.3, 95.5);
     chassis.moveToPoint(120, 96, 700, {.forwards = false}); // red goal 2, note: Red goal 2 again. Mechanism: wait until the chain bar arrives before the donut so it doesn't lever the goal off; score during the donut. Donut 127/25, the robot default since 2026-11-28 (at 127/35 the donuts slipped off their goals: runs 53, 55, 57; at 127/25 p3 stayed on). Min inner 25 = the slow speed (only if the PD is taken off). This one walked off goal 2 at 127/35 (run 53: 7.2 -> 11 in from its centre). Run 39 hung here after a crooked seat (p2 arrived 24 deg off). Faces pin (120, 120). Donut 1450 ms (was 1300: run 107 took 1.13 s, and the PD may wait on LemLib 3 deg / 150 ms exit). Donut PD kP 40 / kD 240, exit 2 (setting E of the run 115 bench: within 0.6 deg of the heading 0.5 s after the exit on every cw repeat, about as fast as exit 6 at full split, which ended 4-5 deg past). Min inner is left out of the code with kP set. Hold into the goal 40 (run 50: with the drive off after the reset, the arm finishing its swing on the goal rocked the robot forward off it and the donut never grabbed): keep pushing in until the donut takes over. Stall rescue 100: if the donut stops turning (a jammed or slipping seat: run 99 p7, run 98 p1), the inside wheels drive at 100 for a moment to break it free. Exit 4 (was 2): after the exit the PD donut keeps turning another 3.2-5 deg (runs 120, 121), so at exit 2 it ended 1-3 deg past; at 4 the coast should land on the heading. Donut exit: the robot-wide 6 (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
     telemetry::mark(1011);
-    macros::aim(macros::stage(2));
+    macros::aim(cup_pin_1_stage());
     chassis.waitUntil(7.08);
     telemetry::mark(1012);
     chassis.cancelMotion();
@@ -143,7 +145,7 @@ void red_snacky_main() {
     telemetry::mark(1016);
     chassis.donut(-90, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240});
     telemetry::mark(1017);
-    score(kCupPin1DropMs, kCupPin1LowerCm);
+    score(kCupPin1DropMs);
     wait_claw_low();
     chassis.moveToPoint(119.15, 113.7, 900, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (120, 120), note: Claw on yellow pin (120, 120). Snapped (robot at 113.7); RedSnacky stopped 0.75 in short, at 112.95, if the grab suffers. Mechanism: wait_homed() before the drive; claw::grab() within the last inch; the 100 ms lets the pneumatics bite before the arm whips back; then aim(stage(3)) while backing. Aim right -1 in (1 in to the robot's left as it drives in; -0.5 still landed a little right, run 126): at +1 the claw closed 1.5-2 in right of the pin (run 121; LemLib turns the robot toward the shifted spot, so the claw moves ~1.6-2x the aim), and the user saw it well right. Tune it on the field. Aim right 0 (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
     telemetry::mark(1018);
@@ -256,7 +258,7 @@ void red_snacky_mirror_main() {
     grab_near(96.5, 102.3);
     chassis.moveToPoint(96, 120, 700, {.forwards = false});
     telemetry::mark(1011);
-    macros::aim(macros::stage(2));
+    macros::aim(cup_pin_1_stage());
     chassis.waitUntil(7.08);
     telemetry::mark(1012);
     chassis.cancelMotion();
@@ -269,7 +271,7 @@ void red_snacky_mirror_main() {
     telemetry::mark(1016);
     chassis.donut(0, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240});
     telemetry::mark(1017);
-    score(kCupPin1DropMs, kCupPin1LowerCm);
+    score(kCupPin1DropMs);
     wait_claw_low();
     chassis.moveToPoint(113.7, 120.85, 900, {.minSpeed = 1, .earlyExitRange = 0.5});
     telemetry::mark(1018);

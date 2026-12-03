@@ -15,11 +15,9 @@ void init() {
 }
 
 void update() {
-    const bool forward = controller.get_digital(controls::kSideToggleForward);
-    const bool reverse = controller.get_digital(controls::kSideToggleReverse);
-    if (forward != reverse) {
+    if (controller.get_digital(controls::kSideToggleForward)) {
         manual_active = true;
-        side_toggle_motors.move(forward ? kForwardPower : kReversePower);
+        side_toggle_motors.move(kForwardPower);
         return;
     }
     if (manual_active) {

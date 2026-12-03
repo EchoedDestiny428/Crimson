@@ -388,9 +388,10 @@ void run() {
     skills_loop_test_left_loop();
     skills_loop_test_left_loop();
     skills_loop_test_left_loop();
-    skills_loop_test_transition();
-    skills_loop_test_right_loop();
-    skills_loop_test_right_loop();
+    // Left side only for now (2026-12-03): the right loops start from the transition's end.
+    // skills_loop_test_transition();
+    // skills_loop_test_right_loop();
+    // skills_loop_test_right_loop();
     // skills_loop_test_ending();
 }
 
