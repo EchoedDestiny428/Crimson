@@ -105,8 +105,6 @@ void wait_arm_sent() {
 // Goal 2's cup pin 1 (the transition's L2), the 15 s auton's: alliance L2 kCupPin1LowerCm lower, kCupPin1DropMs drop.
 constexpr double kCupPin1LowerCm = 1.0;
 constexpr std::uint32_t kCupPin1DropMs = 75;
-constexpr double kCupPin1AfterLiftFraction = 0.70; // its aim's hang: until the lift is this far up (2026-12-04)
-constexpr std::uint32_t kCupPin1HangMs = 135;      // then this much longer
 macros::Pose cup_pin_1_stage() {
     macros::Pose pose = macros::stage(2);
     pose.lift_cm -= kCupPin1LowerCm;
@@ -354,11 +352,10 @@ void skills_loop_test_transition() {
     // skills' 1 in), and score(): open, kCupPin1DropMs, then the arm home with the lift held until it's past 180.
     // Aimed in two moves (2026-12-04), as skills' L4 / L5: the fast swing straight to 312 jerked the robot back as it
     // rammed goal 2 and it rode up. The chain bar goes to vertical and hangs while the lift rises (75% of it, then
-    // kHangMs), then one steady kFinalSwingDegPerS swing to the score, which can finish during the donut. Its own
-    // trigger: the lift at kCupPin1AfterLiftFraction (70%), then kCupPin1HangMs (135 ms).
+    // kHangMs), then one steady kFinalSwingDegPerS swing to the score, which can finish during the donut.
     ++goal2_level;
-    macros::aim_via_slow(cup_pin_1_stage(), subsystems::elevator::constants::kArmVerticalDeg, kCupPin1AfterLiftFraction,
-                         kCupPin1HangMs, kFinalSwingDegPerS, kSlowAimMaxMs);
+    macros::aim_via_slow(cup_pin_1_stage(), subsystems::elevator::constants::kArmVerticalDeg, kArmAfterLiftFraction, kHangMs,
+                         kFinalSwingDegPerS, kSlowAimMaxMs);
     chassis.waitUntil(7.08);
     telemetry::mark(3015);
     chassis.cancelMotion();
