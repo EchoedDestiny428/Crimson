@@ -111,6 +111,29 @@ macros::Pose cup_pin_1_stage() {
     return pose;
 }
 
+// Goal 2's cup pin 2 (the transition's alliance L3), the 15 s auton's score: the arm still, open, kCupPin2DropMs, and
+// the home with the lift held at 36.5 cm until the arm is back past kCupPin2LowerBelowArmDeg.
+constexpr double kCupPin2LowerBelowArmDeg = 260.0;
+constexpr std::uint32_t kCupPin2LowerMaxWaitMs = 1500;
+constexpr std::uint32_t kCupPin2DropMs = 100;
+void score_cup_pin_2() {
+    wait_until(arrived_still, 1500);
+    claw::release();
+    pros::delay(kCupPin2DropMs);
+    const double held = macros::target_now().lift_cm;
+    macros::home_async();
+    lift_to(held); // the lift stays up while the arm swings back
+    pros::Task task([held] {
+        const std::uint32_t start = pros::millis();
+        while (macros::pose_now().arm_deg >= kCupPin2LowerBelowArmDeg && pros::millis() - start < kCupPin2LowerMaxWaitMs) {
+            pros::delay(10);
+        }
+        if (std::fabs(macros::target_now().lift_cm - held) < 0.01) {
+            lift_to(0.0);
+        }
+    });
+}
+
 // The slam: the lift arrived and the chain bar pressing into its back hard stop.
 bool slam_ready() {
     return lift_arrived() && subsystems::elevator::arm_pivot::on_back_stop();
@@ -295,7 +318,7 @@ void skills_loop_test_transition() {
     chassis.moveToPoint(129.5, 77, 1550, {.forwards = false, .minSpeed = 20, .earlyExitRange = 2}); // note: (129.5, 77), another 1 in from the wall (the user, after run 155: its swing into red goal 2 hit the y 88 wall cup at 2.6 g, knocked odometry ~3 in off, and the goal-2 reset was skipped). Was (131.5, 77), then 1 in toward the goals (2026-12-01; the user: it was hitting the wall-pin cups). In the ghost the pass then clears goal 1a by 0.76 in (was 1.09) and the cups at y 40 / 56 / 88 by 0.99 / 0.99 / 2.18 in (were 0.84 / 0.49 / 1.08). The robot has run 0.3-1.2 in toward goal 1a of the ghost (runs 117, 110), so watch for a jolt there. Was (130, 71). Odd spot on purpose: it makes the swing into red goal 2 steeper (line 58.8 deg, was 68.2; in the ghost the robot backs in at ~45 deg instead of ~61). Odometry reads ~3 in low in x by here (goal-2 resets moved x +2.2 to +3.1 in, runs 28-34), so the old line backed in 10-16 deg under-turned and ~2.5 in off-centre, leaning on the back aligner. Put it back if that x drift gets fixed.
     telemetry::mark(3004);
     goal2_level = 1;
-    macros::aim(preload_hover(kPreloadLiftCm));
+    swing_preload(kPreloadLiftCm, kPreloadSwingDegPerS); // the 15 s auton's one steady swing on the back-in, no hover (2026-12-04)
     chassis.moveToPoint(115, 96, 350, {.forwards = false, .maxSpeed = 100, .earlyExitRange = 11.5}); // red goal 2, note: Aim -5 in x (5 in away from the wall; the user, after run 155): drive at (115, 96) while the reset, re-seat and donut stay on the goal. The ghost has goal 2 meeting the robot ~2.5 in off its centreline with it (0.5 without) so watch the seat. Exit 11.5 (not the goal exit 8): with the aim 5 in past the goal the robot touches it ~10.9 in from the aim point, so at 8 the slow part would push on its 2 s timeout (~1.4 s lost); at 11.5 it ends ~0.5 in before the touch and the reset's push seats it, as the match does at goal 1a. Donut timeout 850 as a backstop (it stalled against the goal to 1.2 s when odometry had drifted); the 6 deg donut exit should end it before that. Min inner 25 = the slow speed (run 110: it crept from 8.4 to 7 deg and ran to its timeout).
     telemetry::mark(3005);
     chassis.waitUntil(5.26);
@@ -311,7 +334,6 @@ void skills_loop_test_transition() {
     // goal 1a), and a donut to -90 so the robot faces the right loader's turn spot.
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(3010);
-    swing_preload(kPreloadLiftCm);
     wait_until(preload_ready, 800);
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .maxCorrection = 3, .pushPower = 0, .holdPower = 40}); // again, before the donut
     telemetry::mark(3011);
@@ -351,7 +373,10 @@ void skills_loop_test_transition() {
     telemetry::mark(3023);
     chassis.moveToPoint(120, 96, 550, {.forwards = false}); // red goal 2, cup pin 2 (L3)
     telemetry::mark(3024);
-    aim_score(++goal2_level, 0);
+    // Cup pin 2 as the 15 s auton scores it (2026-12-04): alliance L3 (36.5 cm at 312, not skills' 1 in lower) and
+    // score_cup_pin_2().
+    ++goal2_level;
+    macros::aim(macros::stage(3));
     chassis.waitUntil(5.31);
     telemetry::mark(3025);
     chassis.cancelMotion();
@@ -365,8 +390,7 @@ void skills_loop_test_transition() {
     telemetry::mark(3029);
     chassis.donut(0, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
     telemetry::mark(3030);
-    wait_arm_sent();
-    score_raise_home(kSkillsDropMs, kSkillsRaiseCm);
+    score_cup_pin_2(); // the lift starts down once the arm is back past 260
     wait_claw_low();
     raise_for_wall_pin();
     chassis.moveToPoint(135.5, 97, 650, {.minSpeed = 80, .earlyExitRange = 0.5}); // claw on yellow pin (141.8, 96), as the auton's wall pin 5
