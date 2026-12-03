@@ -472,9 +472,9 @@ void skills_loop_test_ending() {
     telemetry::mark(5009);
     score_slam(kCenterGoalExtraCm);
     wait_claw_low();
-    chassis.moveToPoint(53.86, 51.04, 1500); // claw on yellow pin (48, 48): the claw's 6.3 in reach short of the pin, aimed 2 in to the robot's left (+x, -y; 2026-12-04, was (52.45, 52.45))
+    chassis.moveToPoint(54.57, 50.33, 1500); // claw on yellow pin (48, 48): the claw's 6.3 in reach short of the pin, aimed 3 in to the robot's left (+x, -y; 2026-12-04, was (52.45, 52.45))
     telemetry::mark(5010);
-    grab_near(53.86, 51.04);
+    grab_near(54.57, 50.33);
     chassis.moveToPoint(72, 72, 700, {.forwards = false, .maxSpeed = 80}); // goal 0, note: No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
     telemetry::mark(5011);
     aim_score(++goal0_level, kCenter); // L2
@@ -491,9 +491,9 @@ void skills_loop_test_ending() {
     wait_arm_sent();
     score_raise_home(kSkillsDropMs, kSkillsRaiseCm);
     wait_claw_low();
-    chassis.moveToPoint(29.86, 27.04, 1600); // claw on yellow pin (24, 24), note: The claw's 6.3 in reach short of the pin, aimed 2 in to the robot's left (+x, -y; 2026-12-04, was (28.45, 28.45)). Timeout 1600 (was 2400): it gets here at 1.3-1.4 s, overshoots ~1.6 in and creeps back; run 110 crept to within LemLib's 1 in at 1.89 s, run 116 stalled at 1.06 in and sat out the 2400 ms.
+    chassis.moveToPoint(30.57, 26.33, 1600); // claw on yellow pin (24, 24), note: The claw's 6.3 in reach short of the pin, aimed 3 in to the robot's left (+x, -y; 2026-12-04, was (28.45, 28.45)). Timeout 1600 (was 2400): it gets here at 1.3-1.4 s, overshoots ~1.6 in and creeps back; run 110 crept to within LemLib's 1 in at 1.89 s, run 116 stalled at 1.06 in and sat out the 2400 ms.
     telemetry::mark(5017);
-    grab_near(29.86, 27.04);
+    grab_near(30.57, 26.33);
     chassis.moveToPoint(72, 72, 1500, {.forwards = false}); // goal 0, note: Last stop: coasts 100 ms before the goal reset's push (the other goals push straight from the exit). No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
     telemetry::mark(5018);
     aim_score(++goal0_level, kCenter); // L3; drop_at_deadline() opens the claw at 59.98 s if it isn't here yet
