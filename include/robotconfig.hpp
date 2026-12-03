@@ -3,18 +3,24 @@
 #include "api.h"
 #include "display/dashboard.hpp"
 #include "lemlib/api.hpp"
-#include "vision/crimson.hpp"
+#include "motion/chassis.hpp"
+#include "telemetry/logger.hpp"
 
 extern pros::Controller controller;
 extern pros::Imu imu;
-extern crimson::Crimson crimson_cam;
 extern display::Dashboard dashboard;
 
 extern pros::MotorGroup left_motors;
 extern pros::MotorGroup right_motors;
-extern pros::MotorGroup elevator_motors;
-extern pros::Motor intake_motor;
-extern pros::Motor claw_motor;
-extern pros::Motor pivot_motor;
+extern pros::MotorGroup extension_motors;
+extern pros::MotorGroup arm_pivot_motor;
+extern pros::MotorGroup side_toggle_motors; // left and right side toggle
+extern telemetry::Logger logger;
+extern pros::Rotation vertical_odom;
+extern pros::Rotation horizontal_odom;
 
-extern lemlib::Chassis chassis;
+extern pros::adi::Pneumatics claw_piston;
+
+extern crimson::Chassis chassis;
+
+void apply_motor_config();
