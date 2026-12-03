@@ -251,7 +251,7 @@ void skills_loop_test_start() {
     telemetry::mark(1021);
     chassis.turnToHeading(-40.6, 850, {.minSpeed = 1, .earlyExitRange = 3});
     telemetry::mark(1022);
-    chassis.moveToPoint(118.5, 15.5, 1300, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2.5}); // note: y 15.5, 2.5 in to the robot's left of the original 13 (2026-12-04: 1 in, then 1.5 more). Ends 2.5 in early (then the 150 ms settle) instead of waiting for LemLib's settle, like the loops' turn spots. Reached backwards from (134, 36), shoving the flower with the back on the way.
+    chassis.moveToPoint(118.5, 16, 1300, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2.5}); // note: y 16, 3 in to the robot's left of the original 13 (2026-12-04: 1 in, then 1.5, then 0.5 more). Ends 2.5 in early (then the 150 ms settle) instead of waiting for LemLib's settle, like the loops' turn spots. Reached backwards from (134, 36), shoving the flower with the back on the way.
     telemetry::mark(1023);
     home_when_below_y(kHomeBelowY);
     chassis.waitUntilDone();
