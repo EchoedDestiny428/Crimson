@@ -348,7 +348,7 @@ void skills_loop_test_transition() {
     telemetry::mark(3043);
     chassis.turnToHeading(0, 900, {.minSpeed = 1, .earlyExitRange = 3});
     telemetry::mark(3044);
-    chassis.moveToPose(135.3, 132, 0, 750); // claw on red right loader (141.6, 132), note: Loader drive cut at 750 ms, about 5 in out (runs 31/34: 5 in out at 0.70 s), then chassis.pushUntilStopped at 45/127 finishes it. Before, LemLib crept the last inches to the timeout. Wait 100 ms for the claw grab (was 250; the user, 2026-12-01).
+    chassis.moveToPose(135.3, 132.5, 0, 750); // claw on red right loader (141.6, 132), note: Aimed 0.5 in to the robot's left (2026-12-04, was 132). Loader drive cut at 750 ms, about 5 in out (runs 31/34: 5 in out at 0.70 s), then chassis.pushUntilStopped at 45/127 finishes it. Before, LemLib crept the last inches to the timeout. Wait 100 ms for the claw grab (was 250; the user, 2026-12-01).
     telemetry::mark(3045);
     chassis.waitUntilDone();
     telemetry::mark(3046);
@@ -385,7 +385,7 @@ void skills_loop_test_right_loop() {
     telemetry::mark(4009);
     chassis.turnToHeading(0, 900, {.minSpeed = 1, .earlyExitRange = 3});
     telemetry::mark(4010);
-    chassis.moveToPose(135.3, 132, 0, 750); // claw on red right loader (141.6, 132), note: Loader drive cut at 750 ms, about 5 in out (runs 31/34: 5 in out at 0.70-0.71 s), then chassis.pushUntilStopped at 45/127 finishes it. Before, LemLib crept the last inches to the timeout. Wait 100 ms for the claw grab (was 250; the user, 2026-12-01).
+    chassis.moveToPose(135.3, 132.5, 0, 750); // claw on red right loader (141.6, 132), note: Aimed 0.5 in to the robot's left (2026-12-04, was 132). Loader drive cut at 750 ms, about 5 in out (runs 31/34: 5 in out at 0.70-0.71 s), then chassis.pushUntilStopped at 45/127 finishes it. Before, LemLib crept the last inches to the timeout. Wait 100 ms for the claw grab (was 250; the user, 2026-12-01).
     telemetry::mark(4011);
     chassis.waitUntilDone();
     telemetry::mark(4012);
