@@ -450,13 +450,15 @@ void skills_loop_test_ending() {
     telemetry::mark(5002);
     goal0_level = 1;
     macros::aim(preload_hover(kCenterSlamLiftCm));
-    chassis.moveToPoint(72, 72, 1800, {.forwards = false, .maxSpeed = 103, .minSpeed = 35, .earlyExitRange = 10}); // goal 0, 81.7 in
+    // Aimed 2 in to the side of goal 0 (+x, -y, square to the drive), as the auton's long drive aims 2.5 in off goal 1a
+    // (2026-12-04); the turn and the reset use the goal itself.
+    chassis.moveToPoint(73.44, 70.62, 1800, {.forwards = false, .maxSpeed = 103, .minSpeed = 35, .earlyExitRange = 10}); // goal 0, 81.7 in
     telemetry::mark(5003);
     chassis.waitUntil(61.35);
     telemetry::mark(5004);
     chassis.cancelMotion();
     telemetry::mark(5005);
-    chassis.moveToPoint(72, 72, 1000, {.forwards = false, .maxSpeed = 55, .minSpeed = 1, .earlyExitRange = 10}); // last 25%
+    chassis.moveToPoint(73.44, 70.62, 1000, {.forwards = false, .maxSpeed = 55, .minSpeed = 1, .earlyExitRange = 10}); // last 25%
     telemetry::mark(5006);
     chassis.waitUntilDone();
     telemetry::mark(5007);
