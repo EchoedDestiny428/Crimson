@@ -27,6 +27,7 @@ int goal_tier = 0;        // 0 alliance, 1 neutral, 2 center
 bool lift_manual = false; // R1/R2 driving the lift by hand
 int selected = 1;         // stage Up/Down have selected (1-7); L1 goes there
 bool score_held = false;  // L1 was held on the last tick
+bool l1_overridden = false; // A homed while L1 was held: L1 is ignored until it's let go
 // Driver-tunable copy of the header presets (Roy's). Holds until the brain reboots; copy the numbers
 // off the controller back into constants::kStageSetpoints to keep them.
 std::array<constants::Setpoint, 8> tuned = constants::kStageSetpoints;
@@ -287,7 +288,20 @@ void update() {
     }
 
     const std::uint32_t now = pros::millis();
-    const bool go = controller.get_digital(controls::kScore);
+    // A: home with the claw left as it is, overriding L1: a held L1 is ignored (no stage, and letting go doesn't score)
+    // until it's let go.
+    if (controller.get_digital_new_press(controls::kHomeKeepClaw)) {
+        score = Score::Idle;
+        release_at_home = false;
+        go_to_stage(0);
+        l1_overridden = true;
+        score_held = false;
+    }
+    bool go = controller.get_digital(controls::kScore);
+    if (l1_overridden) {
+        l1_overridden = go;
+        go = false;
+    }
     if (tuning_presets) {
         score_held = false; // letting go of L1 while tuning must not start a score
     } else if (go) {
