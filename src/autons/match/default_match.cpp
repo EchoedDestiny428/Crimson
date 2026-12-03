@@ -43,22 +43,17 @@ void drop_at_deadline() {
     });
 }
 
-// A stage on the neutral goal, with the neutral goal's lift offset constants::kNeutralLiftTrimCm lower than the usual
-// 7 cm (0.75 in less, 2026-12-02).
+// A stage on the neutral goal: macros::stage() has the neutral goal's lift offset constants::kNeutralLiftTrimCm lower
+// than the usual 7 cm (0.75 in less, 2026-12-02) built in since 2026-12-03.
 macros::Pose neutral_stage(int level) {
-    macros::Pose pose = macros::stage(level, kNeutral);
-    pose.lift_cm -= subsystems::elevator::constants::kNeutralLiftTrimCm;
-    return pose;
+    return macros::stage(level, kNeutral);
 }
 
 // The final wall pin's L3 on the neutral goal: the neutral lift, kNeutralL3LowerCm (2 cm) lower, and the chain bar at
 // kNeutralL3ArmDeg (221) instead of 228 (the fast swing overshoots).
+// macros::stage(3, neutral) has both built in since 2026-12-03.
 macros::Pose final_wall_pin_l3() {
-    namespace constants = subsystems::elevator::constants;
-    macros::Pose pose = neutral_stage(3);
-    pose.lift_cm -= constants::kNeutralL3LowerCm;
-    pose.arm_deg = constants::kNeutralL3ArmDeg;
-    return pose;
+    return neutral_stage(3);
 }
 
 // Cup pin 1's score: alliance L2, kCupPin1LowerCm lower (2026-12-03).

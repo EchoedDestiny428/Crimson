@@ -2,6 +2,7 @@
 #include "autons/routine.hpp"
 #include "subsystems/side_toggle.hpp"
 #include <algorithm>
+#include <cmath>
 
 namespace autons::skills {
 
@@ -11,6 +12,13 @@ namespace {
 
 constexpr int kNeutral = 1;
 constexpr std::uint32_t kLeaveLoaderMs = 500;
+// Skills' own waits (2026-12-03): claw closed on a loader pin -> the robot backs out, and claw open -> home on every
+// score (220 so the pin drops clear before the lift goes up; Zach's was 150, the 15 s auton's kDropMs is 100).
+constexpr std::uint32_t kLoaderGripMs = 150;
+constexpr std::uint32_t kSkillsDropMs = 220;
+// Skills scores like the driver (2026-12-03): after the drop the lift goes up kSkillsRaiseCm (the driver's 11 cm),
+// then the arm and lift home together.
+constexpr double kSkillsRaiseCm = subsystems::elevator::constants::kOuttakeRaiseCm;
 constexpr double kLowerScoreCm = 2.54; // every skills scoring lift 1 in under the stage's (not the preload)
 constexpr double kParkArmDeg = 135.0;
 constexpr float kHomeBelowY = 30.0f;
@@ -19,17 +27,64 @@ constexpr double kPreload1aLiftCm = kPreloadLiftCm + kNeutralGoalExtraCm;
 int goal1a_level = 0;
 int goal2_level = 0;
 
+// Skills-only stage tweaks (2026-12-03), the chain bar moved closer to vertical to take up the slack: L4's
+// kSkillsL4ArmDeg (3 deg) and L5's kSkillsL5ArmDeg (2 deg). Both lifts kSkillsL45LowerCm (1 in) lower.
+constexpr double kSkillsL4ArmDeg = -3.0;
+constexpr double kSkillsL5ArmDeg = -2.0;
+constexpr double kSkillsL45LowerCm = 2.54;
+
 macros::Pose lowered(macros::Pose pose) {
     pose.lift_cm = std::max(0.0, pose.lift_cm - kLowerScoreCm);
     return pose;
 }
 
-macros::Pose next_goal1a() {
-    return lowered(macros::stage(++goal1a_level, kNeutral));
+macros::Pose skills_stage(int level, int tier) {
+    macros::Pose pose = lowered(macros::stage(level, tier));
+    if (level == 4) {
+        pose.arm_deg += kSkillsL4ArmDeg;
+    } else if (level == 5) {
+        pose.arm_deg += kSkillsL5ArmDeg;
+    }
+    if (level == 4 || level == 5) {
+        pose.lift_cm = std::max(0.0, pose.lift_cm - kSkillsL45LowerCm);
+    }
+    return pose;
 }
 
-macros::Pose next_goal2() {
-    return lowered(macros::stage(++goal2_level));
+// Aims at a goal's next stage. L4 and L5 go slow, in two moves (2026-12-03): the lift up and the chain bar to vertical,
+// held there until the lift is at kArmAfterLiftFraction (75%) of its target, kHangMs more, then one steady swing to
+// the score at kFinalSwingDegPerS, so it doesn't overshoot.
+constexpr double kArmAfterLiftFraction = 0.75;
+constexpr std::uint32_t kHangMs = 100;
+constexpr float kFinalSwingDegPerS = 120.0f;
+constexpr std::uint32_t kSlowAimMaxMs = 3000;
+
+void aim_score(int level, int tier) {
+    const macros::Pose pose = skills_stage(level, tier);
+    if (level == 4 || level == 5) {
+        macros::aim_via_slow(pose, subsystems::elevator::constants::kArmVerticalDeg, kArmAfterLiftFraction, kHangMs,
+                             kFinalSwingDegPerS, kSlowAimMaxMs);
+    } else {
+        macros::aim(pose);
+    }
+}
+
+void aim_score_after(int level, int tier, std::uint32_t delay_ms) {
+    pros::Task task([level, tier, delay_ms] {
+        pros::delay(delay_ms);
+        aim_score(level, tier);
+    });
+}
+
+// Before a score: the arm has been sent on to the goal (not home in front, not hanging at vertical), so the claw
+// doesn't open early.
+void wait_arm_sent() {
+    wait_until(
+        [] {
+            const double arm = macros::target_now().arm_deg;
+            return arm > 90.0 && std::fabs(arm - subsystems::elevator::constants::kArmVerticalDeg) > 5.0;
+        },
+        kSlowAimMaxMs);
 }
 
 void home_when_below_y(float y) {
@@ -42,12 +97,6 @@ void home_when_below_y(float y) {
     });
 }
 
-void aim_after(macros::Pose pose, std::uint32_t delay_ms) {
-    pros::Task task([pose, delay_ms] {
-        pros::delay(delay_ms);
-        macros::aim(pose);
-    });
-}
 
 }
 
@@ -97,7 +146,7 @@ void skills_loop_test_start() {
     grab_wait();
     chassis.moveToPoint(120, 48, 300, {.forwards = false}); // goal 1, note: Donut 127/25 (the robot default) with min inner 25 = the slow speed, so it holds the full split to the 6 deg exit: run 110 with no floor ran to its timeout parked ~7 deg out. Donut 1200 ms (was 800): with the arm scoring during it, run 148 turned only 30 deg/s and timed out 34 deg short, so the re-anchor was skipped (runs 117/146/147 exited in 0.63-0.88 s).
     telemetry::mark(1012);
-    macros::aim(next_goal1a());
+    aim_score(++goal1a_level, kNeutral);
     chassis.waitUntil(0.78);
     telemetry::mark(1013);
     chassis.cancelMotion();
@@ -110,7 +159,8 @@ void skills_loop_test_start() {
     telemetry::mark(1017);
     chassis.donut(55, 1200, {.forwards = false, .earlyExitRange = 6, .minInner = 25});
     telemetry::mark(1018);
-    score_and_park(kParkArmDeg);
+    wait_arm_sent();
+    score_and_park(kParkArmDeg, 0.0, kSkillsDropMs, kSkillsRaiseCm);
     chassis.moveToPoint(134, 36, 750, {.minSpeed = 1, .earlyExitRange = 2.5}); // note: Back shove of the flower at (120, 24) (the user, 2026-11-30: the forward shove on the way to (118.5, 13) didn't push it away enough): stop here, turn to -40.6 so the back faces the flower, then back through it to the next point.
     telemetry::mark(1019);
     chassis.waitUntilDone();
@@ -136,7 +186,7 @@ void skills_loop_test_start() {
     chassis.pushUntilStopped(true, 45, 350);
     telemetry::mark(1029);
     grab_now();
-    pros::delay(100);
+    pros::delay(kLoaderGripMs);
     telemetry::mark(1030);
 }
 
@@ -144,7 +194,7 @@ void skills_loop_test_start() {
 void skills_loop_test_left_loop() {
     chassis.moveToPoint(120, 48, 1600, {.forwards = false}); // goal 1, note: Slowdown 0.5 at 30/127 (was 0.4 at 40): in runs 149/150 the robot reached goal 1a ~1.3 s after leaving the loader at 13-19 in/s with the arm still swinging, and wobbled (the user: "we hit the goal a bit too fast"); this arrives ~0.4 s later and gentler, after the arm has settled. Timeout 1600 (was 1200) so the slower slow part (~1.2 s) isn't cut short. No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
     telemetry::mark(2001);
-    aim_after(next_goal1a(), kLeaveLoaderMs);
+    aim_score_after(++goal1a_level, kNeutral, kLeaveLoaderMs);
     chassis.waitUntil(18.53);
     telemetry::mark(2002);
     chassis.cancelMotion();
@@ -155,7 +205,8 @@ void skills_loop_test_left_loop() {
     telemetry::mark(2005);
     chassis.setPoseFromGoal(120, 48, {.distance = 7.17});
     telemetry::mark(2006);
-    score();
+    wait_arm_sent();
+    score_raise_home(kSkillsDropMs, kSkillsRaiseCm);
     chassis.moveToPoint(125.9, 13, 1150, {.minSpeed = 1, .earlyExitRange = 2.5}); // note: Ends 2.5 in early (then the 150 ms settle) instead of waiting for LemLib's settle; turn timeout 350 (it always stopped ~2 deg short and ran to its timeout; the loader drive squares it).
     telemetry::mark(2007);
     chassis.waitUntilDone();
@@ -172,7 +223,7 @@ void skills_loop_test_left_loop() {
     chassis.pushUntilStopped(true, 45, 350);
     telemetry::mark(2013);
     grab_now();
-    pros::delay(100);
+    pros::delay(kLoaderGripMs);
     telemetry::mark(2014);
 }
 
@@ -216,7 +267,7 @@ void skills_loop_test_transition() {
     grab_wait();
     chassis.moveToPoint(120, 96, 400, {.forwards = false}); // red goal 2, note: Min inner 25 = the slow speed, so it holds the full split to the 6 deg exit (run 110: all six skills donuts ran to their timeouts, parked 6.6-7 deg out). Donut 1450 ms (was 1200: at 127/25 it needs ~1.35 s to reach 6 deg; run 110 ended 14 deg short and skipped its re-anchor).
     telemetry::mark(3015);
-    macros::aim(next_goal2());
+    aim_score(++goal2_level, 0);
     chassis.waitUntil(2.17);
     telemetry::mark(3016);
     chassis.cancelMotion();
@@ -229,14 +280,15 @@ void skills_loop_test_transition() {
     telemetry::mark(3020);
     chassis.donut(-90, 1450, {.forwards = false, .earlyExitRange = 6, .minInner = 25});
     telemetry::mark(3021);
-    score();
+    wait_arm_sent();
+    score_raise_home(kSkillsDropMs, kSkillsRaiseCm);
     wait_claw_low();
     chassis.moveToPoint(120, 113.7, 950, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (120, 120), note: Exit 0.5 in with min speed 1, as the match's pin drives: done within half an inch instead of LemLib's 1 in / 200 ms settle (run 110: 0.17-0.21 s tails). Aim right -1.5 in (1.5 in to the robot's left as it drives in; the user, 2026-12-01: "we miss it (too right, offset it left by 1.5 inches)"). On a ~10 in drive the claw has moved ~1.6-2x the aim (match runs 120-121), so if it lands left next time, come back toward -1. Aim right 0 (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
     telemetry::mark(3022);
     grab_near(120, 113.7);
     chassis.moveToPoint(120, 96, 700, {.forwards = false, .maxSpeed = 65}); // red goal 2, note: No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
     telemetry::mark(3023);
-    macros::aim(next_goal2());
+    aim_score(++goal2_level, 0);
     chassis.waitUntil(4.6);
     telemetry::mark(3024);
     chassis.cancelMotion();
@@ -247,7 +299,8 @@ void skills_loop_test_transition() {
     telemetry::mark(3027);
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
     telemetry::mark(3028);
-    score();
+    wait_arm_sent();
+    score_raise_home(kSkillsDropMs, kSkillsRaiseCm);
     chassis.moveToPoint(124, 131, 1350, {.minSpeed = 1, .earlyExitRange = 2.5}); // note: Ends 2.5 in early (then the 150 ms settle) instead of waiting for LemLib's settle, like the loops' turn spots.
     telemetry::mark(3029);
     chassis.waitUntilDone();
@@ -264,7 +317,7 @@ void skills_loop_test_transition() {
     chassis.pushUntilStopped(true, 45, 350);
     telemetry::mark(3035);
     grab_now();
-    pros::delay(100);
+    pros::delay(kLoaderGripMs);
     telemetry::mark(3036);
 }
 
@@ -272,7 +325,7 @@ void skills_loop_test_transition() {
 void skills_loop_test_right_loop() {
     chassis.moveToPoint(120, 96, 1600, {.forwards = false}); // red goal 2, note: Slowdown 0.5 at 30/127 (was 0.4 at 40), timeout 1600, as the left loops (run 152): in run 159 the robot reached goal 2 ~1.1-1.3 s after leaving the loader with the arm still swinging (56 rpm), and the claw opened 810 / 470 ms after the reset (the user: "large delay on the first right-loop pin"); this arrives ~0.4 s later, after the arm has settled. No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
     telemetry::mark(4001);
-    aim_after(next_goal2(), kLeaveLoaderMs);
+    aim_score_after(++goal2_level, 0, kLeaveLoaderMs);
     chassis.waitUntil(19.56);
     telemetry::mark(4002);
     chassis.cancelMotion();
@@ -283,7 +336,8 @@ void skills_loop_test_right_loop() {
     telemetry::mark(4005);
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
     telemetry::mark(4006);
-    score();
+    wait_arm_sent();
+    score_raise_home(kSkillsDropMs, kSkillsRaiseCm);
     chassis.moveToPoint(124, 131, 1350, {.minSpeed = 1, .earlyExitRange = 2.5}); // note: Ends 2.5 in early (then the 150 ms settle) instead of waiting for LemLib's settle.
     telemetry::mark(4007);
     chassis.waitUntilDone();
@@ -300,7 +354,7 @@ void skills_loop_test_right_loop() {
     chassis.pushUntilStopped(true, 45, 350);
     telemetry::mark(4013);
     grab_now();
-    pros::delay(100);
+    pros::delay(kLoaderGripMs);
     telemetry::mark(4014);
 }
 

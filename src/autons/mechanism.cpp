@@ -23,6 +23,7 @@ constexpr std::uint32_t kStillHoldMs = 80; // was 100, then 60 (2026-12-02)
 // ~60 rpm) moves ~36 deg in 100 ms.
 constexpr double kSteadyBandDeg = 2.0;
 constexpr std::uint32_t kPushDownMaxMs = 400; // score(..., push_down_cm): the lift's wait to get there
+constexpr std::uint32_t kRaiseMaxMs = 1000;  // score_raise_home / score_and_park: the lift-up's wait (the driver's)
 constexpr double kLowerLiftBelowArmDeg = 180.0;
 constexpr std::uint32_t kLowerLiftMaxMs = 1500;constexpr double kWallPinArmDeg = 29.0;
 constexpr float kLowerWithinIn = 6.0f; // grab_near: the lift to 0 this close to the pin
@@ -227,16 +228,29 @@ void score(std::uint32_t drop_ms, double push_down_cm) {
     home_then_lower();
 }
 
+void score_raise_home(std::uint32_t drop_ms, double raise_cm) {
+    wait_steady(1500);
+    claw::release();
+    pros::delay(drop_ms);
+    lift_to(macros::target_now().lift_cm + raise_cm);
+    wait_until(lift_arrived, kRaiseMaxMs);
+    macros::home_async();
+}
+
 void release_when_arrived() {
     wait_steady(1200);
     claw::release();
 }
 
-void score_and_park(double park_arm_deg, double push_down_cm) {
+void score_and_park(double park_arm_deg, double push_down_cm, std::uint32_t drop_ms, double raise_cm) {
     wait_steady(1500);
     push_lift_down(push_down_cm);
     claw::release();
-    pros::delay(kDropMs);
+    pros::delay(drop_ms);
+    if (raise_cm > 0.0) {
+        lift_to(macros::target_now().lift_cm + raise_cm);
+        wait_until(lift_arrived, kRaiseMaxMs);
+    }
     const double held = macros::target_now().lift_cm;
     subsystems::elevator::arm_pivot::move_to(constants::arm_deg_to_motor_deg(park_arm_deg));
     lift_to(held);

@@ -53,10 +53,12 @@ inline constexpr std::array<Setpoint, 8> kStageSetpoints{{
     {0.0, 30.0},               // home / intake: PID to 30 deg, then pushed onto the hardstop
     {3.0, kArmScoreLowDeg},    // L1  20.5 cm (lift 3 cm up: new-robot found 0 / 17.5 cm too low)
     {20.0, kArmScoreLowDeg},   // L2  36.0 cm
-    {0.0, kArmScoreHighDeg},   // L3  53.0 cm (the high angle already reaches it, lift stays down)
-    {16.8, kArmScoreHighDeg},  // L4  70.0 cm
-    {33.8, kArmScoreHighDeg},  // L5  87.0 cm
-    {50.8, kArmScoreHighDeg},  // L6 104.0 cm
+    // L3-L6 are the driver's tuned presets (2026-12-03), now the base for driver, skills and the 15 s auton alike:
+    // L3 1 in higher, L4 1 cm lower with the chain bar 1 deg toward vertical, L5 and L6 2 in lower.
+    {2.54, kArmScoreHighDeg},          // L3  55.5 cm (was lift 0)
+    {15.8, kArmScoreHighDeg - 1.0},    // L4  ~69.4 cm (was 16.8 at 228)
+    {33.8 - 2 * 2.54, kArmScoreHighDeg}, // L5  81.9 cm (was 33.8)
+    {50.8 - 2 * 2.54, kArmScoreHighDeg}, // L6  98.9 cm (was 50.8)
     // L7 from the FRONT (2026-12-02), so the driver can back straight away after scoring: the chain bar forward and up at
     // 155 deg (claw ~6.2 in ahead of the robot's centre, over the goal with the robot's front against it), the lift
     // making up the height. Same claw-tip height as the old behind L7 (67.8 at 228): 39.6 + 60.9 - 29 cos 155 = 126.8.
@@ -68,21 +70,18 @@ inline constexpr int kTopStage = static_cast<int>(kStageSetpoints.size()) - 1;
 // with the lift up, instead of lift 0 at the high arm (2026-12-02). Lift 37 at 312 is L3's release height at the low
 // angle (L2's 20 + 17 per stage, the one tried for a day on 2026-12-01); kAllianceL3LowerCm less, to get it closer to
 // the post. The high-arm version swung 228 overshot to ~233 (runs 142 / 144). Neutral goals keep L3 at the high arm
-// (see kNeutralL3ArmDeg). Driver control's alliance L3 uses it too (2026-12-03).
+// (see kNeutralL3ArmDeg). Driver control's alliance L3 uses it too, and it's 1 in higher like the other L3s
+// (2026-12-03): 36.5 cm.
 inline constexpr double kAllianceL3LowerCm = 3.0;
-inline constexpr Setpoint kAllianceL3Setpoint{37.0 - kAllianceL3LowerCm, kArmScoreLowDeg};
+inline constexpr Setpoint kAllianceL3Setpoint{37.0 - kAllianceL3LowerCm + 2.54, kArmScoreLowDeg};
 // Neutral goals (tier 1), as tuned on the 15 s auton (2026-12-02): the lift kNeutralLiftTrimCm (0.75 in) under the usual
 // kGoalTierStepCm offset, and L3 another kNeutralL3LowerCm lower with the chain bar at kNeutralL3ArmDeg (228's fast
 // swing overshoots). Driver control's neutral stages use them too (2026-12-03).
 inline constexpr double kNeutralLiftTrimCm = 0.75 * 2.54;
 inline constexpr double kNeutralL3LowerCm = 2.0;
 inline constexpr double kNeutralL3ArmDeg = kArmScoreHighDeg - 7.0;
-// Driver control only (2026-12-03; skills and the autons keep kStageSetpoints as is). Each stage's lift moves by
-// kDriverLiftTrimCm: L3 1 in higher on every goal, L4 1 cm lower, L5 and L6 2 in lower. L4's chain bar also sits
-// kDriverL4ArmDeg (1 deg) closer to vertical. Every high-angle stage (chain bar between vertical and horizontal behind,
-// 180-270) gets kDriverHighAngleExtraSlackDeg more slack adjustment toward vertical.
-inline constexpr std::array<double, 8> kDriverLiftTrimCm{0.0, 0.0, 0.0, 2.54, -1.0, -2 * 2.54, -2 * 2.54, 0.0};
-inline constexpr double kDriverL4ArmDeg = -1.0;
+// Driver control only (2026-12-03): every high-angle stage (chain bar between vertical and horizontal behind, 180-270)
+// gets kDriverHighAngleExtraSlackDeg more slack adjustment toward vertical.
 inline constexpr double kDriverHighAngleExtraSlackDeg = 1.0;
 // The chain bar vertical (straight up) is kArmVerticalDeg: going to L6 it waits there until the lift reaches L6 (or
 // kL6ArmWaitMs passes), then swings back; scoring L7, once the claw has opened it goes vertical while the lift comes

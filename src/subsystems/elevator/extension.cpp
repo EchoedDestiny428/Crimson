@@ -31,7 +31,7 @@ lemlib::SmartMotor motor(&extension_motors, lemlib::PID(kP, kI, kD), kSettleRang
 // never capped.
 std::atomic<bool> high_slow{false};
 std::atomic<bool> manual_now{false}; // the last command was set_manual()
-constexpr double kHighSlowAboveCm = constants::kStageSetpoints[5].lift_cm;
+constexpr double kHighSlowAboveCm = 33.8; // L5's lift before the driver presets moved into the base (2026-12-03)
 constexpr double kHighSlowRampCm = 6.0;
 constexpr float kHighSlowFraction = 0.75f;
 float high_slow_filter(float position, float output) {

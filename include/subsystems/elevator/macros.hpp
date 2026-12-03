@@ -37,6 +37,12 @@ Pose stage(int level, int tier = 0);
 // Every arm swing eases in and out, gentler the higher the lift (arm_pivot.cpp): 3000 deg/s^2 with the lift down,
 // about 1100 at L7. The blocking ones return false on a timeout or when stop() cancels them.
 void aim(Pose pose); // start the lift and arm toward pose together (slack adjustment on the arm) and return
+// aim() in two arm moves, the second slow: the lift starts toward pose's at once and the arm to via_arm_deg; once the
+// arm is within 5 deg of via_arm_deg and the lift is up to lift_fraction of pose's lift (or timeout_ms passes), it
+// hangs hang_ms more, then swings on to pose's angle in one steady swing at final_speed_deg_s. Returns at once; a later
+// lift/arm command cancels the second move.
+void aim_via_slow(Pose pose, double via_arm_deg, double lift_fraction, std::uint32_t hang_ms, float final_speed_deg_s,
+                  std::uint32_t timeout_ms);
 // aim() with a fast swing (arm_pivot::move_to's fast): only for a light claw, the preload.
 void aim_fast(Pose pose);
 // aim_fast() as one steady swing at max_speed_deg_s (arm_pivot::move_steady; 0 = aim_fast). The preload.

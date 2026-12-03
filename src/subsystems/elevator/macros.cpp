@@ -59,34 +59,31 @@ double offset_cm() {
     return goal_tier * constants::kGoalTierStepCm;
 }
 
-// Where a driver scoring stage goes on the current goal: tuned[] plus the goal offset, with the 15 s auton's tuned
-// setpoints (2026-12-03): alliance L3 is kAllianceL3Setpoint (34 cm at the low angle), neutral goals sit
-// kNeutralLiftTrimCm lower, and neutral L3 another kNeutralL3LowerCm lower at kNeutralL3ArmDeg. Then each stage's
-// driver trims (kDriverLiftTrimCm, kDriverL4ArmDeg) on every goal. Once a stage is tuned live (R1+R2), the tuned numbers
-// win over all of that.
-constants::Setpoint driver_setpoint(int stage) {
+// Where a scoring stage goes on a goal (tier 0 alliance, 1 neutral, 2 center), for the driver and the autons alike
+// (2026-12-03): tuned[] plus the goal offset, with the 15 s auton's tuned setpoints: alliance L3 is kAllianceL3Setpoint
+// (36.5 cm at the low angle), neutral goals sit kNeutralLiftTrimCm lower, and neutral L3 another kNeutralL3LowerCm lower
+// at kNeutralL3ArmDeg. Once L3 is tuned live (R1+R2), the tuned numbers win over its special cases.
+constants::Setpoint setpoint_on(int stage, int tier) {
     constants::Setpoint setpoint = tuned[stage];
-    const bool untuned = tuned[stage].lift_cm == constants::kStageSetpoints[stage].lift_cm &&
-                         tuned[stage].arm_deg == constants::kStageSetpoints[stage].arm_deg;
-    const bool auton_l3 = stage == 3 && untuned;
-    if (auton_l3 && goal_tier == 0) {
+    const bool auton_l3 = stage == 3 && tuned[3].lift_cm == constants::kStageSetpoints[3].lift_cm &&
+                          tuned[3].arm_deg == constants::kStageSetpoints[3].arm_deg;
+    if (auton_l3 && tier == 0) {
         setpoint = constants::kAllianceL3Setpoint;
     }
-    setpoint.lift_cm += offset_cm();
-    if (goal_tier == 1) {
+    setpoint.lift_cm += tier * constants::kGoalTierStepCm;
+    if (tier == 1) {
         setpoint.lift_cm -= constants::kNeutralLiftTrimCm;
         if (auton_l3) {
             setpoint.lift_cm -= constants::kNeutralL3LowerCm;
             setpoint.arm_deg = constants::kNeutralL3ArmDeg;
         }
     }
-    if (untuned) {
-        setpoint.lift_cm += constants::kDriverLiftTrimCm[stage];
-        if (stage == 4) {
-            setpoint.arm_deg += constants::kDriverL4ArmDeg;
-        }
-    }
     return setpoint;
+}
+
+// Where a driver scoring stage goes on the current goal.
+constants::Setpoint driver_setpoint(int stage) {
+    return setpoint_on(stage, goal_tier);
 }
 
 // Going to L6, the arm's real target waits here while it holds vertical (arm_wait_id: the command it belongs to,
@@ -220,9 +217,8 @@ double home_lift_cm() {
 Pose stage(int level, int tier) {
     level = std::clamp(level, 1, constants::kTopStage);
     tier = std::clamp(tier, 0, 2);
-    const constants::Setpoint& setpoint =
-        level == 3 && tier == 0 ? constants::kAllianceL3Setpoint : tuned[level];
-    return {setpoint.lift_cm + tier * constants::kGoalTierStepCm, setpoint.arm_deg};
+    const constants::Setpoint setpoint = setpoint_on(level, tier); // the same as the driver's stages
+    return {setpoint.lift_cm, setpoint.arm_deg};
 }
 
 // Fastest-pose solver, kept for autons (the driver stages don't use it: they are hard
@@ -535,6 +531,34 @@ void aim(Pose pose) {
     start_auton_command();
     arm_pivot::move_to(constants::arm_deg_to_motor_deg(slack_adjusted(pose.arm_deg)));
     lift_for_swing(pose.lift_cm);
+}
+
+void aim_via_slow(Pose pose, double via_arm_deg, double lift_fraction, std::uint32_t hang_ms, float final_speed_deg_s,
+                  std::uint32_t timeout_ms) {
+    constexpr double kViaArriveDeg = 5.0;
+    start_auton_command();
+    const std::uint32_t mine = command_id;
+    extension::set_target(constants::extension_cm_to_motor_deg(pose.lift_cm));
+    arm_pivot::move_to(constants::arm_deg_to_motor_deg(slack_adjusted(via_arm_deg)));
+    const double arm_target = constants::arm_deg_to_motor_deg(slack_adjusted(pose.arm_deg));
+    const double lift_go_cm = lift_fraction * pose.lift_cm;
+    pros::Task task([=] {
+        const std::uint32_t start = pros::millis();
+        while (command_id == mine && pros::millis() - start < timeout_ms) {
+            const Pose now = current_pose();
+            if (std::fabs(now.arm_deg - via_arm_deg) < kViaArriveDeg && now.lift_cm >= lift_go_cm) {
+                break;
+            }
+            pros::delay(kPollMs);
+        }
+        const std::uint32_t hang_start = pros::millis();
+        while (command_id == mine && pros::millis() - hang_start < hang_ms) {
+            pros::delay(kPollMs);
+        }
+        if (command_id == mine) {
+            arm_pivot::move_steady(arm_target, final_speed_deg_s);
+        }
+    });
 }
 
 void aim_fast(Pose pose) {
