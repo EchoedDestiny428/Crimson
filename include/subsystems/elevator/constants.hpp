@@ -60,7 +60,8 @@ inline constexpr std::array<Setpoint, 8> kStageSetpoints{{
     // L7 from the FRONT (2026-12-02), so the driver can back straight away after scoring: the chain bar forward and up at
     // 155 deg (claw ~6.2 in ahead of the robot's centre, over the goal with the robot's front against it), the lift
     // making up the height. Same claw-tip height as the old behind L7 (67.8 at 228): 39.6 + 60.9 - 29 cos 155 = 126.8.
-    {60.9, 155.0},             // L7 121.0 cm, in front
+    // Chain bar 5 deg closer to vertical (2026-12-03, was 155): tip 127.7 cm, 2.3 cm less far forward.
+    {60.9, 160.0},             // L7 121.0 cm, in front
 }};
 inline constexpr int kTopStage = static_cast<int>(kStageSetpoints.size()) - 1;
 // Autons' L3 on an alliance goal (macros::stage(3, 0)), the match auton's cup pin 2: the claw at the low angle (312)
