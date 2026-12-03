@@ -254,76 +254,109 @@ void skills_loop_test_transition() {
     telemetry::mark(3008);
     chassis.waitUntilDone();
     telemetry::mark(3009);
-    chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
+    // From here the 15 s auton's red goal 2 route (2026-12-04), with its donut and reset settings: the loader pin as
+    // the preload, cup pins (96, 96) and (120, 120), then the wall pin (141.8, 96) on goal 2 too (the auton takes it to
+    // goal 1a), and a donut to -90 so the robot faces the right loader's turn spot.
+    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(3010);
     swing_preload(kPreloadLiftCm);
     wait_until(preload_ready, 800);
-    chassis.donut(0, 850, {.forwards = false, .earlyExitRange = 6, .minInner = 25});
+    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .maxCorrection = 3, .pushPower = 0, .holdPower = 40}); // again, before the donut
     telemetry::mark(3011);
+    chassis.donut(180, 1650, {.forwards = false, .slowSpeed = 29, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240});
+    telemetry::mark(3012);
     score_preload(0.0);
     wait_claw_low();
-    raise_for_wall_pin();
-    chassis.moveToPoint(135.5, 96, 700, {.minSpeed = 80, .earlyExitRange = 0.5}); // claw on yellow pin (141.8, 96), note: Into the wall at 80/127 (the user, for skills; the match uses 100): min speed 80 so the drive doesn't slow toward the pin, then push on at 80/127 until it stops against the wall (up to 400 ms), so the claw seats on the wall pin (match run 126).
-    telemetry::mark(3012);
-    chassis.waitUntilDone();
+    chassis.moveToPoint(102.3, 95.5, 900, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (96, 96), as the auton
     telemetry::mark(3013);
-    chassis.pushUntilStopped(true, 80, 400);
+    grab_near(102.3, 95.5);
+    chassis.moveToPoint(120, 96, 700, {.forwards = false}); // red goal 2, cup pin 1 (L2)
     telemetry::mark(3014);
-    grab_wait();
-    chassis.moveToPoint(120, 96, 400, {.forwards = false}); // red goal 2, note: Min inner 25 = the slow speed, so it holds the full split to the 6 deg exit (run 110: all six skills donuts ran to their timeouts, parked 6.6-7 deg out). Donut 1450 ms (was 1200: at 127/25 it needs ~1.35 s to reach 6 deg; run 110 ended 14 deg short and skipped its re-anchor).
-    telemetry::mark(3015);
     aim_score(++goal2_level, 0);
-    chassis.waitUntil(2.17);
-    telemetry::mark(3016);
+    chassis.waitUntil(7.08);
+    telemetry::mark(3015);
     chassis.cancelMotion();
+    telemetry::mark(3016);
+    chassis.moveToPoint(120, 96, 300, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // last 60%
     telemetry::mark(3017);
-    chassis.moveToPoint(120, 96, 600, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // last 86%
-    telemetry::mark(3018);
     chassis.waitUntilDone();
+    telemetry::mark(3018);
+    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(3019);
-    chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
+    chassis.donut(-90, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240});
     telemetry::mark(3020);
-    chassis.donut(-90, 1450, {.forwards = false, .earlyExitRange = 6, .minInner = 25});
-    telemetry::mark(3021);
     wait_arm_sent();
     score_raise_home(kSkillsDropMs, kSkillsRaiseCm);
     wait_claw_low();
-    chassis.moveToPoint(120, 113.7, 950, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (120, 120), note: Exit 0.5 in with min speed 1, as the match's pin drives: done within half an inch instead of LemLib's 1 in / 200 ms settle (run 110: 0.17-0.21 s tails). Aim right -1.5 in (1.5 in to the robot's left as it drives in; the user, 2026-12-01: "we miss it (too right, offset it left by 1.5 inches)"). On a ~10 in drive the claw has moved ~1.6-2x the aim (match runs 120-121), so if it lands left next time, come back toward -1. Aim right 0 (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
-    telemetry::mark(3022);
-    grab_near(120, 113.7);
-    chassis.moveToPoint(120, 96, 700, {.forwards = false, .maxSpeed = 65}); // red goal 2, note: No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
-    telemetry::mark(3023);
-    aim_score(++goal2_level, 0);
-    chassis.waitUntil(4.6);
-    telemetry::mark(3024);
-    chassis.cancelMotion();
-    telemetry::mark(3025);
-    chassis.moveToPoint(120, 96, 550, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // last 74%
-    telemetry::mark(3026);
+    chassis.moveToPoint(119.15, 113.7, 900, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (120, 120), as the auton
+    telemetry::mark(3021);
+    grab_near(119.15, 113.7);
     chassis.waitUntilDone();
+    telemetry::mark(3022);
+    pros::delay(100);
+    telemetry::mark(3023);
+    chassis.moveToPoint(120, 96, 550, {.forwards = false}); // red goal 2, cup pin 2 (L3)
+    telemetry::mark(3024);
+    aim_score(++goal2_level, 0);
+    chassis.waitUntil(5.31);
+    telemetry::mark(3025);
+    chassis.cancelMotion();
+    telemetry::mark(3026);
+    chassis.moveToPoint(120, 96, 400, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // last 70%
     telemetry::mark(3027);
-    chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
+    chassis.waitUntilDone();
     telemetry::mark(3028);
+    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .holdPower = 40});
+    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .maxCorrection = 3, .pushPower = 0, .holdPower = 40}); // again, before the donut
+    telemetry::mark(3029);
+    chassis.donut(0, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
+    telemetry::mark(3030);
+    wait_arm_sent();
+    score_raise_home(kSkillsDropMs, kSkillsRaiseCm);
+    wait_claw_low();
+    raise_for_wall_pin();
+    chassis.moveToPoint(135.5, 97, 650, {.minSpeed = 80, .earlyExitRange = 0.5}); // claw on yellow pin (141.8, 96), as the auton's wall pin 5
+    telemetry::mark(3031);
+    chassis.waitUntilDone();
+    telemetry::mark(3032);
+    chassis.pushUntilStopped(true, 80, 350);
+    telemetry::mark(3033);
+    grab_wait();
+    chassis.moveToPoint(120, 96, 400, {.forwards = false}); // red goal 2, the wall pin (L4), straight back from the wall
+    telemetry::mark(3034);
+    aim_score(++goal2_level, 0);
+    chassis.waitUntil(2.17);
+    telemetry::mark(3035);
+    chassis.cancelMotion();
+    telemetry::mark(3036);
+    chassis.moveToPoint(120, 96, 600, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // last 86%
+    telemetry::mark(3037);
+    chassis.waitUntilDone();
+    telemetry::mark(3038);
+    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .holdPower = 40});
+    telemetry::mark(3039);
+    chassis.donut(-90, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240}); // faces (124, 131)
+    telemetry::mark(3040);
     wait_arm_sent();
     score_raise_home(kSkillsDropMs, kSkillsRaiseCm);
     chassis.moveToPoint(124, 131, 1350, {.minSpeed = 1, .earlyExitRange = 2.5}); // note: Ends 2.5 in early (then the 150 ms settle) instead of waiting for LemLib's settle, like the loops' turn spots.
-    telemetry::mark(3029);
+    telemetry::mark(3041);
     chassis.waitUntilDone();
-    telemetry::mark(3030);
+    telemetry::mark(3042);
     wait_claw_low();
     pros::delay(150);
-    telemetry::mark(3031);
+    telemetry::mark(3043);
     chassis.turnToHeading(0, 900, {.minSpeed = 1, .earlyExitRange = 3});
-    telemetry::mark(3032);
+    telemetry::mark(3044);
     chassis.moveToPose(135.3, 132, 0, 750); // claw on red right loader (141.6, 132), note: Loader drive cut at 750 ms, about 5 in out (runs 31/34: 5 in out at 0.70 s), then chassis.pushUntilStopped at 45/127 finishes it. Before, LemLib crept the last inches to the timeout. Wait 100 ms for the claw grab (was 250; the user, 2026-12-01).
-    telemetry::mark(3033);
+    telemetry::mark(3045);
     chassis.waitUntilDone();
-    telemetry::mark(3034);
+    telemetry::mark(3046);
     chassis.pushUntilStopped(true, 45, 350);
-    telemetry::mark(3035);
+    telemetry::mark(3047);
     grab_now();
     pros::delay(kLoaderGripMs);
-    telemetry::mark(3036);
+    telemetry::mark(3048);
 }
 
 // skills-loop-test/right loop
