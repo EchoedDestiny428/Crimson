@@ -28,7 +28,13 @@ bool on_back_stop();
 // once the arm stops moving. Any other arm command cancels it. The swing home runs near
 // full speed (no brake, no slow zone), easing in over its last 15% at 60% speed.
 void home(double motor_deg);
-bool homing(); // a home() move is still on its way to the hardstop
+// Creep into the lower hardstop and, once the arm stalls on it, call that spot home (25 deg). Program load only tares
+// the encoder wherever the arm happens to be, which sits 3-5 deg off the stop, so every preset is shifted until this
+// runs. begin_ returns at once: the auton starts it with the side toggles, and the chain bar is not commanded until
+// after it finishes. seat_home blocks until it finishes.
+void begin_seat_home();
+void seat_home();
+bool homing(); // a home() or seat is still on its way to the hardstop
 void set_power(int power); // open loop, -127..127
 void set_slow_zone(bool enabled); // cap the last 30 deg of PID moves at 35%
 double get_pos();

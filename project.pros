@@ -1,7 +1,7 @@
 {
   "py/object": "pros.conductor.project.Project",
   "py/state": {
-    "project_name": "prelude to chaos",
+    "project_name": "snacksnack",
     "target": "v5",
     "templates": {
       "hot-cold-asset": {
@@ -642,8 +642,9 @@
       }
     },
     "upload_options": {
-      "description": "hi",
-      "slot": 1
+      "description": "snacksnack",
+      "remote_name": "snack",
+      "slot": 5
     },
     "use_early_access": false
   }
