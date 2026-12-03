@@ -114,7 +114,9 @@ macros::Pose cup_pin_1_stage() {
 }
 
 // Goal 2's cup pin 2 (the transition's alliance L3), the 15 s auton's score: the arm still, open, kCupPin2DropMs, and
-// the home with the lift held at 36.5 cm until the arm is back past kCupPin2LowerBelowArmDeg.
+// the home with the lift held at 34.0 cm until the arm is back past kCupPin2LowerBelowArmDeg.
+constexpr macros::Pose kOpt15sAllianceL3{37.0 - subsystems::elevator::constants::kAllianceL3LowerCm,
+                                         subsystems::elevator::constants::kArmScoreLowDeg}; // 34.0 cm at 312
 constexpr double kCupPin2LowerBelowArmDeg = 260.0;
 constexpr std::uint32_t kCupPin2LowerMaxWaitMs = 1500;
 constexpr std::uint32_t kCupPin2DropMs = 100;
@@ -381,10 +383,10 @@ void skills_loop_test_transition() {
     telemetry::mark(3023);
     chassis.moveToPoint(120, 96, 550, {.forwards = false}); // red goal 2, cup pin 2 (L3)
     telemetry::mark(3024);
-    // Cup pin 2 as the 15 s auton scores it (2026-12-04): alliance L3 (36.5 cm at 312, not skills' 1 in lower) and
-    // score_cup_pin_2().
+    // Cup pin 2 as the 15 s auton (opt-15s) scores it (2026-12-04): its alliance L3, 34.0 cm at 312 (the shared base's is
+    // 36.5 since the driver's L3 went up 1 in), and score_cup_pin_2().
     ++goal2_level;
-    macros::aim(macros::stage(3));
+    macros::aim(kOpt15sAllianceL3);
     chassis.waitUntil(5.31);
     telemetry::mark(3025);
     chassis.cancelMotion();
