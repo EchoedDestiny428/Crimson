@@ -366,7 +366,7 @@ void skills_loop_test_transition() {
     telemetry::mark(3018);
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(3019);
-    chassis.donut(-90, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 12, .stallInner = 100, .kP = 40, .kD = 240}); // exit 12 (2026-12-04; the auton's is 10)
+    chassis.donut(-90, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240});
     telemetry::mark(3020);
     wait_arm_sent(); // not while it hangs at vertical
     score(kCupPin1DropMs);
