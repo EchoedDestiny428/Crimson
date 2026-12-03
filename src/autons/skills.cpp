@@ -1,5 +1,6 @@
 #include "autons/mechanism.hpp"
 #include "autons/routine.hpp"
+#include "subsystems/elevator/arm_pivot.hpp"
 #include "subsystems/side_toggle.hpp"
 #include <algorithm>
 #include <cmath>
@@ -26,6 +27,15 @@ constexpr std::uint32_t kHomeBelowYMaxMs = 2000;
 constexpr double kPreload1aLiftCm = kPreloadLiftCm + kNeutralGoalExtraCm;
 int goal1a_level = 0;
 int goal2_level = 0;
+int goal0_level = 0;
+// Goal 0 in the center (tier 2, alliance + 14 cm of lift on the stages). The ending's first pin, the loader pin it
+// carries, goes on as a slam (2026-12-04): the chain bar pressed into its back hard stop like the preload before
+// 2026-12-01, with the lift kCenterGoalExtraCm over the preload's alliance-goal heights. The 14 cm is the stages'
+// center offset, not measured on the center goal.
+constexpr int kCenter = 2;
+constexpr double kCenterGoalExtraCm = 2 * subsystems::elevator::constants::kGoalTierStepCm;
+constexpr double kCenterSlamLiftCm = kPreloadLiftCm + kCenterGoalExtraCm;
+constexpr std::uint32_t kSlamDropMs = 350; // as the preload's
 
 // Skills-only stage tweaks (2026-12-03), the chain bar moved closer to vertical to take up the slack: L4's
 // kSkillsL4ArmDeg (3 deg) and L5's kSkillsL5ArmDeg (2 deg). Both lifts kSkillsL45LowerCm (1 in) lower.
@@ -92,6 +102,38 @@ void wait_arm_sent() {
         kSlowAimMaxMs);
 }
 
+// The slam: the lift arrived and the chain bar pressing into its back hard stop.
+bool slam_ready() {
+    return lift_arrived() && subsystems::elevator::arm_pivot::on_back_stop();
+}
+
+// The lift down to push_to_cm onto the post, then (pressed into the stop) open, kSlamDropMs, home.
+void score_slam(double push_to_cm) {
+    lift_to(push_to_cm);
+    wait_until(slam_ready, 1500);
+    claw::release();
+    pros::delay(kSlamDropMs);
+    macros::home_async();
+}
+
+// The 60 s cutoff, as the 15 s auton's drop_at_deadline() (2026-12-04): at kHoldAtMs the lift and chain bar stop where
+// they are and hold (macros::stop(), which also cancels any wait or swing still running), and at kDropAtMs the claw
+// opens, so the last pin drops wherever the run has got to.
+constexpr std::uint32_t kHoldAtMs = 59900;
+constexpr std::uint32_t kDropAtMs = 59980;
+void drop_at_deadline() {
+    pros::Task task([] {
+        std::uint32_t wake = autons::auton_start_ms();
+        if (wake == 0) {
+            wake = pros::millis(); // run without run_selected(): time from now instead
+        }
+        pros::Task::delay_until(&wake, kHoldAtMs);
+        macros::stop();
+        pros::Task::delay_until(&wake, kDropAtMs - kHoldAtMs);
+        claw::release();
+    });
+}
+
 void home_when_below_y(float y) {
     pros::Task task([y] {
         const std::uint32_t start = pros::millis();
@@ -117,6 +159,7 @@ void skills_loop_test_start() {
     chassis.setPose(135, 72, -90);
     goal1a_level = 0;
     goal2_level = 0;
+    goal0_level = 0;
     grab_now();
     flick_side_toggles();
     pros::delay(1000);
@@ -410,6 +453,8 @@ void skills_loop_test_ending() {
     telemetry::mark(5005);
     chassis.turnToHeading(-26.3, 700, {.minSpeed = 1, .earlyExitRange = 3});
     telemetry::mark(5006);
+    goal0_level = 1;
+    macros::aim(preload_hover(kCenterSlamLiftCm));
     chassis.moveToPoint(72, 72, 850, {.forwards = false, .maxSpeed = 100, .earlyExitRange = 10}); // goal 0, note: Donut timeout 300: it ran to 500 when the slow part hit the goal early; the 6 deg donut exit ends it sooner when it's on time. Min inner 25, donut 350 ms. Exit 10 (not the robot-wide 8): goal 0 is touched 1.5-2.8 in early (runs 32/34/35/110; run 110 sat at 8.0-8.3 in for 0.25 s), so the slow part ends before the touch and the reset's push seats it, as the match does at goal 1a.
     telemetry::mark(5007);
     chassis.waitUntil(13.16);
@@ -422,69 +467,66 @@ void skills_loop_test_ending() {
     telemetry::mark(5011);
     chassis.setPoseFromGoal(72, 72, {.distance = 7.17});
     telemetry::mark(5012);
-    chassis.donut(-45, 350, {.forwards = false, .earlyExitRange = 6, .minInner = 25}); // facing point 5
+    // The carried loader pin slammed onto goal 0 during the donut, which turns the robot to face (48, 48) (the
+    // (96, 96) trip is gone: the transition scores that pin on goal 2).
+    macros::aim_back_stop(kCenterSlamLiftCm);
+    wait_until(slam_ready, 800);
+    chassis.donut(135, 2400, {.forwards = false, .earlyExitRange = 6, .minInner = 25}); // faces (48, 48)
     telemetry::mark(5013);
-    chassis.moveToPoint(91.55, 91.55, 1150); // claw on yellow pin (96, 96)
-    telemetry::mark(5014);
-    chassis.turnToPoint(72, 72, 150, {.forwards = false, .minSpeed = 1, .earlyExitRange = 3}); // facing point 6
-    telemetry::mark(5015);
-    chassis.moveToPoint(72, 72, 650, {.forwards = false, .maxSpeed = 80}); // goal 0, note: Min inner 25 = the slow speed (run 110: parked 6.6 deg out from 2.34 s and ran to its 2400 ms timeout).
-    telemetry::mark(5016);
-    chassis.waitUntil(8.29);
-    telemetry::mark(5017);
-    chassis.cancelMotion();
-    telemetry::mark(5018);
-    chassis.moveToPoint(72, 72, 1050, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // last 70%
-    telemetry::mark(5019);
-    chassis.waitUntilDone();
-    telemetry::mark(5020);
-    chassis.setPoseFromGoal(72, 72, {.distance = 7.17});
-    telemetry::mark(5021);
-    chassis.donut(135, 2400, {.direction = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE, .forwards = false, .earlyExitRange = 6, .minInner = 25});
-    telemetry::mark(5022);
+    score_slam(kCenterGoalExtraCm);
+    wait_claw_low();
     chassis.moveToPoint(52.45, 52.45, 1500); // claw on yellow pin (48, 48)
-    telemetry::mark(5023);
+    telemetry::mark(5014);
+    grab_near(52.45, 52.45);
     chassis.moveToPoint(72, 72, 700, {.forwards = false, .maxSpeed = 80}); // goal 0, note: No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
-    telemetry::mark(5024);
+    telemetry::mark(5015);
+    aim_score(++goal0_level, kCenter); // L2
     chassis.waitUntil(9.95);
-    telemetry::mark(5025);
+    telemetry::mark(5016);
     chassis.cancelMotion();
-    telemetry::mark(5026);
+    telemetry::mark(5017);
     chassis.moveToPoint(72, 72, 900, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // last 64%
-    telemetry::mark(5027);
+    telemetry::mark(5018);
     chassis.waitUntilDone();
-    telemetry::mark(5028);
+    telemetry::mark(5019);
     chassis.setPoseFromGoal(72, 72, {.distance = 7.17});
-    telemetry::mark(5029);
+    telemetry::mark(5020);
+    wait_arm_sent();
+    score_raise_home(kSkillsDropMs, kSkillsRaiseCm);
+    wait_claw_low();
     chassis.moveToPoint(28.45, 28.45, 1600); // claw on yellow pin (24, 24), note: Timeout 1600 (was 2400): it gets here at 1.3-1.4 s, overshoots ~1.6 in and creeps back; run 110 crept to within LemLib's 1 in at 1.89 s, run 116 stalled at 1.06 in and sat out the 2400 ms.
-    telemetry::mark(5030);
+    telemetry::mark(5021);
+    grab_near(28.45, 28.45);
     chassis.moveToPoint(72, 72, 1500, {.forwards = false}); // goal 0, note: Last stop: coasts 100 ms before the goal reset's push (the other goals push straight from the exit). No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
-    telemetry::mark(5031);
+    telemetry::mark(5022);
+    aim_score(++goal0_level, kCenter); // L3; drop_at_deadline() opens the claw at 59.98 s if it isn't here yet
     chassis.waitUntil(43.11);
-    telemetry::mark(5032);
+    telemetry::mark(5023);
     chassis.cancelMotion();
-    telemetry::mark(5033);
+    telemetry::mark(5024);
     chassis.moveToPoint(72, 72, 950, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // last 30%
-    telemetry::mark(5034);
+    telemetry::mark(5025);
     chassis.waitUntilDone();
-    telemetry::mark(5035);
+    telemetry::mark(5026);
     pros::delay(100);
-    telemetry::mark(5036);
+    telemetry::mark(5027);
     chassis.setPoseFromGoal(72, 72, {.distance = 7.17});
-    telemetry::mark(5037);
+    telemetry::mark(5028);
+    wait_arm_sent();
+    score_raise_home(kSkillsDropMs, kSkillsRaiseCm);
 }
 
 void run() {
     telemetry::route("skills-full #37339040");
+    drop_at_deadline();
     skills_loop_test_start();
     skills_loop_test_left_loop();
     skills_loop_test_left_loop();
     skills_loop_test_left_loop();
-    // Left side and the transition for now (2026-12-04): the right loops start from the transition's end.
     skills_loop_test_transition();
-    // skills_loop_test_right_loop();
-    // skills_loop_test_right_loop();
-    // skills_loop_test_ending();
+    // One right loop (2026-12-04): goal 2's L5, then the ending's slam and two pins on goal 0.
+    skills_loop_test_right_loop();
+    skills_loop_test_ending();
 }
 
 }
