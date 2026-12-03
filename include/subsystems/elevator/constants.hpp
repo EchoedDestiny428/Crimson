@@ -42,7 +42,7 @@ inline constexpr double kClawReleaseOffsetCm = 7.0;
 //   L3+ at kArmScoreHighDeg (228): claw tip about 59 cm up with the lift down.
 // Lift = release height - that tip height, plus about 5 cm found on the robot (the lifts below
 // are the measured ones). L1 can't go lower than the low angle's ~20 cm.
-// Release heights (alliance goal): L1 17.5 cm (the first pin alone), L2 32 cm, then
+// Release heights (alliance goal): L1 17.5 cm (the first pin alone), L2 34 cm, then
 // +17 cm per stage. L3 (53 cm) is about what the high angle already reaches with the lift
 // down, so it uses the high angle with no lift.
 inline constexpr double kArmScoreLowDeg = 312.0;
@@ -53,8 +53,8 @@ struct Setpoint {
 };
 inline constexpr std::array<Setpoint, 8> kStageSetpoints{{
     {0.0, 30.0},               // home / intake: PID to 30 deg, then pushed onto the hardstop
-    {3.0, 316.0},              // L1  20.5 cm. 4 deg further down than L2's 312, so the pin releases inside the goal
-    {16.0, kArmScoreLowDeg},   // L2  32.0 cm
+    {3.0, kArmScoreLowDeg},    // L1  20.5 cm (lift 3 cm up: new-robot found 0 / 17.5 cm too low)
+    {20.0, kArmScoreLowDeg},   // L2  36.0 cm
     {0.0, kArmScoreHighDeg},   // L3  53.0 cm (the high angle already reaches it, lift stays down)
     {16.8, kArmScoreHighDeg},  // L4  70.0 cm
     {33.8, kArmScoreHighDeg},  // L5  87.0 cm
@@ -69,6 +69,15 @@ inline constexpr double kOuttakeRaiseCm = 11.0;
 // the clamp, so the cup doesn't drag on the floor. It doesn't change the selected stage.
 inline constexpr double kClampLiftCm = 9.0;
 inline constexpr int kClampLiftDelayMs = 200;
+// Holding a piece (claw closed), home never brings the lift below this (cm), so a cup-pin hanging from the claw stays
+// off the floor. Closing the claw at home raises the lift to it, kCarryDelayMs later so the claw has hold of the piece
+// first; opening the claw at home brings it straight back to 0. (new-robot has the same idea at 9 cm after 200 ms.)
+inline constexpr double kCarryLiftCm = 10.0;
+// The autons' carry height (macros' aim / aim_lift / swing_arm / home_clear_async, and the match auton's lift after a
+// grab): lower than driver control's, so the claw is back down sooner for the next pin (the user, 2026-11-30: "after
+// grabbing a pin go up 5 cm").
+inline constexpr double kAutonCarryLiftCm = 5.0;
+inline constexpr int kCarryDelayMs = 500;
 // Right cycles the goal: neutral = alliance + 7 cm of lift, center = alliance + 14.
 inline constexpr double kGoalTierStepCm = 7.0;
 
@@ -81,7 +90,7 @@ inline constexpr double kAllianceGoalHeightCm = 8.25;
 inline constexpr double kNeutralGoalHeightCm = 14.65; // neutral quadrant goals ("short" in the manual)
 inline constexpr double kCenterGoalHeightCm = 22.27;  // center goal ("tall" in the manual)
 // Alliance goal release heights per level, the same ones the driver stages above aim for.
-inline constexpr std::array kAllianceReleaseCm{17.5, 32.0, 53.0, 70.0, 87.0, 104.0, 121.0};
+inline constexpr std::array kAllianceReleaseCm{17.5, 36.0, 53.0, 70.0, 87.0, 104.0, 121.0};
 
 enum class Goal { Alliance, Neutral, Center }; // 8.25, 14.65 and 22.27 cm tall
 

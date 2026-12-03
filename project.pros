@@ -21,7 +21,7 @@
         "version": "1.0.2"
       },
       "kernel": {
-        "location": "/Users/royboy/Library/Application Support/PROS/templates/kernel@4.2.3",
+        "location": "/Users/zacha/Library/Application Support/PROS/templates/kernel@4.2.3",
         "metadata": {
           "cold_addr": "58720256",
           "cold_output": "bin/cold.package.bin",
