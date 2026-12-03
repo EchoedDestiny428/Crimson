@@ -78,7 +78,11 @@ constexpr std::uint32_t kCupPin2LowerMaxWaitMs = 1500;
 // less stable, so it gets slightly longer for the pin to fall clear.
 constexpr std::uint32_t kCupPin1DropMs = 75;
 constexpr std::uint32_t kCupPin2DropMs = 100;
+// Cup pin 2's swing to alliance L3 goes in two moves (2026-12-03): the chain bar to vertical (180) first, hangs there
+// kCupPin2HangMs once it's within 5 deg, then swings on to 312 (macros::aim_via).
+constexpr std::uint32_t kCupPin2HangMs = 100;
 void score_cup_pin_2() {
+    wait_until([] { return macros::target_now().arm_deg > 200.0; }, 1500); // past the hang at vertical
     wait_until(arrived_still, 1500);
     claw::release();
     pros::delay(kCupPin2DropMs);
@@ -156,7 +160,7 @@ void red_snacky_main() {
     telemetry::mark(1020);
     chassis.moveToPoint(120, 96, 550, {.forwards = false}); // red goal 2, note: Red goal 2, third pin. Slowdown 0.7 (was 0.6: run 99 hit the goal at 24 in/s with the L3 swing landing in the push, which rocked it so the reset never saw it still and was skipped). Re-seat before the donut: puts the pose back on goal 2 even when the reset was skipped (run 99: 1.1 in off, so the wall-pin-5 drive came in too close, got no heading correction and ended 4 in low, 18 deg off). Mechanism: score during the donut, then wait until the claw is low before driving at the wall. Donut 127/25, the robot default since 2026-11-28 (at 127/35 the donuts slipped off their goals: runs 53, 55, 57; at 127/25 p3 stayed on). Min inner 25 = the slow speed (only if the PD is taken off). Donut 1450 ms (was 1300: run 107 took 1.15 s, and the PD may wait on LemLib 3 deg / 150 ms exit), so a start 10-15 deg late still finishes. Donut to 0 faces the wall pin. Donut PD kP 40 / kD 240, exit 2 (setting E of the run 115 bench: within 0.6 deg of the heading 0.5 s after the exit on every cw repeat, about as fast as exit 6 at full split, which ended 4-5 deg past). Min inner is left out of the code with kP set. Hold into the goal 40 (run 50: with the drive off after the reset, the arm finishing its swing on the goal rocked the robot forward off it and the donut never grabbed): keep pushing in until the donut takes over. Stall rescue 100: if the donut stops turning (a jammed or slipping seat: run 99 p7, run 98 p1), the inside wheels drive at 100 for a moment to break it free. Exit hold 80 ms: keeps the donut PID and its push into the goal running past the exit until under 20 deg/s, so it stops on the post instead of sliding 0.5-0.7 in off it (run 118), which put the claw off the wall pin on the short wall-pin drive. Exit 4 (was 2): after the exit the PD donut keeps turning another 3.2-5 deg (runs 120, 121), so at exit 2 it ended 1-3 deg past; at 4 the coast should land on the heading. Donut exit: the robot-wide 6 (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
     telemetry::mark(1021);
-    macros::aim(macros::stage(3)); // alliance L3: lift 34 at the low angle (312)
+    macros::aim_via(macros::stage(3), subsystems::elevator::constants::kArmVerticalDeg, kCupPin2HangMs); // alliance L3 (34 at 312), via vertical
     chassis.waitUntil(5.31);
     telemetry::mark(1022);
     chassis.cancelMotion();
@@ -282,7 +286,7 @@ void red_snacky_mirror_main() {
     telemetry::mark(1020);
     chassis.moveToPoint(96, 120, 550, {.forwards = false});
     telemetry::mark(1021);
-    macros::aim(macros::stage(3)); // alliance L3: lift 34 at the low angle (312)
+    macros::aim_via(macros::stage(3), subsystems::elevator::constants::kArmVerticalDeg, kCupPin2HangMs); // alliance L3 (34 at 312), via vertical
     chassis.waitUntil(5.31);
     telemetry::mark(1022);
     chassis.cancelMotion();

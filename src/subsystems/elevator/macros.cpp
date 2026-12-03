@@ -537,6 +537,30 @@ void aim(Pose pose) {
     lift_for_swing(pose.lift_cm);
 }
 
+void aim_via(Pose pose, double via_arm_deg, std::uint32_t hang_ms) {
+    constexpr double kViaArriveDeg = 5.0;
+    constexpr std::uint32_t kViaMaxMs = 1000;
+    start_auton_command();
+    const std::uint32_t mine = command_id;
+    arm_pivot::move_to(constants::arm_deg_to_motor_deg(slack_adjusted(via_arm_deg)));
+    lift_for_swing(pose.lift_cm);
+    const double arm_target = constants::arm_deg_to_motor_deg(slack_adjusted(pose.arm_deg));
+    pros::Task task([=] {
+        const std::uint32_t start = pros::millis();
+        while (command_id == mine && std::fabs(current_pose().arm_deg - via_arm_deg) >= kViaArriveDeg &&
+               pros::millis() - start < kViaMaxMs) {
+            pros::delay(kPollMs);
+        }
+        const std::uint32_t hang_start = pros::millis();
+        while (command_id == mine && pros::millis() - hang_start < hang_ms) {
+            pros::delay(kPollMs);
+        }
+        if (command_id == mine) {
+            arm_pivot::move_to(arm_target);
+        }
+    });
+}
+
 void aim_fast(Pose pose) {
     start_auton_command();
     arm_pivot::move_to(constants::arm_deg_to_motor_deg(slack_adjusted(pose.arm_deg)), true);
