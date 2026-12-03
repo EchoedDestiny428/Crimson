@@ -69,9 +69,15 @@ constexpr std::uint32_t kCupPin2LowerMaxWaitMs = 1500;
 // Drop times (claw open -> home) for the two cup pins. Cup pin 2 sits higher (alliance L3, 34 cm at 312), which is
 // less stable, so it gets slightly longer for the pin to fall clear.
 constexpr std::uint32_t kCupPin1DropMs = 75;
+constexpr double kCupPin1LowerCm = 4.0; // pin 2 opens 4 cm under alliance L2
 constexpr std::uint32_t kCupPin2DropMs = 100;
+constexpr double kCupPin2LowerCm = 4.0; // pin 3 opens 4 cm under alliance L3
+constexpr std::uint32_t kCupPin2PushDownMs = 400;
 void score_cup_pin_2() {
     wait_until(arrived_still, 1500);
+    const double at = macros::target_now().lift_cm;
+    lift_to(at > kCupPin2LowerCm ? at - kCupPin2LowerCm : 0.0);
+    wait_until(lift_arrived, kCupPin2PushDownMs);
     claw::release();
     pros::delay(kCupPin2DropMs);
     const double held = macros::target_now().lift_cm;
@@ -137,7 +143,7 @@ void red_snacky_main() {
     telemetry::mark(1016);
     chassis.donut(-90, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240});
     telemetry::mark(1017);
-    score(kCupPin1DropMs);
+    score(kCupPin1DropMs, kCupPin1LowerCm);
     wait_claw_low();
     chassis.moveToPoint(119.15, 113.7, 900, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (120, 120), note: Claw on yellow pin (120, 120). Snapped (robot at 113.7); RedSnacky stopped 0.75 in short, at 112.95, if the grab suffers. Mechanism: wait_homed() before the drive; claw::grab() within the last inch; the 100 ms lets the pneumatics bite before the arm whips back; then aim(stage(3)) while backing. Aim right -1 in (1 in to the robot's left as it drives in; -0.5 still landed a little right, run 126): at +1 the claw closed 1.5-2 in right of the pin (run 121; LemLib turns the robot toward the shifted spot, so the claw moves ~1.6-2x the aim), and the user saw it well right. Tune it on the field. Aim right 0 (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
     telemetry::mark(1018);
@@ -193,7 +199,7 @@ void red_snacky_main() {
     score(kDropMs, 5.0); // wall pin 1: lift 5 cm down onto the post, then the drop
     wait_claw_low();
     raise_for_wall_pin_2();
-    chassis.moveToPoint(135.5, 49, 650, {.minSpeed = 80, .earlyExitRange = 0.5}); // claw on yellow pin (141.8, 48), note: Claw on wall pin 4 (141.8, 48). Mechanism: wait for the home before the drive (the claw can't come down on the wall); claw grab on arrival; aim(stage(3, neutral)) while backing. Into the wall at 100/127 (the user, after trying 127): min speed 100 so the drive doesn't slow toward the pin, then push on at 100/127 until it stops against the wall (up to 400 ms); the claw only seats on the wall pin when the robot rams the wall (run 126). Aim right -1 in, as the cup-pins (the user); on this ~8 in drive LemLib barely steers (it stops steering inside 7.5 in), so tune it from the log. Ram 80/127 (min speed 80, push 80) (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
+    chassis.moveToPoint(135.5, 48, 650, {.minSpeed = 80, .earlyExitRange = 0.5}); // claw on yellow pin (141.8, 48), note: Claw on wall pin 4 (141.8, 48). Mechanism: wait for the home before the drive (the claw can't come down on the wall); claw grab on arrival; aim(stage(3, neutral)) while backing. Into the wall at 100/127 (the user, after trying 127): min speed 100 so the drive doesn't slow toward the pin, then push on at 100/127 until it stops against the wall (up to 400 ms); the claw only seats on the wall pin when the robot rams the wall (run 126). Straight along +X on y = 48, the donut(0) line (2026-12-03): the old y = 49 made LemLib yaw on the way in. Ram 80/127 (min speed 80, push 80).
     telemetry::mark(1040);
     chassis.waitUntilDone();
     telemetry::mark(1041);
@@ -220,7 +226,7 @@ void red_snacky_main() {
 
 // red_snacky_main mirrored across y = x for the other red quadrant: red goal 3 (96, 120), neutral goal (48, 120),
 // wall pins (96, 141.8) and (48, 141.8). (x, y) -> (y, x), heading -> -90 - heading. The robot-relative aim offsets
-// (cup pin 2 and both wall pins 1 in to the robot's left, the neutral goal 2.5 in right) stay on the same side of the
+// (the first wall pin 1 in to the robot's left, the last wall pin straight along the donut line, the neutral goal 2.5 in right) stay on the same side of the
 // robot instead of flipping with the mirror. Telemetry marks are the original's.
 void red_snacky_mirror_main() {
     pros::delay(800);
@@ -263,7 +269,7 @@ void red_snacky_mirror_main() {
     telemetry::mark(1016);
     chassis.donut(0, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240});
     telemetry::mark(1017);
-    score(kCupPin1DropMs);
+    score(kCupPin1DropMs, kCupPin1LowerCm);
     wait_claw_low();
     chassis.moveToPoint(113.7, 120.85, 900, {.minSpeed = 1, .earlyExitRange = 0.5});
     telemetry::mark(1018);
@@ -319,7 +325,7 @@ void red_snacky_mirror_main() {
     score(kDropMs, 5.0); // wall pin 1: lift 5 cm down onto the post, then the drop
     wait_claw_low();
     raise_for_wall_pin_2();
-    chassis.moveToPoint(47, 135.5, 650, {.minSpeed = 80, .earlyExitRange = 0.5});
+    chassis.moveToPoint(48, 135.5, 650, {.minSpeed = 80, .earlyExitRange = 0.5});
     telemetry::mark(1040);
     chassis.waitUntilDone();
     telemetry::mark(1041);

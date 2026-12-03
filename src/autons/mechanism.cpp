@@ -284,6 +284,7 @@ void score_preload(double push_to_cm) {
 }
 
 void flick_side_toggles() {
+    subsystems::elevator::arm_pivot::begin_seat_home();
     pros::Task task([] {
         ToggleStrokes left{pros::Motor(ports::kSideToggleLeft), 0};
         ToggleStrokes right{pros::Motor(ports::kSideToggleRight), 0};
