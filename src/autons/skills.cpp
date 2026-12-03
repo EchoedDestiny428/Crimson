@@ -32,6 +32,8 @@ int goal2_level = 0;
 constexpr double kSkillsL4ArmDeg = -3.0;
 constexpr double kSkillsL5ArmDeg = -2.0;
 constexpr double kSkillsL45LowerCm = 2.54;
+// Goal 1a's L5 (neutral) set outright (2026-12-04): 35.8 cm at 227 (was 28.7 at 226 from the tweaks above).
+constexpr macros::Pose kSkillsL5Neutral{35.8, 227.0};
 
 macros::Pose lowered(macros::Pose pose) {
     pose.lift_cm = std::max(0.0, pose.lift_cm - kLowerScoreCm);
@@ -39,6 +41,9 @@ macros::Pose lowered(macros::Pose pose) {
 }
 
 macros::Pose skills_stage(int level, int tier) {
+    if (level == 5 && tier == kNeutral) {
+        return kSkillsL5Neutral;
+    }
     macros::Pose pose = lowered(macros::stage(level, tier));
     if (level == 4) {
         pose.arm_deg += kSkillsL4ArmDeg;
