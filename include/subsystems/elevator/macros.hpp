@@ -37,7 +37,8 @@ Pose stage(int level, int tier = 0);
 // Every arm swing eases in and out, gentler the higher the lift (arm_pivot.cpp): 3000 deg/s^2 with the lift down,
 // about 1100 at L7. The blocking ones return false on a timeout or when stop() cancels them.
 void aim(Pose pose); // start the lift and arm toward pose together (slack adjustment on the arm) and return
-// aim() in two arm moves, the second slow: the lift starts toward pose's at once and the arm to via_arm_deg; once the
+// aim() in two arm moves, the second slow: the lift starts toward pose's at once (as aim(), a pose below the carry
+// height holds the carry height until the arm clears the floor) and the arm to via_arm_deg; once the
 // arm is within 5 deg of via_arm_deg and the lift is up to lift_fraction of pose's lift (or timeout_ms passes), it
 // hangs hang_ms more, then swings on to pose's angle in one steady swing at final_speed_deg_s. Returns at once; a later
 // lift/arm command cancels the second move.
@@ -65,6 +66,9 @@ bool wait_settled(std::uint32_t timeout_ms = 2000); // block until settled (a ho
 // Open the claw and wait for the piece to fall. With the lift up, it first waits (up to 1 s) for the robot to stop
 // rocking: at L7 the rock peaks ~280 ms after the arm stops, and 2 deg there is ~4 cm at the claw.
 bool drop();
+// drop()'s wait on its own: with the lift above 15 cm, block until the robot's tilt rate (IMU x and y) stays under
+// 2 deg/s for 100 ms, 1 s at most. False only if stop() cancelled it.
+bool wait_rocking_stopped();
 bool home();       // the driver's home stage, blocking until there
 void home_async(); // start the driver's home stage (arm onto the hardstop) and return
 // home_async() with the lift at the auton carry height (constants::kAutonCarryLiftCm, 5 cm) even with the claw empty, so

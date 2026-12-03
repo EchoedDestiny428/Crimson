@@ -527,6 +527,10 @@ void lift_for_swing(double lift_cm) {
 
 }
 
+bool wait_rocking_stopped() {
+    return wait_steady();
+}
+
 void aim(Pose pose) {
     start_auton_command();
     arm_pivot::move_to(constants::arm_deg_to_motor_deg(slack_adjusted(pose.arm_deg)));
@@ -538,8 +542,8 @@ void aim_via_slow(Pose pose, double via_arm_deg, double lift_fraction, std::uint
     constexpr double kViaArriveDeg = 5.0;
     start_auton_command();
     const std::uint32_t mine = command_id;
-    extension::set_target(constants::extension_cm_to_motor_deg(pose.lift_cm));
     arm_pivot::move_to(constants::arm_deg_to_motor_deg(slack_adjusted(via_arm_deg)));
+    lift_for_swing(pose.lift_cm);
     const double arm_target = constants::arm_deg_to_motor_deg(slack_adjusted(pose.arm_deg));
     const double lift_go_cm = lift_fraction * pose.lift_cm;
     pros::Task task([=] {

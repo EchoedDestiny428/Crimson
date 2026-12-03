@@ -51,7 +51,6 @@ constexpr std::int32_t kToggleStrokeRpm = 200;
 constexpr std::uint32_t kToggleStrokeMaxMs = 500;
 constexpr std::uint32_t kToggleMaxMs = 1600;
 constexpr double kPreloadArmDeg = 311.0 + constants::kArmSlackAdjustmentDeg;
-constexpr double kPreloadHoverArmDeg = 315.0 + constants::kArmSlackAdjustmentDeg - 25.0;
 
 /** In the background: kGripMs after a grab, the lift up to the auton carry height if the arm is still low. */
 void carry_after_grip() {
@@ -260,6 +259,15 @@ void wait_claw_low() {
     }
 }
 
+/**
+ * Blocks until the arm, swinging home, is forward of vertical (or kClawLowMaxMs passes). From there it falls below
+ * kClawLowDeg within about 0.26 s, before the robot has driven 2 in, so the next drive can start without
+ * wait_claw_low().
+ */
+void wait_arm_forward() {
+    wait_until([] { return macros::pose_now().arm_deg < constants::kArmVerticalDeg; }, kClawLowMaxMs);
+}
+
 /** In the background: once the robot's y drops below y (or kHomeBelowYMaxMs passes), home_then_lower(). */
 void home_when_below_y(float y) {
     pros::Task task([y] {
@@ -273,8 +281,9 @@ void home_when_below_y(float y) {
 
 /**
  * Scores the held pin as `how` says: waits for the arm to be sent to its pose, pushes the lift down, waits until ready
- * (wait_ready), opens the claw, waits drop_ms, raises the lift (not at the low angle), then homes or parks the arm with
- * the lift held until the arm is back past lower_below_arm_deg. Returns once the arm starts back.
+ * (wait_ready) and, with wait_rocking, for the robot to stop rocking, waits settle_ms, opens the claw, waits drop_ms, raises the lift
+ * (not at the low angle), then homes or parks the arm with the lift held until the arm is back past
+ * lower_below_arm_deg. Returns once the arm starts back.
  */
 void score(const Score& how) {
     wait_until(arm_sent, kArmSentMaxMs);
@@ -282,6 +291,10 @@ void score(const Score& how) {
         lift_to(std::max(0.0, macros::target_now().lift_cm - how.push_down_cm));
     }
     wait_ready(kScoreReadyMaxMs);
+    if (how.wait_rocking) {
+        macros::wait_rocking_stopped();
+    }
+    pros::delay(how.settle_ms);
     claw::release();
     pros::delay(how.drop_ms);
     if (how.raise_cm > 0.0 && !at_low_angle()) {
@@ -327,9 +340,24 @@ void aim_two_move(macros::Pose pose) {
                          kTwoMoveMaxMs);
 }
 
-/** Lifts the arm off its front hardstop to arm_deg so the claw clears a wall pin's holder on the way in. */
-void raise_for_wall_pin(double arm_deg) {
-    arm_pivot::move_to(constants::arm_deg_to_motor_deg(arm_deg + constants::kArmSlackAdjustmentDeg));
+/**
+ * Lifts the arm off its front hardstop to arm_deg so the claw clears a wall pin's holder on the way in, and (lift_cm >
+ * 0) the lift to lift_cm so the claw grabs that much higher. If the arm is still swinging home, the arm waits in the
+ * background until it is below kClawLowDeg (kClawLowMaxMs at most) so the home's fast swing isn't cut short.
+ */
+void raise_for_wall_pin(double arm_deg, double lift_cm) {
+    if (lift_cm > 0.0) {
+        lift_to(lift_cm);
+    }
+    const double motor_deg = constants::arm_deg_to_motor_deg(arm_deg + constants::kArmSlackAdjustmentDeg);
+    if (macros::pose_now().arm_deg < kClawLowDeg) {
+        arm_pivot::move_to(motor_deg);
+        return;
+    }
+    pros::Task task([motor_deg] {
+        wait_until([] { return macros::pose_now().arm_deg < kClawLowDeg; }, kClawLowMaxMs);
+        arm_pivot::move_to(motor_deg);
+    });
 }
 
 /** In the background: both side toggles stroke up, down, up together, then brake. */
@@ -377,11 +405,6 @@ double preload_lift_cm(int tier) {
     return kPreloadLiftCm;
 }
 
-/** The preload's hover on a back-in: lift_cm, with the arm 25 deg short of its back stop. */
-macros::Pose preload_hover(double lift_cm) {
-    return {lift_cm, kPreloadHoverArmDeg};
-}
-
 /**
  * Swings the preload to its scoring pose (about 312 deg) with the lift to lift_cm: one steady swing at max_speed_deg_s,
  * or the fast swing when it's 0. Returns at once.
@@ -390,9 +413,12 @@ void swing_preload(double lift_cm, float max_speed_deg_s) {
     macros::aim_steady({lift_cm, kPreloadArmDeg}, max_speed_deg_s);
 }
 
-/** Swings the arm onto its back hard stop and holds it pressed there, with the lift to lift_cm. Returns at once. */
-void swing_onto_back_stop(double lift_cm) {
-    macros::aim_back_stop(lift_cm);
+/**
+ * Swings the arm onto its back hard stop and holds it pressed there, with the lift to lift_cm: one steady swing at
+ * max_speed_deg_s, or the fast swing when it's 0. Returns at once.
+ */
+void swing_onto_back_stop(double lift_cm, float max_speed_deg_s) {
+    macros::aim_back_stop(lift_cm, max_speed_deg_s);
 }
 
 /** Whether a preload swing has landed: the lift arrived, and the arm arrived or pressed on its back stop. */
