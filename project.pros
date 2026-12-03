@@ -1,7 +1,7 @@
 {
   "py/object": "pros.conductor.project.Project",
   "py/state": {
-    "project_name": "snacksnack",
+    "project_name": "Formosa",
     "target": "v5",
     "templates": {
       "hot-cold-asset": {
@@ -642,9 +642,9 @@
       }
     },
     "upload_options": {
-      "description": "snacksnack",
+      "description": "Z for a reason",
       "remote_name": "snack",
-      "slot": 5
+      "slot": 1
     },
     "use_early_access": false
   }

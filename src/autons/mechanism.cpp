@@ -7,47 +7,53 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <utility>
 
 namespace autons::mech {
 
 namespace {
 
 namespace constants = subsystems::elevator::constants;
+namespace arm_pivot = subsystems::elevator::arm_pivot;
 
 constexpr double kArriveLiftCm = 1.5;
 constexpr double kArriveArmDeg = 4.0;
-constexpr std::uint32_t kStillHoldMs = 80; // was 100, then 60 (2026-12-02)
-// Released once arrived and the arm has stayed inside a band this wide for kStillHoldMs. Not its speed: at the 228 deg
-// pose the arm hunts ~1 deg with the speed reading jumping -15..+13 rpm, which kept an under-10-rpm check from
-// passing for 0.9 s (skills runs 155 / 156, goal 1a L3); an arm swinging through (the match's run 142 / 144 misses,
-// ~60 rpm) moves ~36 deg in 100 ms.
+constexpr std::uint32_t kStillHoldMs = 80;
 constexpr double kSteadyBandDeg = 2.0;
-constexpr std::uint32_t kPushDownMaxMs = 400; // score(..., push_down_cm): the lift's wait to get there
-constexpr std::uint32_t kRaiseMaxMs = 450;   // score_raise_home / score_and_park: the lift-up's longest wait before the home (was 1000, 2026-12-04)
-constexpr double kLowerLiftBelowArmDeg = 180.0;
-constexpr std::uint32_t kLowerLiftMaxMs = 1500;constexpr double kWallPinArmDeg = 29.0;
-constexpr float kLowerWithinIn = 6.0f; // grab_near: the lift to 0 this close to the pin
-constexpr float kGrabWithinIn = 1.0f;  // grab_near: close the claw this close
-constexpr double kClawLowDeg = 55.0; // was 45, then 50 (2026-12-02): the drive to the next pin starts sooner
+constexpr std::uint32_t kScoreReadyMaxMs = 1500;
+constexpr std::uint32_t kReleaseReadyMaxMs = 1200;
+constexpr double kArmSentAboveDeg = 90.0;
+constexpr double kArmVerticalBandDeg = 5.0;
+constexpr std::uint32_t kArmSentMaxMs = 3000;
+constexpr std::uint32_t kRaiseMaxMs = 450;
+constexpr double kLowAngleAboveDeg = 270.0;
+constexpr double kHomeLowerBelowArmDeg = 180.0;
+constexpr std::uint32_t kLowerLiftMaxMs = 1500;
+constexpr float kLowerWithinIn = 6.0f;
+constexpr float kGrabWithinIn = 1.0f;
+constexpr double kClawLowDeg = 55.0;
 constexpr double kArmLowDeg = 60.0;
 constexpr std::uint32_t kClawLowMaxMs = 1200;
 constexpr double kLiftStillCm = 0.1;
 constexpr std::uint32_t kLiftStillMs = 100;
-// Side toggles, in these 5.5W motors' counts: 1440 is one toggle turn (runs 122 / 125).
+constexpr std::uint32_t kHomeBelowYMaxMs = 2000;
+constexpr std::uint32_t kHoldBeforeEndMs = 100;
+constexpr std::uint32_t kDropBeforeEndMs = 20;
+constexpr double kCupPin1LowerCm = 1.0;
+constexpr double kTwoMoveLiftFraction = 0.75;
+constexpr std::uint32_t kTwoMoveHangMs = 100;
+constexpr float kTwoMoveSwingDegPerS = 120.0f;
+constexpr std::uint32_t kTwoMoveMaxMs = 3000;
 constexpr double kToggleFirstUpDeg = 480.0;
 constexpr double kToggleStrokeDeg = 540.0;
 constexpr double kToggleStrokeDoneDeg = 30.0;
 constexpr std::int32_t kToggleStrokeRpm = 200;
 constexpr std::uint32_t kToggleStrokeMaxMs = 500;
 constexpr std::uint32_t kToggleMaxMs = 1600;
-// The preload's arm pose: commanded 311 deg after the slack adjustment, where it should sit ~312 (a 308.5 command sat
-// at 309-311 in runs 142 / 144). That is 10 deg higher than the back hard stop it was pushed into until 2026-12-01
-// (320-323.6 in those runs; the user: "for the preload pivot move it just like 10 degrees higher").
 constexpr double kPreloadArmDeg = 311.0 + constants::kArmSlackAdjustmentDeg;
-// Skills' hover on the back-in, unchanged: 25 deg short of the back stop's pose (318.5).
 constexpr double kPreloadHoverArmDeg = 315.0 + constants::kArmSlackAdjustmentDeg - 25.0;
-constexpr std::uint32_t kPreloadDropMs = 350; // was 400 (2026-12-02)
 
+/** In the background: kGripMs after a grab, the lift up to the auton carry height if the arm is still low. */
 void carry_after_grip() {
     pros::Task task([] {
         pros::delay(kGripMs);
@@ -58,6 +64,72 @@ void carry_after_grip() {
     });
 }
 
+/** Whether the arm is headed to a scoring pose: behind the front, and not waiting at vertical mid two-move aim. */
+bool arm_sent() {
+    const double arm = macros::target_now().arm_deg;
+    return arm > kArmSentAboveDeg && std::fabs(arm - constants::kArmVerticalDeg) > kArmVerticalBandDeg;
+}
+
+/** Whether the arm is aimed at a low scoring angle (past horizontal behind), where a score skips the lift-up. */
+bool at_low_angle() {
+    return macros::target_now().arm_deg > kLowAngleAboveDeg;
+}
+
+/**
+ * Blocks until the claw can open: the lift arrived and the arm pressed on its back stop, or everything arrived with the
+ * arm inside a kSteadyBandDeg band for kStillHoldMs. Gives up after timeout_ms.
+ */
+void wait_ready(std::uint32_t timeout_ms) {
+    const std::uint32_t start = pros::millis();
+    std::uint32_t since = 0;
+    double low = 0.0;
+    double high = 0.0;
+    while (pros::millis() - start < timeout_ms) {
+        const std::uint32_t now = pros::millis();
+        const double arm = macros::pose_now().arm_deg;
+        if (arm_pivot::on_back_stop()) {
+            if (lift_arrived()) {
+                return;
+            }
+            since = 0;
+        } else if (!arrived()) {
+            since = 0;
+        } else if (since == 0 || std::max(high, arm) - std::min(low, arm) > kSteadyBandDeg) {
+            since = now == 0 ? 1 : now;
+            low = high = arm;
+        } else {
+            low = std::min(low, arm);
+            high = std::max(high, arm);
+            if (now - since >= kStillHoldMs) {
+                return;
+            }
+        }
+        pros::delay(10);
+    }
+}
+
+/** Holds the lift at held_cm, then drops it to 0 once the arm swings back past arm_deg (unless retargeted meanwhile). */
+void lower_lift_once_arm_below(double held_cm, double arm_deg) {
+    lift_to(held_cm);
+    pros::Task task([held_cm, arm_deg] {
+        const std::uint32_t start = pros::millis();
+        while (macros::pose_now().arm_deg >= arm_deg && pros::millis() - start < kLowerLiftMaxMs) {
+            pros::delay(10);
+        }
+        if (std::fabs(macros::target_now().lift_cm - held_cm) < 0.01) {
+            lift_to(0.0);
+        }
+    });
+}
+
+/** Homes the arm while the lift holds its height until the arm is past straight up, then lowers the lift to 0. */
+void home_then_lower() {
+    const double held = macros::target_now().lift_cm;
+    macros::home_async();
+    lower_lift_once_arm_below(held, kHomeLowerBelowArmDeg);
+}
+
+/** One side toggle's three strokes (up, down, up), stepped by update() from a shared loop. */
 struct ToggleStrokes {
     pros::Motor motor;
     std::uint32_t start_after_ms;
@@ -66,10 +138,12 @@ struct ToggleStrokes {
     bool started = false;
     std::uint32_t step_at = 0;
 
+    /** Whether all three strokes have finished. */
     bool done() const {
         return step >= targets.size();
     }
 
+    /** Starts the strokes once start_after_ms has passed, then moves to the next stroke when one arrives or times out. */
     void update(std::uint32_t elapsed_ms) {
         if (!started) {
             if (elapsed_ms < start_after_ms) {
@@ -99,28 +173,36 @@ struct ToggleStrokes {
 
 }
 
+/** Whether the lift is within kArriveLiftCm of its target. */
 bool lift_arrived() {
     return std::fabs(macros::pose_now().lift_cm - macros::target_now().lift_cm) < kArriveLiftCm;
 }
 
+/** Whether the lift has arrived and the arm is within kArriveArmDeg of its target. */
 bool arrived() {
     return lift_arrived() && std::fabs(macros::pose_now().arm_deg - macros::target_now().arm_deg) < kArriveArmDeg;
 }
 
-bool arrived_still() {
-    const double rpm = arm_pivot_motor.get_actual_velocity();
-    return arrived() && (!std::isfinite(rpm) || std::fabs(rpm) < kStillRpm);
-}
-
+/** Sends the lift to cm (above its start). */
 void lift_to(double cm) {
     subsystems::elevator::extension::set_target(constants::extension_cm_to_motor_deg(cm));
 }
 
+/** Runs fn in the background delay_ms from now. */
+void after(std::uint32_t delay_ms, std::function<void()> fn) {
+    pros::Task task([delay_ms, fn = std::move(fn)] {
+        pros::delay(delay_ms);
+        fn();
+    });
+}
+
+/** Closes the claw and returns; kGripMs later the lift goes to the carry height if the arm is still low. */
 void grab_now() {
     claw::grab();
     carry_after_grip();
 }
 
+/** Closes the claw, waits kGripMs for the grip, then raises the lift to the carry height if it's below it. */
 void grab_wait() {
     claw::grab();
     pros::delay(kGripMs);
@@ -130,6 +212,10 @@ void grab_wait() {
     }
 }
 
+/**
+ * Runs alongside the drive to a free-standing pin at (x, y): the lift to 0 within kLowerWithinIn, then grab_now() within
+ * kGrabWithinIn or when the drive ends.
+ */
 void grab_near(float x, float y) {
     bool lowered = false;
     while (chassis.isInMotion()) {
@@ -151,10 +237,10 @@ void grab_near(float x, float y) {
     grab_now();
 }
 
-void wait_arrived(std::uint32_t timeout_ms) {
-    wait_until(arrived, timeout_ms);
-}
-
+/**
+ * Blocks until the claw is low enough to drive at the next pin: the arm under kClawLowDeg and the lift arrived (or
+ * still for kLiftStillMs), kClawLowMaxMs at most.
+ */
 void wait_claw_low() {
     const std::uint32_t start = pros::millis();
     double still_lift = macros::pose_now().lift_cm;
@@ -174,138 +260,79 @@ void wait_claw_low() {
     }
 }
 
-void home_then_lower() {
-    const double held = macros::target_now().lift_cm;
-    macros::home_async();
-    lift_to(held);
-    pros::Task task([held] {
+/** In the background: once the robot's y drops below y (or kHomeBelowYMaxMs passes), home_then_lower(). */
+void home_when_below_y(float y) {
+    pros::Task task([y] {
         const std::uint32_t start = pros::millis();
-        while (macros::pose_now().arm_deg >= kLowerLiftBelowArmDeg && pros::millis() - start < kLowerLiftMaxMs) {
+        while (chassis.getPose().y > y && pros::millis() - start < kHomeBelowYMaxMs) {
             pros::delay(10);
         }
-        if (std::fabs(macros::target_now().lift_cm - held) < 0.01) {
-            lift_to(0.0);
-        }
-    });
-}
-
-void wait_steady(std::uint32_t timeout_ms) {
-    const std::uint32_t start = pros::millis();
-    std::uint32_t since = 0;
-    double low = 0.0;
-    double high = 0.0;
-    while (pros::millis() - start < timeout_ms) {
-        const std::uint32_t now = pros::millis();
-        const double arm = macros::pose_now().arm_deg;
-        if (!arrived()) {
-            since = 0;
-        } else if (since == 0 || std::max(high, arm) - std::min(low, arm) > kSteadyBandDeg) {
-            since = now == 0 ? 1 : now;
-            low = high = arm;
-        } else {
-            low = std::min(low, arm);
-            high = std::max(high, arm);
-            if (now - since >= kStillHoldMs) {
-                return;
-            }
-        }
-        pros::delay(10);
-    }
-}
-
-void push_lift_down(double cm) {
-    if (cm > 0.0) {
-        lift_to(std::max(0.0, macros::target_now().lift_cm - cm));
-        wait_until(lift_arrived, kPushDownMaxMs);
-    }
-}
-
-void score(std::uint32_t drop_ms, double push_down_cm) {
-    wait_steady(1500);
-    push_lift_down(push_down_cm);
-    claw::release();
-    pros::delay(drop_ms);
-    home_then_lower();
-}
-
-// The chain bar at a low scoring angle (past horizontal behind, pointing down: L1-L2 and alliance L3 at 312): the claw
-// comes up off the pin as the arm swings back, so the scores skip the lift-up (2026-12-04).
-constexpr double kLowAngleAboveDeg = 270.0;
-bool at_low_angle() {
-    return macros::target_now().arm_deg > kLowAngleAboveDeg;
-}
-
-void score_raise_home(std::uint32_t drop_ms, double raise_cm) {
-    wait_steady(1500);
-    claw::release();
-    pros::delay(drop_ms);
-    if (!at_low_angle()) {
-        lift_to(macros::target_now().lift_cm + raise_cm);
-        wait_until(lift_arrived, kRaiseMaxMs);
-    }
-    macros::home_async();
-}
-
-void release_when_arrived() {
-    wait_steady(1200);
-    claw::release();
-}
-
-void score_and_park(double park_arm_deg, double push_down_cm, std::uint32_t drop_ms, double raise_cm) {
-    wait_steady(1500);
-    push_lift_down(push_down_cm);
-    claw::release();
-    pros::delay(drop_ms);
-    if (raise_cm > 0.0 && !at_low_angle()) {
-        lift_to(macros::target_now().lift_cm + raise_cm);
-        wait_until(lift_arrived, kRaiseMaxMs);
-    }
-    const double held = macros::target_now().lift_cm;
-    subsystems::elevator::arm_pivot::move_to(constants::arm_deg_to_motor_deg(park_arm_deg));
-    lift_to(held);
-    pros::Task task([held] {
-        const std::uint32_t start = pros::millis();
-        while (macros::pose_now().arm_deg >= kLowerLiftBelowArmDeg && pros::millis() - start < kLowerLiftMaxMs) {
-            pros::delay(10);
-        }
-        if (std::fabs(macros::target_now().lift_cm - held) < 0.01) {
-            lift_to(0.0);
-        }
-    });
-}
-
-void home_then_lower_after(std::uint32_t delay_ms) {
-    pros::Task task([delay_ms] {
-        pros::delay(delay_ms);
         home_then_lower();
     });
 }
 
-void raise_for_wall_pin() {
-    subsystems::elevator::arm_pivot::move_to(
-        constants::arm_deg_to_motor_deg(kWallPinArmDeg + constants::kArmSlackAdjustmentDeg));
-}
-
-macros::Pose preload_hover(double lift_cm) {
-    return {lift_cm, kPreloadHoverArmDeg};
-}
-
-void swing_preload(double lift_cm, float max_speed_deg_s) {
-    macros::aim_steady({lift_cm, kPreloadArmDeg}, max_speed_deg_s);
-}
-
-bool preload_ready() {
-    return arrived();
-}
-
-void score_preload(double push_to_cm) {
-    lift_to(push_to_cm);
-    wait_steady(1200);
+/**
+ * Scores the held pin as `how` says: waits for the arm to be sent to its pose, pushes the lift down, waits until ready
+ * (wait_ready), opens the claw, waits drop_ms, raises the lift (not at the low angle), then homes or parks the arm with
+ * the lift held until the arm is back past lower_below_arm_deg. Returns once the arm starts back.
+ */
+void score(const Score& how) {
+    wait_until(arm_sent, kArmSentMaxMs);
+    if (how.push_down_cm > 0.0) {
+        lift_to(std::max(0.0, macros::target_now().lift_cm - how.push_down_cm));
+    }
+    wait_ready(kScoreReadyMaxMs);
     claw::release();
-    pros::delay(kPreloadDropMs);
-    macros::home_async();
+    pros::delay(how.drop_ms);
+    if (how.raise_cm > 0.0 && !at_low_angle()) {
+        lift_to(macros::target_now().lift_cm + how.raise_cm);
+        wait_until(lift_arrived, kRaiseMaxMs);
+    }
+    const double held = macros::target_now().lift_cm;
+    if (how.park_arm_deg > 0.0) {
+        arm_pivot::move_to(constants::arm_deg_to_motor_deg(how.park_arm_deg));
+    } else {
+        macros::home_async();
+    }
+    if (how.lower_below_arm_deg > 0.0) {
+        lower_lift_once_arm_below(held, how.lower_below_arm_deg);
+    }
 }
 
+/** Opens the claw once ready (wait_ready), leaving the arm and lift where they are: the last pin of a run. */
+void release_when_arrived() {
+    wait_ready(kReleaseReadyMaxMs);
+    claw::release();
+}
+
+/** The first cup pin's pose on an alliance goal: alliance L2, kCupPin1LowerCm lower. */
+macros::Pose cup_pin_1_pose() {
+    macros::Pose pose = macros::stage(2, kAlliance);
+    pose.lift_cm -= kCupPin1LowerCm;
+    return pose;
+}
+
+/** The second cup pin's pose on an alliance goal: the low arm angle with the lift up (34 cm at 312). */
+macros::Pose cup_pin_2_pose() {
+    return {37.0 - constants::kAllianceL3LowerCm, constants::kArmScoreLowDeg};
+}
+
+/**
+ * Aims at pose in two moves so a high swing doesn't overshoot or jerk the robot: the lift starts up and the arm goes to
+ * vertical, waits there until the lift is kTwoMoveLiftFraction of the way up plus kTwoMoveHangMs, then swings on at a
+ * steady kTwoMoveSwingDegPerS. Returns at once.
+ */
+void aim_two_move(macros::Pose pose) {
+    macros::aim_via_slow(pose, constants::kArmVerticalDeg, kTwoMoveLiftFraction, kTwoMoveHangMs, kTwoMoveSwingDegPerS,
+                         kTwoMoveMaxMs);
+}
+
+/** Lifts the arm off its front hardstop to arm_deg so the claw clears a wall pin's holder on the way in. */
+void raise_for_wall_pin(double arm_deg) {
+    arm_pivot::move_to(constants::arm_deg_to_motor_deg(arm_deg + constants::kArmSlackAdjustmentDeg));
+}
+
+/** In the background: both side toggles stroke up, down, up together, then brake. */
 void flick_side_toggles() {
     pros::Task task([] {
         ToggleStrokes left{pros::Motor(ports::kSideToggleLeft), 0};
@@ -319,6 +346,58 @@ void flick_side_toggles() {
         }
         side_toggle_motors.brake();
     });
+}
+
+/**
+ * In the background, timed from the auton's start: kHoldBeforeEndMs before end_ms the lift and arm stop and hold
+ * (cancelling any wait or swing), and kDropBeforeEndMs before it the claw opens, so the last pin drops wherever the run
+ * has got to.
+ */
+void drop_at_deadline(std::uint32_t end_ms) {
+    pros::Task task([end_ms] {
+        std::uint32_t wake = autons::auton_start_ms();
+        if (wake == 0) {
+            wake = pros::millis();
+        }
+        pros::Task::delay_until(&wake, end_ms - kHoldBeforeEndMs);
+        macros::stop();
+        pros::Task::delay_until(&wake, kHoldBeforeEndMs - kDropBeforeEndMs);
+        claw::release();
+    });
+}
+
+/** The preload's lift height over a goal of `tier`: kPreloadLiftCm plus that goal's extra height. */
+double preload_lift_cm(int tier) {
+    if (tier == kNeutral) {
+        return kPreloadLiftCm + kNeutralGoalExtraCm;
+    }
+    if (tier == kCenter) {
+        return kPreloadLiftCm + kCenterGoalExtraCm;
+    }
+    return kPreloadLiftCm;
+}
+
+/** The preload's hover on a back-in: lift_cm, with the arm 25 deg short of its back stop. */
+macros::Pose preload_hover(double lift_cm) {
+    return {lift_cm, kPreloadHoverArmDeg};
+}
+
+/**
+ * Swings the preload to its scoring pose (about 312 deg) with the lift to lift_cm: one steady swing at max_speed_deg_s,
+ * or the fast swing when it's 0. Returns at once.
+ */
+void swing_preload(double lift_cm, float max_speed_deg_s) {
+    macros::aim_steady({lift_cm, kPreloadArmDeg}, max_speed_deg_s);
+}
+
+/** Swings the arm onto its back hard stop and holds it pressed there, with the lift to lift_cm. Returns at once. */
+void swing_onto_back_stop(double lift_cm) {
+    macros::aim_back_stop(lift_cm);
+}
+
+/** Whether a preload swing has landed: the lift arrived, and the arm arrived or pressed on its back stop. */
+bool preload_ready() {
+    return arm_pivot::on_back_stop() ? lift_arrived() : arrived();
 }
 
 }
