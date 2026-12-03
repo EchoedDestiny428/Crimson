@@ -104,7 +104,7 @@ double swing_accel_for(double lift_cm) {
                       kSwingAccelMinDegPerS2, kSwingAccelLiftDownDegPerS2);
 }
 
-enum class Home { Idle, Approach, Push, Seat };
+enum class Home { Idle, Approach, Push };
 std::atomic<Home> home_state{Home::Idle};
 
 // push_to_back_stop(): a fast swing to the back soft limit (kMaxArmDeg), where the arm meets a hard stop, then once
@@ -167,26 +167,16 @@ constexpr std::uint32_t kStallWindowMs = 100;
 constexpr std::uint32_t kHomePushTimeoutMs = 1500;
 constexpr std::uint32_t kHomeLoopMs = 10;
 constexpr double kRezeroWindowDeg = 10.0;
-// Startup seat: drive onto the lower hardstop, then call that contact home. Faster than the home's push (20) because
-// the side toggles only leave a short window. The first 150 ms is slack; a stall after that (or 700 ms) ends it.
-constexpr int kSeatPower = -50;
-constexpr std::uint32_t kSeatMinMs = 150;
-constexpr std::uint32_t kSeatTimeoutMs = 700;
 
 void home_loop() {
     std::uint32_t push_start = 0;
     std::uint32_t window_start = 0;
     float window_pos = 0.0f;
-    bool seating = false;
-    std::uint32_t seat_start = 0;
     std::uint32_t now = pros::millis();
     while (true) {
         update_profile();
         const Home state = home_state.load();
         const float pos = motor.getRotation();
-        if (state != Home::Seat) {
-            seating = false;
-        }
         if (state == Home::Approach && std::isfinite(pos) && pos - motor.getTarget() < kHomeHandoffDeg) {
             Home expected = Home::Approach; // unless a new command cancelled homing meanwhile
             if (home_state.compare_exchange_strong(expected, Home::Push)) {
@@ -206,27 +196,6 @@ void home_loop() {
                         }
                         motor.holdCurrent(); // brakes (HOLD) on the hardstop
                     }
-                }
-                window_start = now;
-                window_pos = pos;
-            }
-        } else if (state == Home::Seat) {
-            if (!seating) {
-                motor.setManual(kSeatPower);
-                seating = true;
-                seat_start = window_start = now;
-                window_pos = std::isfinite(pos) ? pos : 0.0f;
-            } else if (std::isfinite(pos) && now - seat_start >= kSeatMinMs && now - window_start >= kStallWindowMs) {
-                const bool stalled = std::fabs(pos - window_pos) < kStallDeg;
-                if (stalled || now - seat_start >= kSeatTimeoutMs) {
-                    Home expected = Home::Seat;
-                    if (home_state.compare_exchange_strong(expected, Home::Idle)) {
-                        if (stalled) {
-                            motor.setPosition(static_cast<float>(constants::arm_deg_to_motor_deg(constants::kArmHardstopDeg)));
-                        }
-                        motor.holdCurrent();
-                    }
-                    seating = false;
                 }
                 window_start = now;
                 window_pos = pos;
@@ -267,15 +236,14 @@ void init() {
     motor.setSettleTime(kSettleTimeMs);
     motor.setSettleHold(kHoldRange, kHoldTimeMs);
     motor.setMinPower(kMinPower);
-    motor.reset(); // motor 0 = constants::kArmStartDeg until begin_seat_home() presses the hardstop and rewrites it
+    motor.reset(); // motor 0 = constants::kArmStartDeg; the conversions add the offset
     motor.setOutputFilter([](float motor_deg, float output) {
         const double arm_deg = constants::arm_motor_deg_to_deg(motor_deg);
         const double back_range = fast_swing.load() ? kFastLimitSlowRangeDeg : kLimitSlowRangeDeg;
         if (output > 0.0f && arm_deg >= kMaxArmDeg - back_range) {
             return std::min(output, kLimitSlowPower);
         }
-        // The startup tare already reads as the hardstop, so this cap would hold the seat at -25. Let that push through.
-        if (output < 0.0f && arm_deg <= kMinArmDeg + kLimitSlowRangeDeg && home_state.load() != Home::Seat) {
+        if (output < 0.0f && arm_deg <= kMinArmDeg + kLimitSlowRangeDeg) {
             return std::max(output, -kLimitSlowPower);
         }
         return output;
@@ -352,21 +320,6 @@ void home(double motor_deg) {
     motor.setProfileFinish(kHomeFinishFraction, kHomeFinishSpeedDegPerS);
     motor.setTarget(static_cast<float>(clamp_motor_deg(motor_deg)));
     home_state = Home::Approach;
-}
-
-void begin_seat_home() {
-    swing_speed_override = 0.0f;
-    fast_swing = false;
-    back_push = BackPush::Idle;
-    home_state = Home::Seat;
-}
-
-void seat_home() {
-    begin_seat_home();
-    const std::uint32_t start = pros::millis();
-    while (home_state.load() == Home::Seat && pros::millis() - start < kSeatTimeoutMs + 100) {
-        pros::delay(10);
-    }
 }
 
 bool on_back_stop() {

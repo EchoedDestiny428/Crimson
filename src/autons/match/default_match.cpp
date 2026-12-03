@@ -69,15 +69,9 @@ constexpr std::uint32_t kCupPin2LowerMaxWaitMs = 1500;
 // Drop times (claw open -> home) for the two cup pins. Cup pin 2 sits higher (alliance L3, 34 cm at 312), which is
 // less stable, so it gets slightly longer for the pin to fall clear.
 constexpr std::uint32_t kCupPin1DropMs = 75;
-constexpr double kCupPin1LowerCm = 4.0; // pin 2 opens 4 cm under alliance L2
 constexpr std::uint32_t kCupPin2DropMs = 100;
-constexpr double kCupPin2LowerCm = 4.0; // pin 3 opens 4 cm under alliance L3
-constexpr std::uint32_t kCupPin2PushDownMs = 400;
 void score_cup_pin_2() {
     wait_until(arrived_still, 1500);
-    const double at = macros::target_now().lift_cm;
-    lift_to(at > kCupPin2LowerCm ? at - kCupPin2LowerCm : 0.0);
-    wait_until(lift_arrived, kCupPin2PushDownMs);
     claw::release();
     pros::delay(kCupPin2DropMs);
     const double held = macros::target_now().lift_cm;
@@ -143,7 +137,7 @@ void red_snacky_main() {
     telemetry::mark(1016);
     chassis.donut(-90, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240});
     telemetry::mark(1017);
-    score(kCupPin1DropMs, kCupPin1LowerCm);
+    score(kCupPin1DropMs);
     wait_claw_low();
     chassis.moveToPoint(119.15, 113.7, 900, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (120, 120), note: Claw on yellow pin (120, 120). Snapped (robot at 113.7); RedSnacky stopped 0.75 in short, at 112.95, if the grab suffers. Mechanism: wait_homed() before the drive; claw::grab() within the last inch; the 100 ms lets the pneumatics bite before the arm whips back; then aim(stage(3)) while backing. Aim right -1 in (1 in to the robot's left as it drives in; -0.5 still landed a little right, run 126): at +1 the claw closed 1.5-2 in right of the pin (run 121; LemLib turns the robot toward the shifted spot, so the claw moves ~1.6-2x the aim), and the user saw it well right. Tune it on the field. Aim right 0 (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
     telemetry::mark(1018);
@@ -269,7 +263,7 @@ void red_snacky_mirror_main() {
     telemetry::mark(1016);
     chassis.donut(0, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240});
     telemetry::mark(1017);
-    score(kCupPin1DropMs, kCupPin1LowerCm);
+    score(kCupPin1DropMs);
     wait_claw_low();
     chassis.moveToPoint(113.7, 120.85, 900, {.minSpeed = 1, .earlyExitRange = 0.5});
     telemetry::mark(1018);

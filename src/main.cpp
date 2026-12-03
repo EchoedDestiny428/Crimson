@@ -78,7 +78,6 @@ void opcontrol() {
     logger.begin_run("driver", false); // a new log file for driver control
     chassis.cancelAllMotions();
     elevator::arm_pivot::set_hold(true);
-    elevator::arm_pivot::seat_home(); // press the hardstop and call it home before any stage
     elevator::extension::set_high_slow(true); // above L5 the stage macros' lift runs at 75%
     util::start_driver_task("Elevator stages", elevator::macros::update, elevator::macros::stop);
     util::start_driver_task("Claw", elevator::claw::update);
