@@ -102,6 +102,15 @@ void wait_arm_sent() {
         kSlowAimMaxMs);
 }
 
+// Goal 2's cup pin 1 (the transition's L2), the 15 s auton's: alliance L2 kCupPin1LowerCm lower, kCupPin1DropMs drop.
+constexpr double kCupPin1LowerCm = 1.0;
+constexpr std::uint32_t kCupPin1DropMs = 75;
+macros::Pose cup_pin_1_stage() {
+    macros::Pose pose = macros::stage(2);
+    pose.lift_cm -= kCupPin1LowerCm;
+    return pose;
+}
+
 // The slam: the lift arrived and the chain bar pressing into its back hard stop.
 bool slam_ready() {
     return lift_arrived() && subsystems::elevator::arm_pivot::on_back_stop();
@@ -315,7 +324,10 @@ void skills_loop_test_transition() {
     grab_near(102.3, 95.0);
     chassis.moveToPoint(120, 96, 700, {.forwards = false}); // red goal 2, cup pin 1 (L2)
     telemetry::mark(3014);
-    aim_score(++goal2_level, 0);
+    // Cup pin 1 as the 15 s auton scores it (2026-12-04): alliance L2 kCupPin1LowerCm (1 cm) lower (19.0 cm at 312, not
+    // skills' 1 in), and score(): open, kCupPin1DropMs, then the arm home with the lift held until it's past 180.
+    ++goal2_level;
+    macros::aim(cup_pin_1_stage());
     chassis.waitUntil(7.08);
     telemetry::mark(3015);
     chassis.cancelMotion();
@@ -328,8 +340,7 @@ void skills_loop_test_transition() {
     telemetry::mark(3019);
     chassis.donut(-90, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240});
     telemetry::mark(3020);
-    wait_arm_sent();
-    score_raise_home(kSkillsDropMs, kSkillsRaiseCm);
+    score(kCupPin1DropMs);
     wait_claw_low();
     chassis.moveToPoint(119.0, 113.7, 900, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (120, 120), aimed 1 in to the robot's left (skills, 2026-12-04; the auton's is 0.85)
     telemetry::mark(3021);
