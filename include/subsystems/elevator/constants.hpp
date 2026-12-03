@@ -76,15 +76,18 @@ inline constexpr Setpoint kAllianceL3Setpoint{37.0 - kAllianceL3LowerCm, kArmSco
 inline constexpr double kNeutralLiftTrimCm = 0.75 * 2.54;
 inline constexpr double kNeutralL3LowerCm = 2.0;
 inline constexpr double kNeutralL3ArmDeg = kArmScoreHighDeg - 7.0;
-// Driver control only (2026-12-03). L3's lift kDriverL3RaiseCm (1 in) higher on every goal. The chain bar vertical
-// (straight up) is kArmVerticalDeg: going to L6 it waits there until the lift reaches L6 (or kL6ArmWaitMs passes), then
-// swings back; scoring L7, once the claw has opened it goes vertical while the lift comes down, and only homes once the
-// lift is under kL7HomeArmBelowCm (or kL7HomeArmWaitMs passes).
-inline constexpr double kDriverL3RaiseCm = 2.54;
+// Driver control only (2026-12-03; skills and the autons keep kStageSetpoints as is). Each stage's lift moves by
+// kDriverLiftTrimCm: L3 1 in higher on every goal, L4 1 cm lower, L5 and L6 2 in lower. L4's chain bar also sits
+// kDriverL4ArmDeg (1 deg) closer to vertical. Every high-angle stage (chain bar between vertical and horizontal behind,
+// 180-270) gets kDriverHighAngleExtraSlackDeg more slack adjustment toward vertical.
+inline constexpr std::array<double, 8> kDriverLiftTrimCm{0.0, 0.0, 0.0, 2.54, -1.0, -2 * 2.54, -2 * 2.54, 0.0};
+inline constexpr double kDriverL4ArmDeg = -1.0;
+inline constexpr double kDriverHighAngleExtraSlackDeg = 1.0;
+// The chain bar vertical (straight up) is kArmVerticalDeg: going to L6 it waits there until the lift reaches L6 (or
+// kL6ArmWaitMs passes), then swings back; scoring L7, once the claw has opened it goes vertical while the lift comes
+// down and stays there (the driver homes with B once they've driven out).
 inline constexpr double kArmVerticalDeg = 180.0;
 inline constexpr int kL6ArmWaitMs = 3000;
-inline constexpr double kL7HomeArmBelowCm = 15.0;
-inline constexpr int kL7HomeArmWaitMs = 3000;
 // Scoring (L1 release): after the claw opens, wait this long and raise the lift this far.
 inline constexpr int kOuttakeRaiseDelayMs = 300;
 inline constexpr double kOuttakeRaiseCm = 11.0;
