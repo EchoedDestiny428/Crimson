@@ -46,6 +46,10 @@ constexpr double kMaxArmDeg = 315.0;
 // (manual or PID) is capped at kLimitSlowPower.
 constexpr double kLimitSlowRangeDeg = 15.0;
 constexpr float kLimitSlowPower = 25.0f; // ~20% of 127
+// And below kFrontSlowBelowDeg, anything driving toward the front hardstop (homes, driver and auton) is capped at
+// kFrontSlowPower (2026-12-03); the stricter kLimitSlowPower still takes over in its last kLimitSlowRangeDeg.
+constexpr double kFrontSlowBelowDeg = 50.0;
+constexpr float kFrontSlowPower = 30.0f;
 
 // Swing profile: the arm speeds up and slows down by at most a set rate (deg/s^2) instead of full power until the PID
 // lets go. Measured with a cup-pin (arm-swing-testing's automatic test, 2026-11-26):
@@ -114,7 +118,7 @@ std::atomic<Home> home_state{Home::Idle};
 enum class BackPush { Idle, Approach, Push };
 std::atomic<BackPush> back_push{BackPush::Idle};
 constexpr float kBackPushHandoffDeg = 3.0f;
-constexpr int kBackPushPower = 20; // of 127, ~1.9 V, like the home's push onto the front hardstop
+constexpr int kBackPushPower = 27; // of 127, ~2.6 V (was 20, like the home's push onto the front hardstop)
 
 // Fast swings (move_to(..., true)), for the preload: the scoring swings' gentle slowdown (their lift-scaled rate, ~2500
 // deg/s^2 at the preload's 7.5 cm) and ~190 deg/s finish, but a 600 deg/s top speed and only the last
@@ -245,6 +249,9 @@ void init() {
         }
         if (output < 0.0f && arm_deg <= kMinArmDeg + kLimitSlowRangeDeg) {
             return std::max(output, -kLimitSlowPower);
+        }
+        if (output < 0.0f && arm_deg <= kFrontSlowBelowDeg) {
+            return std::max(output, -kFrontSlowPower);
         }
         return output;
     });

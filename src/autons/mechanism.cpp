@@ -16,18 +16,19 @@ namespace constants = subsystems::elevator::constants;
 
 constexpr double kArriveLiftCm = 1.5;
 constexpr double kArriveArmDeg = 4.0;
-constexpr std::uint32_t kStillHoldMs = 100;
+constexpr std::uint32_t kStillHoldMs = 80; // was 100, then 60 (2026-12-02)
 // Released once arrived and the arm has stayed inside a band this wide for kStillHoldMs. Not its speed: at the 228 deg
 // pose the arm hunts ~1 deg with the speed reading jumping -15..+13 rpm, which kept an under-10-rpm check from
 // passing for 0.9 s (skills runs 155 / 156, goal 1a L3); an arm swinging through (the match's run 142 / 144 misses,
 // ~60 rpm) moves ~36 deg in 100 ms.
 constexpr double kSteadyBandDeg = 2.0;
 constexpr std::uint32_t kPushDownMaxMs = 400; // score(..., push_down_cm): the lift's wait to get there
+constexpr std::uint32_t kRaiseMaxMs = 450;   // score_raise_home / score_and_park: the lift-up's longest wait before the home (was 1000, 2026-12-04)
 constexpr double kLowerLiftBelowArmDeg = 180.0;
 constexpr std::uint32_t kLowerLiftMaxMs = 1500;constexpr double kWallPinArmDeg = 29.0;
 constexpr float kLowerWithinIn = 6.0f; // grab_near: the lift to 0 this close to the pin
 constexpr float kGrabWithinIn = 1.0f;  // grab_near: close the claw this close
-constexpr double kClawLowDeg = 45.0;
+constexpr double kClawLowDeg = 55.0; // was 45, then 50 (2026-12-02): the drive to the next pin starts sooner
 constexpr double kArmLowDeg = 60.0;
 constexpr std::uint32_t kClawLowMaxMs = 1200;
 constexpr double kLiftStillCm = 0.1;
@@ -45,7 +46,7 @@ constexpr std::uint32_t kToggleMaxMs = 1600;
 constexpr double kPreloadArmDeg = 311.0 + constants::kArmSlackAdjustmentDeg;
 // Skills' hover on the back-in, unchanged: 25 deg short of the back stop's pose (318.5).
 constexpr double kPreloadHoverArmDeg = 315.0 + constants::kArmSlackAdjustmentDeg - 25.0;
-constexpr std::uint32_t kPreloadDropMs = 400;
+constexpr std::uint32_t kPreloadDropMs = 350; // was 400 (2026-12-02)
 
 void carry_after_grip() {
     pros::Task task([] {
@@ -227,16 +228,38 @@ void score(std::uint32_t drop_ms, double push_down_cm) {
     home_then_lower();
 }
 
+// The chain bar at a low scoring angle (past horizontal behind, pointing down: L1-L2 and alliance L3 at 312): the claw
+// comes up off the pin as the arm swings back, so the scores skip the lift-up (2026-12-04).
+constexpr double kLowAngleAboveDeg = 270.0;
+bool at_low_angle() {
+    return macros::target_now().arm_deg > kLowAngleAboveDeg;
+}
+
+void score_raise_home(std::uint32_t drop_ms, double raise_cm) {
+    wait_steady(1500);
+    claw::release();
+    pros::delay(drop_ms);
+    if (!at_low_angle()) {
+        lift_to(macros::target_now().lift_cm + raise_cm);
+        wait_until(lift_arrived, kRaiseMaxMs);
+    }
+    macros::home_async();
+}
+
 void release_when_arrived() {
     wait_steady(1200);
     claw::release();
 }
 
-void score_and_park(double park_arm_deg, double push_down_cm) {
+void score_and_park(double park_arm_deg, double push_down_cm, std::uint32_t drop_ms, double raise_cm) {
     wait_steady(1500);
     push_lift_down(push_down_cm);
     claw::release();
-    pros::delay(kDropMs);
+    pros::delay(drop_ms);
+    if (raise_cm > 0.0 && !at_low_angle()) {
+        lift_to(macros::target_now().lift_cm + raise_cm);
+        wait_until(lift_arrived, kRaiseMaxMs);
+    }
     const double held = macros::target_now().lift_cm;
     subsystems::elevator::arm_pivot::move_to(constants::arm_deg_to_motor_deg(park_arm_deg));
     lift_to(held);

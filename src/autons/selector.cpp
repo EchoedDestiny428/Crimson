@@ -11,7 +11,7 @@ namespace autons {
 
 namespace {
 
-constexpr std::string_view kDefaultRoutine = "Default";
+constexpr std::string_view kDefaultRoutine = "Skills";
 
 struct Routine {
     const char* name;
@@ -23,6 +23,7 @@ struct Routine {
 constexpr std::array kRoutines{
     Routine{"Skills", skills::setup, skills::run},
     Routine{"Default", match::default_match::setup, match::default_match::run}, // PointWeaver's 15 s match auton
+    Routine{"Default mirror", match::default_match::setup, match::default_match::run_mirror}, // red goal 3 side
     Routine{"Donut bench", donut_bench::setup, donut_bench::run},       // red goal 2, settings A-E
     Routine{"Donut bench 1a", donut_bench::setup, donut_bench::run_1a}, // goal 1a, settings A, C, E
     Routine{"None", nullptr, nullptr},
@@ -53,6 +54,7 @@ constexpr std::uint32_t kPollMs = 20;
 std::atomic<std::size_t> selected{kDefaultIndex};
 bool prepared = false;
 bool auton_ran = false;
+std::uint32_t auton_started_ms = 0;
 
 void prepare() {
     if (kRoutines[selected].setup != nullptr) {
@@ -87,12 +89,17 @@ void select() {
     }
 }
 
+std::uint32_t auton_start_ms() {
+    return auton_started_ms;
+}
+
 void draw_selector() {
     const lemlib::Pose pose = chassis.getPose();
     dashboard.show_autons(kNames, selected, {pose.x, pose.y, pose.theta});
 }
 
 void run_selected() {
+    auton_started_ms = pros::millis(); // before setup and the log file, which take a few ms
     prepare();
     prepared = false;
     auton_ran = true;

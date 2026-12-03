@@ -8,7 +8,7 @@
 // these (the match auton and skills), so the names stay short.
 namespace autons::mech {
 
-inline constexpr std::uint32_t kDropMs = 150; // claw open -> the arm homes (the scored pin falls clear first)
+inline constexpr std::uint32_t kDropMs = 100; // claw open -> the arm homes (the scored pin falls clear first); was 150
 inline constexpr std::uint32_t kGripMs = 150; // claw closed -> it has the pin
 inline constexpr double kStillRpm = 10.0;     // the arm counts as still under this
 
@@ -64,7 +64,12 @@ void release_when_arrived(); // the arm steady at its pose for 100 ms, then open
 // score() but, instead of homing, the arm only swings to park_arm_deg (skills: 135, forward with the claw up high, so
 // that near a wall the chain bar stays above it), and the lift drops to 0 once the arm is past straight up (not onto
 // the pin it just scored). Home later, e.g. with home_then_lower_after(), once clear of the wall.
-void score_and_park(double park_arm_deg, double push_down_cm = 0.0);
+void score_and_park(double park_arm_deg, double push_down_cm = 0.0, std::uint32_t drop_ms = kDropMs,
+                    double raise_cm = 0.0);
+// The driver's score (2026-12-03): the arm steady, open, drop_ms, the lift up raise_cm (until within 1.5 cm of it, or
+// kRaiseMaxMs), then home the arm and lift together. Returns once the home starts. At the low angle (arm past 270) there
+// is no lift-up, here or in score_and_park(): it homes (parks) right after drop_ms.
+void score_raise_home(std::uint32_t drop_ms, double raise_cm);
 void home_then_lower_after(std::uint32_t delay_ms); // home_then_lower() delay_ms from now, in the background
 void raise_for_wall_pin();   // the arm up off its hardstop to 29 deg: the claw ~1.8 cm forward, ~0.9 cm up
 // The two side toggles: 120 deg up, 135 down, 135 up each, both at the same time and speed, in the background.
