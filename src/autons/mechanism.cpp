@@ -228,12 +228,21 @@ void score(std::uint32_t drop_ms, double push_down_cm) {
     home_then_lower();
 }
 
+// The chain bar at a low scoring angle (past horizontal behind, pointing down: L1-L2 and alliance L3 at 312): the claw
+// comes up off the pin as the arm swings back, so the scores skip the lift-up (2026-12-04).
+constexpr double kLowAngleAboveDeg = 270.0;
+bool at_low_angle() {
+    return macros::target_now().arm_deg > kLowAngleAboveDeg;
+}
+
 void score_raise_home(std::uint32_t drop_ms, double raise_cm) {
     wait_steady(1500);
     claw::release();
     pros::delay(drop_ms);
-    lift_to(macros::target_now().lift_cm + raise_cm);
-    wait_until(lift_arrived, kRaiseMaxMs);
+    if (!at_low_angle()) {
+        lift_to(macros::target_now().lift_cm + raise_cm);
+        wait_until(lift_arrived, kRaiseMaxMs);
+    }
     macros::home_async();
 }
 
@@ -247,7 +256,7 @@ void score_and_park(double park_arm_deg, double push_down_cm, std::uint32_t drop
     push_lift_down(push_down_cm);
     claw::release();
     pros::delay(drop_ms);
-    if (raise_cm > 0.0) {
+    if (raise_cm > 0.0 && !at_low_angle()) {
         lift_to(macros::target_now().lift_cm + raise_cm);
         wait_until(lift_arrived, kRaiseMaxMs);
     }

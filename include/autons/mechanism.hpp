@@ -67,7 +67,8 @@ void release_when_arrived(); // the arm steady at its pose for 100 ms, then open
 void score_and_park(double park_arm_deg, double push_down_cm = 0.0, std::uint32_t drop_ms = kDropMs,
                     double raise_cm = 0.0);
 // The driver's score (2026-12-03): the arm steady, open, drop_ms, the lift up raise_cm (until within 1.5 cm of it, or
-// kRaiseMaxMs), then home the arm and lift together. Returns once the home starts.
+// kRaiseMaxMs), then home the arm and lift together. Returns once the home starts. At the low angle (arm past 270) there
+// is no lift-up, here or in score_and_park(): it homes (parks) right after drop_ms.
 void score_raise_home(std::uint32_t drop_ms, double raise_cm);
 void home_then_lower_after(std::uint32_t delay_ms); // home_then_lower() delay_ms from now, in the background
 void raise_for_wall_pin();   // the arm up off its hardstop to 29 deg: the claw ~1.8 cm forward, ~0.9 cm up
