@@ -76,6 +76,15 @@ inline constexpr Setpoint kAllianceL3Setpoint{37.0 - kAllianceL3LowerCm, kArmSco
 inline constexpr double kNeutralLiftTrimCm = 0.75 * 2.54;
 inline constexpr double kNeutralL3LowerCm = 2.0;
 inline constexpr double kNeutralL3ArmDeg = kArmScoreHighDeg - 7.0;
+// Driver control only (2026-12-03). L3's lift kDriverL3RaiseCm (1 in) higher on every goal. The chain bar vertical
+// (straight up) is kArmVerticalDeg: going to L6 it waits there until the lift reaches L6 (or kL6ArmWaitMs passes), then
+// swings back; scoring L7, once the claw has opened it goes vertical while the lift comes down, and only homes once the
+// lift is under kL7HomeArmBelowCm (or kL7HomeArmWaitMs passes).
+inline constexpr double kDriverL3RaiseCm = 2.54;
+inline constexpr double kArmVerticalDeg = 180.0;
+inline constexpr int kL6ArmWaitMs = 3000;
+inline constexpr double kL7HomeArmBelowCm = 15.0;
+inline constexpr int kL7HomeArmWaitMs = 3000;
 // Scoring (L1 release): after the claw opens, wait this long and raise the lift this far.
 inline constexpr int kOuttakeRaiseDelayMs = 300;
 inline constexpr double kOuttakeRaiseCm = 11.0;
