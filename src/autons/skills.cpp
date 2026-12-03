@@ -443,75 +443,70 @@ void skills_loop_test_right_loop() {
 void skills_loop_test_ending() {
     chassis.moveToPoint(128.5, 131, 800, {.forwards = false, .maxSpeed = 40, .minSpeed = 30, .earlyExitRange = 0.5});
     telemetry::mark(5001);
-    chassis.moveToPoint(109, 101, 1700, {.forwards = false, .maxSpeed = 58, .minSpeed = 50, .earlyExitRange = 7});
+    // Straight to goal 0 from here (2026-12-04): the (96, 96) pin is the transition's now, so no waypoints and no turn
+    // to face it. Back toward the goal, then the 15 s auton's long drive to goal 1a: fast at 103 (floor 35) until
+    // 20.35 in short of the goal (that drive's 50.7 in less its 30.35), the rest at 55. Exit 10, goal 0's own.
+    chassis.turnToPoint(72, 72, 750, {.forwards = false, .minSpeed = 1, .earlyExitRange = 3});
     telemetry::mark(5002);
-    chassis.moveToPoint(105.71, 88.66, 1300, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2.5}); // note: Ends 2.5 in early (then the 150 ms settle) instead of waiting for LemLib's settle, like the loops' turn spots.
-    telemetry::mark(5003);
-    chassis.waitUntilDone();
-    telemetry::mark(5004);
-    pros::delay(150);
-    telemetry::mark(5005);
-    chassis.turnToHeading(-26.3, 700, {.minSpeed = 1, .earlyExitRange = 3});
-    telemetry::mark(5006);
     goal0_level = 1;
     macros::aim(preload_hover(kCenterSlamLiftCm));
-    chassis.moveToPoint(72, 72, 850, {.forwards = false, .maxSpeed = 100, .earlyExitRange = 10}); // goal 0, note: Donut timeout 300: it ran to 500 when the slow part hit the goal early; the 6 deg donut exit ends it sooner when it's on time. Min inner 25, donut 350 ms. Exit 10 (not the robot-wide 8): goal 0 is touched 1.5-2.8 in early (runs 32/34/35/110; run 110 sat at 8.0-8.3 in for 0.25 s), so the slow part ends before the touch and the reset's push seats it, as the match does at goal 1a.
-    telemetry::mark(5007);
-    chassis.waitUntil(13.16);
-    telemetry::mark(5008);
+    chassis.moveToPoint(72, 72, 1800, {.forwards = false, .maxSpeed = 103, .minSpeed = 35, .earlyExitRange = 10}); // goal 0, 81.7 in
+    telemetry::mark(5003);
+    chassis.waitUntil(61.35);
+    telemetry::mark(5004);
     chassis.cancelMotion();
-    telemetry::mark(5009);
-    chassis.moveToPoint(72, 72, 850, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 10}); // last 65%
-    telemetry::mark(5010);
+    telemetry::mark(5005);
+    chassis.moveToPoint(72, 72, 1000, {.forwards = false, .maxSpeed = 55, .minSpeed = 1, .earlyExitRange = 10}); // last 25%
+    telemetry::mark(5006);
     chassis.waitUntilDone();
-    telemetry::mark(5011);
+    telemetry::mark(5007);
     chassis.setPoseFromGoal(72, 72, {.distance = 7.17});
-    telemetry::mark(5012);
+    telemetry::mark(5008);
     // The carried loader pin slammed onto goal 0 during the donut, which turns the robot to face (48, 48) (the
     // (96, 96) trip is gone: the transition scores that pin on goal 2).
     macros::aim_back_stop(kCenterSlamLiftCm);
     wait_until(slam_ready, 800);
-    chassis.donut(135, 2400, {.forwards = false, .earlyExitRange = 6, .minInner = 25}); // faces (48, 48)
-    telemetry::mark(5013);
+    chassis.donut(135, 2400, {.direction = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE, .forwards = false, .earlyExitRange = 6, .minInner = 25}); // faces (48, 48): ~180 deg from the ~-46 it arrives at, counter-clockwise as Zach's
+    telemetry::mark(5009);
     score_slam(kCenterGoalExtraCm);
     wait_claw_low();
     chassis.moveToPoint(52.45, 52.45, 1500); // claw on yellow pin (48, 48)
-    telemetry::mark(5014);
+    telemetry::mark(5010);
     grab_near(52.45, 52.45);
     chassis.moveToPoint(72, 72, 700, {.forwards = false, .maxSpeed = 80}); // goal 0, note: No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
-    telemetry::mark(5015);
+    telemetry::mark(5011);
     aim_score(++goal0_level, kCenter); // L2
     chassis.waitUntil(9.95);
-    telemetry::mark(5016);
+    telemetry::mark(5012);
     chassis.cancelMotion();
-    telemetry::mark(5017);
+    telemetry::mark(5013);
     chassis.moveToPoint(72, 72, 900, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // last 64%
-    telemetry::mark(5018);
+    telemetry::mark(5014);
     chassis.waitUntilDone();
-    telemetry::mark(5019);
+    telemetry::mark(5015);
     chassis.setPoseFromGoal(72, 72, {.distance = 7.17});
-    telemetry::mark(5020);
+    telemetry::mark(5016);
     wait_arm_sent();
     score_raise_home(kSkillsDropMs, kSkillsRaiseCm);
     wait_claw_low();
     chassis.moveToPoint(28.45, 28.45, 1600); // claw on yellow pin (24, 24), note: Timeout 1600 (was 2400): it gets here at 1.3-1.4 s, overshoots ~1.6 in and creeps back; run 110 crept to within LemLib's 1 in at 1.89 s, run 116 stalled at 1.06 in and sat out the 2400 ms.
-    telemetry::mark(5021);
+    telemetry::mark(5017);
     grab_near(28.45, 28.45);
     chassis.moveToPoint(72, 72, 1500, {.forwards = false}); // goal 0, note: Last stop: coasts 100 ms before the goal reset's push (the other goals push straight from the exit). No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
-    telemetry::mark(5022);
+    telemetry::mark(5018);
     aim_score(++goal0_level, kCenter); // L3; drop_at_deadline() opens the claw at 59.98 s if it isn't here yet
     chassis.waitUntil(43.11);
-    telemetry::mark(5023);
+    telemetry::mark(5019);
     chassis.cancelMotion();
-    telemetry::mark(5024);
+    telemetry::mark(5020);
     chassis.moveToPoint(72, 72, 950, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // last 30%
-    telemetry::mark(5025);
+    telemetry::mark(5021);
     chassis.waitUntilDone();
-    telemetry::mark(5026);
+    telemetry::mark(5022);
     pros::delay(100);
-    telemetry::mark(5027);
+    telemetry::mark(5023);
     chassis.setPoseFromGoal(72, 72, {.distance = 7.17});
-    telemetry::mark(5028);
+    telemetry::mark(5024);
     wait_arm_sent();
     score_raise_home(kSkillsDropMs, kSkillsRaiseCm);
 }
