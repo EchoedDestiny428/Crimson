@@ -162,7 +162,7 @@ void skills_loop_test_start() {
     goal0_level = 0;
     grab_now();
     flick_side_toggles();
-    pros::delay(1000);
+    pros::delay(800); // was 1000; 800 like the 15 s auton's start (2026-12-04)
     telemetry::mark(1001);
     goal1a_level = 1;
     macros::aim(preload_hover(kPreload1aLiftCm));
