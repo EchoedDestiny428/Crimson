@@ -66,10 +66,16 @@ inline constexpr int kTopStage = static_cast<int>(kStageSetpoints.size()) - 1;
 // Autons' L3 on an alliance goal (macros::stage(3, 0)), the match auton's cup pin 2: the claw at the low angle (312)
 // with the lift up, instead of lift 0 at the high arm (2026-12-02). Lift 37 at 312 is L3's release height at the low
 // angle (L2's 20 + 17 per stage, the one tried for a day on 2026-12-01); kAllianceL3LowerCm less, to get it closer to
-// the post. The high-arm version swung 228 overshot to ~233 (runs 142 / 144). Neutral goals and driver control keep
-// L3 at lift 0 and 228.
+// the post. The high-arm version swung 228 overshot to ~233 (runs 142 / 144). Neutral goals keep L3 at the high arm
+// (see kNeutralL3ArmDeg). Driver control's alliance L3 uses it too (2026-12-03).
 inline constexpr double kAllianceL3LowerCm = 3.0;
 inline constexpr Setpoint kAllianceL3Setpoint{37.0 - kAllianceL3LowerCm, kArmScoreLowDeg};
+// Neutral goals (tier 1), as tuned on the 15 s auton (2026-12-02): the lift kNeutralLiftTrimCm (0.75 in) under the usual
+// kGoalTierStepCm offset, and L3 another kNeutralL3LowerCm lower with the chain bar at kNeutralL3ArmDeg (228's fast
+// swing overshoots). Driver control's neutral stages use them too (2026-12-03).
+inline constexpr double kNeutralLiftTrimCm = 0.75 * 2.54;
+inline constexpr double kNeutralL3LowerCm = 2.0;
+inline constexpr double kNeutralL3ArmDeg = kArmScoreHighDeg - 7.0;
 // Scoring (L1 release): after the claw opens, wait this long and raise the lift this far.
 inline constexpr int kOuttakeRaiseDelayMs = 300;
 inline constexpr double kOuttakeRaiseCm = 11.0;

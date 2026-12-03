@@ -43,21 +43,21 @@ void drop_at_deadline() {
     });
 }
 
-// A stage on the neutral goal, with the neutral goal's lift offset kNeutralLiftTrimCm lower than the usual 7 cm
-// (0.75 in less, 2026-12-02).
-constexpr double kNeutralLiftTrimCm = 0.75 * 2.54;
+// A stage on the neutral goal, with the neutral goal's lift offset constants::kNeutralLiftTrimCm lower than the usual
+// 7 cm (0.75 in less, 2026-12-02).
 macros::Pose neutral_stage(int level) {
     macros::Pose pose = macros::stage(level, kNeutral);
-    pose.lift_cm -= kNeutralLiftTrimCm;
+    pose.lift_cm -= subsystems::elevator::constants::kNeutralLiftTrimCm;
     return pose;
 }
 
-// The final wall pin's L3 on the neutral goal: the neutral lift, but the chain bar at 221 instead of 228 (the fast
-// swing overshoots).
+// The final wall pin's L3 on the neutral goal: the neutral lift, kNeutralL3LowerCm (2 cm) lower, and the chain bar at
+// kNeutralL3ArmDeg (221) instead of 228 (the fast swing overshoots).
 macros::Pose final_wall_pin_l3() {
+    namespace constants = subsystems::elevator::constants;
     macros::Pose pose = neutral_stage(3);
-    pose.lift_cm -= 2.0; // 2 cm lower (2026-12-02)
-    pose.arm_deg = subsystems::elevator::constants::kArmScoreHighDeg - 7.0;
+    pose.lift_cm -= constants::kNeutralL3LowerCm;
+    pose.arm_deg = constants::kNeutralL3ArmDeg;
     return pose;
 }
 

@@ -57,6 +57,28 @@ double offset_cm() {
     return goal_tier * constants::kGoalTierStepCm;
 }
 
+// Where a driver scoring stage goes on the current goal: tuned[] plus the goal offset, with the 15 s auton's tuned
+// setpoints (2026-12-03): alliance L3 is kAllianceL3Setpoint (34 cm at the low angle), neutral goals sit
+// kNeutralLiftTrimCm lower, and neutral L3 another kNeutralL3LowerCm lower at kNeutralL3ArmDeg. Once L3 is tuned live
+// (R1+R2), the tuned numbers win over the auton's L3s.
+constants::Setpoint driver_setpoint(int stage) {
+    constants::Setpoint setpoint = tuned[stage];
+    const bool auton_l3 = stage == 3 && tuned[3].lift_cm == constants::kStageSetpoints[3].lift_cm &&
+                          tuned[3].arm_deg == constants::kStageSetpoints[3].arm_deg;
+    if (auton_l3 && goal_tier == 0) {
+        setpoint = constants::kAllianceL3Setpoint;
+    }
+    setpoint.lift_cm += offset_cm();
+    if (goal_tier == 1) {
+        setpoint.lift_cm -= constants::kNeutralLiftTrimCm;
+        if (auton_l3) {
+            setpoint.lift_cm -= constants::kNeutralL3LowerCm;
+            setpoint.arm_deg = constants::kNeutralL3ArmDeg;
+        }
+    }
+    return setpoint;
+}
+
 Pose current_pose() {
     return {constants::extension_motor_deg_to_cm(extension::height()),
             constants::arm_motor_deg_to_deg(arm_pivot::get_pos())};
@@ -70,11 +92,10 @@ void go_to_stage(int next) {
     ++command_id;
     current_stage = std::clamp(next, 0, constants::kTopStage);
     carry_at_ms = 0; // this sets the lift itself
-    const constants::Setpoint& setpoint = tuned[current_stage];
     const bool scoring = current_stage > 0;
+    const constants::Setpoint setpoint = scoring ? driver_setpoint(current_stage) : tuned[current_stage];
     arm_pivot::set_slow_zone(current_stage == 1); // L1 only: homes run fast onto the padded hardstop (arm_pivot.cpp)
-    extension::set_target(
-        constants::extension_cm_to_motor_deg(scoring ? setpoint.lift_cm + offset_cm() : home_lift_cm()));
+    extension::set_target(constants::extension_cm_to_motor_deg(scoring ? setpoint.lift_cm : home_lift_cm()));
     if (scoring) {
         arm_pivot::move_to(constants::arm_deg_to_motor_deg(setpoint.arm_deg - constants::kArmSlackAdjustmentDeg));
     } else {
@@ -280,16 +301,19 @@ void update() {
         extension::hold();
     }
 
-    // Right cycles the goal (alliance -> neutral -> center): only the lift moves, right
-    // away. At a scoring stage it goes to that stage plus the new offset; anywhere else it
-    // shifts by the change in offset.
+    // Right cycles the goal (alliance -> neutral -> center), right away. At a scoring stage it goes to that stage's
+    // setpoint on the new goal (at L3 the arm moves too: alliance 312, neutral 221, center 228); anywhere else only the
+    // lift shifts, by the change in offset.
     if (controller.get_digital_new_press(controls::kGoalOffset)) {
         const double old_offset = offset_cm();
         goal_tier = (goal_tier + 1) % 3;
         if (!lift_manual) {
-            const double lift = current_stage > 0 ? tuned[current_stage].lift_cm + offset_cm()
-                                          : current_pose().lift_cm + offset_cm() - old_offset;
-            extension::set_target(constants::extension_cm_to_motor_deg(lift));
+            if (current_stage > 0) {
+                go_to_stage(current_stage);
+            } else {
+                extension::set_target(
+                    constants::extension_cm_to_motor_deg(current_pose().lift_cm + offset_cm() - old_offset));
+            }
         }
     }
 
