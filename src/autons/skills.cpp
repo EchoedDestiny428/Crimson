@@ -267,9 +267,9 @@ void skills_loop_test_transition() {
     telemetry::mark(3012);
     score_preload(0.0);
     wait_claw_low();
-    chassis.moveToPoint(102.3, 95.5, 900, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (96, 96), as the auton
+    chassis.moveToPoint(102.3, 95.0, 900, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (96, 96), aimed 1 in to the robot's left (skills, 2026-12-04; the auton's is 0.5)
     telemetry::mark(3013);
-    grab_near(102.3, 95.5);
+    grab_near(102.3, 95.0);
     chassis.moveToPoint(120, 96, 700, {.forwards = false}); // red goal 2, cup pin 1 (L2)
     telemetry::mark(3014);
     aim_score(++goal2_level, 0);
@@ -288,9 +288,9 @@ void skills_loop_test_transition() {
     wait_arm_sent();
     score_raise_home(kSkillsDropMs, kSkillsRaiseCm);
     wait_claw_low();
-    chassis.moveToPoint(119.15, 113.7, 900, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (120, 120), as the auton
+    chassis.moveToPoint(119.0, 113.7, 900, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (120, 120), aimed 1 in to the robot's left (skills, 2026-12-04; the auton's is 0.85)
     telemetry::mark(3021);
-    grab_near(119.15, 113.7);
+    grab_near(119.0, 113.7);
     chassis.waitUntilDone();
     telemetry::mark(3022);
     pros::delay(100);
