@@ -14,9 +14,9 @@ namespace {
 constexpr int kNeutral = 1;
 constexpr std::uint32_t kLeaveLoaderMs = 500;
 // Skills' own waits (2026-12-03): claw closed on a loader pin -> the robot backs out, and claw open -> home on every
-// score (220 so the pin drops clear before the lift goes up; Zach's was 150, the 15 s auton's kDropMs is 100).
+// score (200 so the pin drops clear before the lift goes up; Zach's was 150, the 15 s auton's kDropMs is 100).
 constexpr std::uint32_t kLoaderGripMs = 150;
-constexpr std::uint32_t kSkillsDropMs = 220;
+constexpr std::uint32_t kSkillsDropMs = 200; // was 220 (2026-12-04)
 // Skills scores like the driver (2026-12-03): after the drop the lift goes up kSkillsRaiseCm (the driver's 11 cm),
 // then the arm and lift home together.
 constexpr double kSkillsRaiseCm = subsystems::elevator::constants::kOuttakeRaiseCm;

@@ -23,7 +23,7 @@ constexpr std::uint32_t kStillHoldMs = 80; // was 100, then 60 (2026-12-02)
 // ~60 rpm) moves ~36 deg in 100 ms.
 constexpr double kSteadyBandDeg = 2.0;
 constexpr std::uint32_t kPushDownMaxMs = 400; // score(..., push_down_cm): the lift's wait to get there
-constexpr std::uint32_t kRaiseMaxMs = 1000;  // score_raise_home / score_and_park: the lift-up's wait (the driver's)
+constexpr std::uint32_t kRaiseMaxMs = 450;   // score_raise_home / score_and_park: the lift-up's longest wait before the home (was 1000, 2026-12-04)
 constexpr double kLowerLiftBelowArmDeg = 180.0;
 constexpr std::uint32_t kLowerLiftMaxMs = 1500;constexpr double kWallPinArmDeg = 29.0;
 constexpr float kLowerWithinIn = 6.0f; // grab_near: the lift to 0 this close to the pin
