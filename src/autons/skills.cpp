@@ -348,8 +348,12 @@ void skills_loop_test_transition() {
     telemetry::mark(3014);
     // Cup pin 1 as the 15 s auton scores it (2026-12-04): alliance L2 kCupPin1LowerCm (1 cm) lower (19.0 cm at 312, not
     // skills' 1 in), and score(): open, kCupPin1DropMs, then the arm home with the lift held until it's past 180.
+    // Aimed in two moves (2026-12-04), as skills' L4 / L5: the fast swing straight to 312 jerked the robot back as it
+    // rammed goal 2 and it rode up. The chain bar goes to vertical and hangs while the lift rises (75% of it, then
+    // kHangMs), then one steady kFinalSwingDegPerS swing to the score, which can finish during the donut.
     ++goal2_level;
-    macros::aim(cup_pin_1_stage());
+    macros::aim_via_slow(cup_pin_1_stage(), subsystems::elevator::constants::kArmVerticalDeg, kArmAfterLiftFraction, kHangMs,
+                         kFinalSwingDegPerS, kSlowAimMaxMs);
     chassis.waitUntil(7.08);
     telemetry::mark(3015);
     chassis.cancelMotion();
@@ -362,6 +366,7 @@ void skills_loop_test_transition() {
     telemetry::mark(3019);
     chassis.donut(-90, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240});
     telemetry::mark(3020);
+    wait_arm_sent(); // not while it hangs at vertical
     score(kCupPin1DropMs);
     wait_claw_low();
     chassis.moveToPoint(119.0, 113.7, 900, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (120, 120), aimed 1 in to the robot's left (skills, 2026-12-04; the auton's is 0.85)
