@@ -407,7 +407,7 @@ void skills_loop_test_right_loop() {
     chassis.moveToPoint(120, 96, 1600, {.forwards = false}); // red goal 2, note: Slowdown 0.5 at 30/127 (was 0.4 at 40), timeout 1600, as the left loops (run 152): in run 159 the robot reached goal 2 ~1.1-1.3 s after leaving the loader with the arm still swinging (56 rpm), and the claw opened 810 / 470 ms after the reset (the user: "large delay on the first right-loop pin"); this arrives ~0.4 s later, after the arm has settled. No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
     telemetry::mark(4001);
     aim_score_after(++goal2_level, 0, kLeaveLoaderMs);
-    chassis.waitUntil(19.56);
+    chassis.waitUntil(18.56); // slows 1 in sooner (2026-12-04, was 19.56)
     telemetry::mark(4002);
     chassis.cancelMotion();
     telemetry::mark(4003);
