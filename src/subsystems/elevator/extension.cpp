@@ -16,11 +16,11 @@ namespace {
 constexpr float kP = 3.0f;
 constexpr float kI = 0.0f;
 constexpr float kD = 4.0f;
-constexpr float kSettleRange = 20.0f;          // motor deg (~0.6 cm)
+constexpr float kSettleRange = 8.0f;           // motor deg (~0.24 cm): it has to finish the drop, not stop short
 constexpr std::uint32_t kSettleTimeMs = 100;   // brakes (HOLD) after this long inside kSettleRange
 // Close enough: once within kHoldRange for kHoldTimeMs, stop the PID and hold (HOLD brake) instead of chattering
-// around the target at kP 3 (full power ~1.3 cm out); it only drives again if it sags out of kHoldRange.
-constexpr float kHoldRange = 50.0f;            // motor deg (~1.5 cm)
+// around the target. Wider than the settle, but not the old 1.5 cm, which braked the home drop still above the bottom.
+constexpr float kHoldRange = 20.0f;            // motor deg (~0.6 cm)
 constexpr std::uint32_t kHoldTimeMs = 1000;
 
 lemlib::SmartMotor motor(&extension_motors, lemlib::PID(kP, kI, kD), kSettleRange);
