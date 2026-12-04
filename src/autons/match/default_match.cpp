@@ -23,6 +23,16 @@ void aim_cup_pin_1() {
                          kCupPin1HangMs, kCupPin1SwingDegPerS, kCupPin1AimMaxMs);
 }
 
+// The final wall pin: neutral L3 with the chain bar at kFinalWallPinArmDeg (2026-12-04, 1 deg closer to vertical than
+// the stage's 221; the driver's neutral L3 keeps 221).
+constexpr double kFinalWallPinArmDeg = 220.0;
+
+macros::Pose final_wall_pin_pose() {
+    macros::Pose pose = macros::stage(3, kNeutral);
+    pose.arm_deg = kFinalWallPinArmDeg;
+    return pose;
+}
+
 // Before cup pin 1's score: the arm has left the vertical hang for the goal, so the claw doesn't open early.
 void wait_cup_pin_1_swung() {
     wait_until(
@@ -144,7 +154,7 @@ void red_snacky_main() {
     grab_wait();
     chassis.moveToPoint(120, 48, 500, {.forwards = false}); // goal 1, note: Neutral goal 1a again, 15 in back from the wall pin: most of it slowed (the slow part has to start 2 in before its exit line). Mechanism: score (wait arrived, drop). The 250 ms is the scoring dwell; the auton ends here.
     telemetry::mark(1043);
-    macros::aim(macros::stage(3, kNeutral));
+    macros::aim(final_wall_pin_pose());
     chassis.waitUntil(5.43);
     telemetry::mark(1044);
     chassis.cancelMotion();
@@ -267,7 +277,7 @@ void red_snacky_mirror_main() {
     grab_wait();
     chassis.moveToPoint(48, 120, 500, {.forwards = false});
     telemetry::mark(1043);
-    macros::aim(macros::stage(3, kNeutral));
+    macros::aim(final_wall_pin_pose());
     chassis.waitUntil(5.43);
     telemetry::mark(1044);
     chassis.cancelMotion();
