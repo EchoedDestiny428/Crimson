@@ -1,6 +1,5 @@
 #include "autons/mechanism.hpp"
 #include "autons/routine.hpp"
-#include <algorithm>
 
 namespace autons::skills {
 
@@ -10,12 +9,12 @@ namespace {
 
 namespace constants = subsystems::elevator::constants;
 
-constexpr std::uint32_t kLeaveLoaderMs = 300;
 constexpr std::uint32_t kSlamSwingDelayMs = 350;
+// Back this far out of a loader before the scoring preset swings, so the chain bar clears the loader ceiling.
+constexpr float kLoaderClearIn = 10.0f;
 constexpr std::uint32_t kLoaderGripMs = 150;
 constexpr std::uint32_t kSkillsDropMs = 200;
 constexpr double kHighArmBelowDeg = 270.0;
-constexpr double kLowerScoreCm = 2.54;
 constexpr double kParkArmDeg = 135.0;
 constexpr float kHomeBelowY = 30.0f;
 constexpr double kSkillsPreloadRaiseCm = 1.27;
@@ -24,9 +23,11 @@ constexpr double kSkillsWallPinArmDeg = 34.0;
 constexpr double kSkillsLoaderLiftCm = 2.54;
 constexpr double kSkillsL4ArmDeg = -3.0;
 constexpr double kSkillsL5ArmDeg = -2.0;
-constexpr double kSkillsL5RaiseCm = 2.54;
-constexpr double kSkillsCenterL2RaiseCm = 3.81;
-constexpr macros::Pose kSkillsL5Neutral{35.8, 227.0};
+// Red snacky's match-only lifts. L2 is 2 cm above its stage. The alliance cup pin is cup L3 plus 3 cm.
+constexpr double kSkillsMatchL2RaiseCm = 2.0;
+constexpr double kSkillsMatchL3RaiseCm = 3.0;
+// Skills only. Neutral L1 sits 2 cm above its stage. Driver control and the match auton do not.
+constexpr double kSkillsNeutralL1RaiseCm = 2.0;
 constexpr std::uint32_t kSkillsSettleMs = 100;
 constexpr std::uint32_t kSkillsL3SettleMs = 200;
 constexpr Score kSkillsScore{.drop_ms = kSkillsDropMs, .raise_cm = constants::kOuttakeRaiseCm, .lower_below_arm_deg = 0.0,
@@ -46,21 +47,21 @@ int goal2_level = 0;
 int goal0_level = 0;
 
 macros::Pose skills_stage(int level, int tier) {
-    if (level == 5 && tier == kNeutral) {
-        return kSkillsL5Neutral;
+    // Alliance L3 is the red snacky third pin: cup L3 plus 3 cm, at the low chain bar.
+    if (level == 3 && tier == kAlliance) {
+        macros::Pose pose = cup_pin_2_pose();
+        pose.lift_cm += kSkillsMatchL3RaiseCm;
+        return pose;
     }
     macros::Pose pose = macros::stage(level, tier);
-    pose.lift_cm = std::max(0.0, pose.lift_cm - kLowerScoreCm);
-    if (level == 3 && tier == kNeutral) {
-        pose.lift_cm = 0.0;
+    if (level == 1 && tier == kNeutral) {
+        pose.lift_cm += kSkillsNeutralL1RaiseCm;
+    } else if (level == 2) {
+        pose.lift_cm += kSkillsMatchL2RaiseCm;
     } else if (level == 4) {
         pose.arm_deg += kSkillsL4ArmDeg;
     } else if (level == 5) {
         pose.arm_deg += kSkillsL5ArmDeg;
-        pose.lift_cm += kSkillsL5RaiseCm;
-    }
-    if (level == 2 && tier == kCenter) {
-        pose.lift_cm += kSkillsCenterL2RaiseCm;
     }
     return pose;
 }
@@ -123,7 +124,7 @@ void skills_loop_test_start() {
     chassis.setPoseFromGoal(120, 48, {.distance = 7.17});
     telemetry::mark(1007);
     wait_until(preload_ready, 800);
-    chassis.donut(0, 1200, {.forwards = false, .earlyExitRange = 2, .kP = 40, .kD = 300, .exitHold = 100});
+    chassis.donut(0, 1200, {.forwards = false, .slowSpeed = 24, .earlyExitRange = 2, .stallInner = 100, .kP = 40, .kD = 200, .exitHold = 100});
     telemetry::mark(1008);
     score(kSkillsPreloadScore);
     wait_claw_low();
@@ -148,7 +149,7 @@ void skills_loop_test_start() {
     telemetry::mark(1016);
     chassis.setPoseFromGoal(120, 48, {.distance = 7.17});
     telemetry::mark(1017);
-    chassis.donut(55, 1200, {.forwards = false, .earlyExitRange = 6, .minInner = 25});
+    chassis.donut(55, 1200, {.forwards = false, .slowSpeed = 24, .earlyExitRange = 2, .stallInner = 100, .kP = 40, .kD = 200, .exitHold = 100});
     telemetry::mark(1018);
     score(kSkillsParkScore);
     chassis.moveToPoint(134, 36, 800, {.minSpeed = 1, .earlyExitRange = 2.5}); // note: Back shove of the flower at (120, 24) (the user, 2026-11-30: the forward shove on the way to (118.5, 13) didn't push it away enough): stop here, turn to -40.6 so the back faces the flower, then back through it to the next point.
@@ -185,7 +186,9 @@ void skills_loop_test_start() {
 void skills_loop_test_left_loop() {
     chassis.moveToPoint(120, 48, 1600, {.forwards = false}); // goal 1, note: Slowdown 0.5 at 30/127 (was 0.4 at 40): in runs 149/150 the robot reached goal 1a ~1.3 s after leaving the loader at 13-19 in/s with the arm still swinging, and wobbled (the user: "we hit the goal a bit too fast"); this arrives ~0.4 s later and gentler, after the arm has settled. Timeout 1600 (was 1200) so the slower slow part (~1.2 s) isn't cut short. No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
     telemetry::mark(2001);
-    aim_score_after(++goal1a_level, kNeutral, kLeaveLoaderMs);
+    ++goal1a_level;
+    chassis.waitUntil(kLoaderClearIn);
+    aim_score(goal1a_level, kNeutral);
     chassis.waitUntil(18.76);
     telemetry::mark(2002);
     chassis.cancelMotion();
@@ -243,7 +246,7 @@ void skills_loop_test_transition() {
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
     telemetry::mark(3010);
     wait_until(preload_ready, 800);
-    chassis.donut(0, 1200, {.forwards = false, .earlyExitRange = 2, .kP = 40, .kD = 300, .exitHold = 100});
+    chassis.donut(0, 1200, {.forwards = false, .slowSpeed = 24, .earlyExitRange = 2, .stallInner = 100, .kP = 40, .kD = 200, .exitHold = 100});
     telemetry::mark(3011);
     score(kSkillsPreloadScore);
     wait_claw_low();
@@ -268,7 +271,7 @@ void skills_loop_test_transition() {
     telemetry::mark(3019);
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
     telemetry::mark(3020);
-    chassis.donut(-90, 1450, {.forwards = false, .earlyExitRange = 2, .kP = 40, .kD = 300, .exitHold = 100});
+    chassis.donut(-90, 1450, {.forwards = false, .slowSpeed = 24, .earlyExitRange = 2, .stallInner = 100, .kP = 40, .kD = 200, .exitHold = 100});
     telemetry::mark(3021);
     score(kSkillsScore);
     wait_arm_forward();
@@ -314,7 +317,9 @@ void skills_loop_test_transition() {
 void skills_loop_test_right_loop() {
     chassis.moveToPoint(120, 96, 1600, {.forwards = false}); // red goal 2, note: Slowdown 0.5 at 30/127 (was 0.4 at 40), timeout 1600, as the left loops (run 152): in run 159 the robot reached goal 2 ~1.1-1.3 s after leaving the loader with the arm still swinging (56 rpm), and the claw opened 810 / 470 ms after the reset (the user: "large delay on the first right-loop pin"); this arrives ~0.4 s later, after the arm has settled. No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
     telemetry::mark(4001);
-    aim_score_after(++goal2_level, kAlliance, kLeaveLoaderMs);
+    ++goal2_level;
+    chassis.waitUntil(kLoaderClearIn);
+    aim_score(goal2_level, kAlliance);
     chassis.waitUntil(19.79);
     telemetry::mark(4002);
     chassis.cancelMotion();
@@ -376,7 +381,7 @@ void skills_loop_test_ending() {
     chassis.setPoseFromGoal(72, 72, {.distance = 7.17});
     telemetry::mark(5012);
     wait_until(preload_ready, 800);
-    chassis.donut(-45, 1000, {.forwards = false, .earlyExitRange = 2, .kP = 40, .kD = 300, .exitHold = 100}); // facing point 5
+    chassis.donut(-45, 1000, {.forwards = false, .slowSpeed = 24, .earlyExitRange = 2, .stallInner = 100, .kP = 40, .kD = 200, .exitHold = 100}); // facing point 5
     telemetry::mark(5013);
     score(kSkillsPreloadScore);
     wait_arm_forward();

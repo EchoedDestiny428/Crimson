@@ -1,7 +1,7 @@
 {
   "py/object": "pros.conductor.project.Project",
   "py/state": {
-    "project_name": "Test",
+    "project_name": "Actualcode",
     "target": "v5",
     "templates": {
       "hot-cold-asset": {
@@ -642,9 +642,9 @@
       }
     },
     "upload_options": {
-      "description": "Z for a reason",
+      "description": "Right presets and 15s",
       "remote_name": "snack",
-      "slot": 3
+      "slot": 1
     },
     "use_early_access": false
   }
