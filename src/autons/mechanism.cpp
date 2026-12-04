@@ -201,13 +201,16 @@ void grab_now() {
     carry_after_grip();
 }
 
-/** Closes the claw, waits kGripMs for the grip, then raises the lift to the carry height if it's below it. */
-void grab_wait() {
+/**
+ * Closes the claw and waits kGripMs for the grip; with carry, then raises the lift to the carry height if it's below
+ * it (without, the lift stays put, e.g. for a wall pin still in its holder).
+ */
+void grab_wait(bool carry) {
     claw::grab();
     pros::delay(kGripMs);
-    const double carry = constants::kAutonCarryLiftCm;
-    if (macros::target_now().lift_cm < carry) {
-        lift_to(carry);
+    const double carry_cm = constants::kAutonCarryLiftCm;
+    if (carry && macros::target_now().lift_cm < carry_cm) {
+        lift_to(carry_cm);
     }
 }
 

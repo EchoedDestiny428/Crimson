@@ -55,7 +55,7 @@ void lift_to(double cm);
 void after(std::uint32_t delay_ms, std::function<void()> fn);
 
 void grab_now();
-void grab_wait();
+void grab_wait(bool carry = true);
 void grab_near(float x, float y);
 void wait_claw_low();
 void wait_arm_forward();

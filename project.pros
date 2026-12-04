@@ -1,7 +1,7 @@
 {
   "py/object": "pros.conductor.project.Project",
   "py/state": {
-    "project_name": "Formosa",
+    "project_name": "Max Left",
     "target": "v5",
     "templates": {
       "hot-cold-asset": {

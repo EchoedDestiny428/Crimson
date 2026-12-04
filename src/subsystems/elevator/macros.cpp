@@ -540,6 +540,7 @@ void aim(Pose pose) {
 void aim_via_slow(Pose pose, double via_arm_deg, double lift_fraction, std::uint32_t hang_ms, float final_speed_deg_s,
                   std::uint32_t timeout_ms) {
     constexpr double kViaArriveDeg = 5.0;
+    constexpr double kLiftGoToleranceCm = 1.0; // the lift reads a little under 0 at the bottom (-0.2 in skills run 199)
     start_auton_command();
     const std::uint32_t mine = command_id;
     arm_pivot::move_to(constants::arm_deg_to_motor_deg(slack_adjusted(via_arm_deg)));
@@ -550,7 +551,7 @@ void aim_via_slow(Pose pose, double via_arm_deg, double lift_fraction, std::uint
         const std::uint32_t start = pros::millis();
         while (command_id == mine && pros::millis() - start < timeout_ms) {
             const Pose now = current_pose();
-            if (std::fabs(now.arm_deg - via_arm_deg) < kViaArriveDeg && now.lift_cm >= lift_go_cm) {
+            if (std::fabs(now.arm_deg - via_arm_deg) < kViaArriveDeg && now.lift_cm >= lift_go_cm - kLiftGoToleranceCm) {
                 break;
             }
             pros::delay(kPollMs);
