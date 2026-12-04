@@ -55,7 +55,7 @@ constexpr double kToggleStrokeDoneDeg = 30.0;
 constexpr std::int32_t kToggleStrokeRpm = 200;
 constexpr std::uint32_t kToggleStrokeMaxMs = 500;
 constexpr std::uint32_t kToggleMaxMs = 1600;
-constexpr double kPreloadArmDeg = 314.0 + constants::kArmSlackAdjustmentDeg; // commanded 314 (2026-12-05, was 311)
+constexpr double kPreloadArmDeg = 311.0 + constants::kArmSlackAdjustmentDeg;
 
 /** In the background: kGripMs after a grab, the lift up to the auton carry height if the arm is still low. */
 void carry_after_grip() {
