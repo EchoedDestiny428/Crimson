@@ -16,8 +16,12 @@ class SmartMotor {
 public:
     SmartMotor(pros::MotorGroup* actuator, pros::adi::Encoder* encoder, PID controller, float settleRange = 5.0f,
                float feedforward = 0.0f);
+    /**
+     * PID on a rotation sensor. unitsPerTick converts get_position() ticks into the PID's units
+     * (V5 rotation ticks are centidegrees, so 0.01 makes the PID run in sensor degrees).
+     */
     SmartMotor(pros::MotorGroup* actuator, pros::Rotation* rotation, PID controller, float settleRange = 5.0f,
-               float feedforward = 0.0f);
+               float feedforward = 0.0f, float unitsPerTick = 1.0f);
     SmartMotor(pros::MotorGroup* actuator, std::int32_t maxVelocity, float settleRange = 5.0f,
                float decelerationDistance = 0.0f);
     /** PID (runPid) on the motor group's own encoders, in motor degrees. */
@@ -26,6 +30,8 @@ public:
     void start();
     void reset();
     void setPosition(float position);
+    /** Added to the rotation-sensor reading. Does not tare the sensor. */
+    void setPositionOffset(float offset);
 
     float getRotation() const;
     float getTarget() const;
@@ -109,6 +115,7 @@ private:
     pros::MotorGroup* actuator;
     pros::adi::Encoder* encoder;
     pros::Rotation* rotation;
+    float rotationUnitsPerTick = 1.0f; // PID units per rotation-sensor tick (see the rotation constructor)
     PID controller;
     float settleRange;
     float feedforward;

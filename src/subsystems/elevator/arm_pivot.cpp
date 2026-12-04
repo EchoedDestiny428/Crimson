@@ -159,17 +159,15 @@ void update_profile() {
 }
 
 // Homing: PID to the home angle, then once within kHomeHandoffDeg of it, push down at
-// kHomePushPower until the arm sits on the hardstop. A stall only counts after kHomePushMinMs,
-// and then only if it has moved less than kStallDeg over kStallWindowMs (or kHomePushTimeoutMs
-// passed). Then hold there. Stalled within
+// kHomePushPower until the arm sits on the hardstop: it has moved less than kStallDeg over
+// kStallWindowMs (or kHomePushTimeoutMs passed), then hold there. Stalled within
 // kRezeroWindowDeg of where the encoder thinks the hardstop is, the encoder is reset to it
 // (new-robot), so a slipped arm comes back right after every home; stalled further off, it's
 // more likely caught on something, and the encoder is left alone.
 constexpr float kHomeHandoffDeg = 2.0f;
-constexpr int kHomePushPower = -40; // of 127. -20 stalled in the air, short of the pad, and that spot was kept as home
+constexpr int kHomePushPower = -20; // of 127, ~1.9 V
 constexpr float kStallDeg = 0.5f;
 constexpr std::uint32_t kStallWindowMs = 100;
-constexpr std::uint32_t kHomePushMinMs = 200; // the first moment of the push is stiction, not the pad
 constexpr std::uint32_t kHomePushTimeoutMs = 1500;
 constexpr std::uint32_t kHomeLoopMs = 10;
 constexpr double kRezeroWindowDeg = 10.0;
@@ -191,8 +189,7 @@ void home_loop() {
                 window_pos = pos;
             }
         } else if (state == Home::Push && std::isfinite(pos)) {
-            motor.setManual(kHomePushPower);
-            if (now - push_start >= kHomePushMinMs && now - window_start >= kStallWindowMs) {
+            if (now - window_start >= kStallWindowMs) {
                 const bool stalled = std::fabs(pos - window_pos) < kStallDeg;
                 if (stalled || now - push_start >= kHomePushTimeoutMs) {
                     Home expected = Home::Push;
@@ -250,12 +247,10 @@ void init() {
         if (output > 0.0f && arm_deg >= kMaxArmDeg - back_range) {
             return std::min(output, kLimitSlowPower);
         }
-        // The home push has to get through both caps: they hold it at -25/-30, and -20 was stalling short of the pad.
-        const bool homing_push = home_state.load() == Home::Push;
-        if (output < 0.0f && arm_deg <= kMinArmDeg + kLimitSlowRangeDeg && !homing_push) {
+        if (output < 0.0f && arm_deg <= kMinArmDeg + kLimitSlowRangeDeg) {
             return std::max(output, -kLimitSlowPower);
         }
-        if (output < 0.0f && arm_deg <= kFrontSlowBelowDeg && !homing_push) {
+        if (output < 0.0f && arm_deg <= kFrontSlowBelowDeg) {
             return std::max(output, -kFrontSlowPower);
         }
         return output;

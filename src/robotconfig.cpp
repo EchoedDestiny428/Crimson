@@ -12,6 +12,7 @@ pros::MotorGroup left_motors({ports::kLeftDriveA, ports::kLeftDriveB}, pros::Mot
 pros::MotorGroup right_motors({ports::kRightDriveA, ports::kRightDriveB}, pros::MotorGears::blue, pros::MotorUnits::degrees);
 pros::MotorGroup extension_motors({ports::kExtensionA, ports::kExtensionB}, pros::MotorGears::blue,
                                   pros::MotorUnits::degrees);
+pros::Rotation extension_rotation(ports::kExtensionRotation);
 pros::MotorGroup arm_pivot_motor({ports::kArmPivot}, pros::MotorGears::red,
                                  pros::MotorUnits::degrees); // a group so SmartMotor can drive it
 // Side toggle: two 5.5W motors (fixed 200 rpm, no cartridge to set), driven open loop together,

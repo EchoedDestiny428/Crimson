@@ -18,6 +18,7 @@ inline constexpr std::int8_t kHorizontalOdom = -16;
 
 inline constexpr std::int8_t kExtensionA = 10;  // from newbot-mechanism_tests (string lift)
 inline constexpr std::int8_t kExtensionB = -9;  // from newbot-mechanism_tests
+inline constexpr std::int8_t kExtensionRotation = 11; // center of the elevator shaft, 1:1 with the motor. Up is positive.
 
 inline constexpr std::int8_t kArmPivot = 7;     // from newbot-mechanism_tests (red cartridge)
 

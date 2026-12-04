@@ -35,7 +35,7 @@ void red_snacky_main() {
     slam_preload();
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .maxCorrection = 3, .pushPower = 0, .holdPower = 40}); // again, before the donut
     telemetry::mark(1008);
-    chassis.donut(180, 1650, {.forwards = false, .slowSpeed = 29, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240});
+    chassis.donut(180, 1650, {.forwards = false, .slowSpeed = 29, .earlyExitRange = 2, .stallInner = 100, .kP = 40, .kD = 200, .exitHold = 100});
     telemetry::mark(1009);
     score(kPreloadScore);
     wait_claw_low();
@@ -55,13 +55,13 @@ void red_snacky_main() {
     telemetry::mark(1015);
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(1016);
-    chassis.donut(-90, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240});
+    chassis.donut(-90, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 2, .stallInner = 100, .kP = 40, .kD = 200, .exitHold = 100});
     telemetry::mark(1017);
     score(kCupPin1Score);
     wait_claw_low();
-    chassis.moveToPoint(119.15, 113.7, 900, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (120, 120), note: Claw on yellow pin (120, 120). Snapped (robot at 113.7); RedSnacky stopped 0.75 in short, at 112.95, if the grab suffers. Mechanism: wait_homed() before the drive; claw::grab() within the last inch; the 100 ms lets the pneumatics bite before the arm whips back; then aim(stage(3)) while backing. Aim right -1 in (1 in to the robot's left as it drives in; -0.5 still landed a little right, run 126): at +1 the claw closed 1.5-2 in right of the pin (run 121; LemLib turns the robot toward the shifted spot, so the claw moves ~1.6-2x the aim), and the user saw it well right. Tune it on the field. Aim right 0 (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
+    chassis.moveToPoint(119.65, 113.7, 900, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (120, 120), note: Claw on yellow pin (120, 120). Snapped (robot at 113.7); RedSnacky stopped 0.75 in short, at 112.95, if the grab suffers. Mechanism: wait_homed() before the drive; claw::grab() within the last inch; the 100 ms lets the pneumatics bite before the arm whips back; then aim(stage(3)) while backing. Aim right -1 in (1 in to the robot's left as it drives in; -0.5 still landed a little right, run 126): at +1 the claw closed 1.5-2 in right of the pin (run 121; LemLib turns the robot toward the shifted spot, so the claw moves ~1.6-2x the aim), and the user saw it well right. Tune it on the field. Aim right 0 (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
     telemetry::mark(1018);
-    grab_near(119.15, 113.7);
+    grab_near(119.65, 113.7);
     chassis.waitUntilDone();
     telemetry::mark(1019);
     pros::delay(100);
@@ -81,7 +81,7 @@ void red_snacky_main() {
     telemetry::mark(1026);
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .maxCorrection = 3, .pushPower = 0, .holdPower = 40}); // again, before the donut
     telemetry::mark(1027);
-    chassis.donut(0, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
+    chassis.donut(0, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 2, .stallInner = 100, .kP = 40, .kD = 200, .exitHold = 100});
     telemetry::mark(1028);
     score(kCupPin2Score);
     wait_claw_low();
@@ -108,7 +108,7 @@ void red_snacky_main() {
     telemetry::mark(1037);
     chassis.setPoseFromGoal(120, 48, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(1038);
-    chassis.donut(0, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
+    chassis.donut(0, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 2, .stallInner = 100, .kP = 40, .kD = 200, .exitHold = 100});
     telemetry::mark(1039);
     score(kWallPin1Score);
     wait_claw_low();
@@ -158,7 +158,7 @@ void red_snacky_mirror_main() {
     slam_preload();
     chassis.setPoseFromGoal(96, 120, {.distance = 7.17, .maxCorrection = 3, .pushPower = 0, .holdPower = 40});
     telemetry::mark(1008);
-    chassis.donut(90, 1650, {.forwards = false, .slowSpeed = 29, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240});
+    chassis.donut(90, 1650, {.forwards = false, .slowSpeed = 29, .earlyExitRange = 2, .stallInner = 100, .kP = 40, .kD = 200, .exitHold = 100});
     telemetry::mark(1009);
     score(kPreloadScore);
     wait_claw_low();
@@ -178,13 +178,13 @@ void red_snacky_mirror_main() {
     telemetry::mark(1015);
     chassis.setPoseFromGoal(96, 120, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(1016);
-    chassis.donut(0, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240});
+    chassis.donut(0, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 2, .stallInner = 100, .kP = 40, .kD = 200, .exitHold = 100});
     telemetry::mark(1017);
     score(kCupPin1Score);
     wait_claw_low();
-    chassis.moveToPoint(113.7, 120.85, 900, {.minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.moveToPoint(113.7, 121.35, 900, {.minSpeed = 1, .earlyExitRange = 0.5});
     telemetry::mark(1018);
-    grab_near(113.7, 120.85);
+    grab_near(113.7, 121.35);
     chassis.waitUntilDone();
     telemetry::mark(1019);
     pros::delay(100);
@@ -204,7 +204,7 @@ void red_snacky_mirror_main() {
     telemetry::mark(1026);
     chassis.setPoseFromGoal(96, 120, {.distance = 7.17, .maxCorrection = 3, .pushPower = 0, .holdPower = 40});
     telemetry::mark(1027);
-    chassis.donut(-90, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
+    chassis.donut(-90, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 2, .stallInner = 100, .kP = 40, .kD = 200, .exitHold = 100});
     telemetry::mark(1028);
     score(kCupPin2Score);
     wait_claw_low();
@@ -231,7 +231,7 @@ void red_snacky_mirror_main() {
     telemetry::mark(1037);
     chassis.setPoseFromGoal(48, 120, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(1038);
-    chassis.donut(-90, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
+    chassis.donut(-90, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 2, .stallInner = 100, .kP = 40, .kD = 200, .exitHold = 100});
     telemetry::mark(1039);
     score(kWallPin1Score);
     wait_claw_low();

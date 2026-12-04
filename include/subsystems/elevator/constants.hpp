@@ -11,6 +11,9 @@ namespace subsystems::elevator::constants {
 inline constexpr double kArmLengthCm = 29.0;                         // arm pivot axis to claw
 inline constexpr double kArmPivotMotorRotationsPerArmRotation = 1.0; // direct drive
 inline constexpr double kExtensionMotorRotationsPerCm = (1100.0 / 360.0) / 33.0; // measured: 1100 motor deg raises it 33 cm (10.8 cm/rev)
+// Lift rotation sensor on the center of the elevator shaft, 1:1 with the motor output (2026-12-04). The PID reads it
+// in motor degrees, so the cm math above stays put. 100 centidegrees = 1 motor degree. Up reads positive.
+inline constexpr double kExtensionRotationCentidegPerMotorDeg = 100.0;
 
 // Commanded speeds (motor rpm).
 inline constexpr int kExtensionMaxRpm = 600;
@@ -52,19 +55,20 @@ struct Setpoint {
 inline constexpr std::array<Setpoint, 8> kStageSetpoints{{
     {0.0, 30.0},               // home / intake: PID to 30 deg, then pushed onto the hardstop
     {3.0, kArmScoreLowDeg},    // L1  20.5 cm (lift 3 cm up: new-robot found 0 / 17.5 cm too low)
-    {20.0, kArmScoreLowDeg},   // L2  36.0 cm
+    // Live pose L 22 / A 307.8 (2026-12-05). Past 270, so only the 3.5 deg slack is added: it sits at 307.8.
+    {22.0, 311.3},             // L2
     // L3-L6 are the driver's tuned presets (2026-12-03), now the base for driver, skills and the 15 s auton alike:
     // L3 1 in higher, L4 1 cm lower with the chain bar 1 deg toward vertical, L5 and L6 2 in lower.
-    {2.54, kArmScoreHighDeg},          // L3  55.5 cm (was lift 0)
-    {15.8, kArmScoreHighDeg - 1.0},    // L4  ~69.4 cm (was 16.8 at 228)
-    {33.8 - 2 * 2.54, kArmScoreHighDeg}, // L5  81.9 cm (was 33.8)
+    {4.54, kArmScoreHighDeg},          // L3  57.5 cm (was 2.54)
+    {17.3, kArmScoreHighDeg - 1.0},    // L4 (2026-12-05)
+    {33.8 - 2 * 2.54 + 2.0, kArmScoreHighDeg}, // L5  83.9 cm (was 28.72)
     {50.8 - 2 * 2.54, kArmScoreHighDeg}, // L6  98.9 cm (was 50.8)
     // L7 from the FRONT (2026-12-02), so the driver can back straight away after scoring: the chain bar forward and up at
     // 155 deg (claw ~6.2 in ahead of the robot's centre, over the goal with the robot's front against it), the lift
     // making up the height. Same claw-tip height as the old behind L7 (67.8 at 228): 39.6 + 60.9 - 29 cos 155 = 126.8.
     // Chain bar 5 deg closer to vertical (2026-12-03, was 155): tip 127.7 cm, 2.3 cm less far forward.
-    // Another 3 deg closer (2026-12-04, was 160), then 20 deg higher (183).
-    {60.9, 183.0},             // L7, in front
+    // Another 3 deg closer (2026-12-04, was 160).
+    {60.9, 163.0},             // L7 121.0 cm, in front
 }};
 inline constexpr int kTopStage = static_cast<int>(kStageSetpoints.size()) - 1;
 // Autons' L3 on an alliance goal (macros::stage(3, 0)), the match auton's cup pin 2: the claw at the low angle (312)
@@ -72,9 +76,10 @@ inline constexpr int kTopStage = static_cast<int>(kStageSetpoints.size()) - 1;
 // angle (L2's 20 + 17 per stage, the one tried for a day on 2026-12-01); kAllianceL3LowerCm less, to get it closer to
 // the post. The high-arm version swung 228 overshot to ~233 (runs 142 / 144). Neutral goals keep L3 at the high arm
 // (see kNeutralL3ArmDeg). Driver control's alliance L3 uses it too, and it's 1 in higher like the other L3s
-// (2026-12-03): 36.5 cm.
+// (2026-12-03): 36.5 cm. Chain bar 5 deg less (2026-12-05): sits at 303.5, was 308.5. L1 stays at 312.
+// Lift 2 cm higher (2026-12-05): 38.5 cm.
 inline constexpr double kAllianceL3LowerCm = 3.0;
-inline constexpr Setpoint kAllianceL3Setpoint{37.0 - kAllianceL3LowerCm + 2.54, kArmScoreLowDeg};
+inline constexpr Setpoint kAllianceL3Setpoint{37.0 - kAllianceL3LowerCm + 2.54 + 2.0, kArmScoreLowDeg - 5.0};
 // Neutral goals (tier 1), as tuned on the 15 s auton (2026-12-02): the lift kNeutralLiftTrimCm (0.75 in) under the usual
 // kGoalTierStepCm offset, and L3 another kNeutralL3LowerCm lower with the chain bar at kNeutralL3ArmDeg (228's fast
 // swing overshoots). Driver control's neutral stages use them too (2026-12-03).
@@ -92,6 +97,9 @@ inline constexpr int kL6ArmWaitMs = 3000;
 // Scoring (L1 release): after the claw opens, wait this long and raise the lift this far.
 inline constexpr int kOuttakeRaiseDelayMs = 300;
 inline constexpr double kOuttakeRaiseCm = 11.0;
+// L6 goes to at least this (L7's lift) before the chain bar starts home. L5 climbs only a third of that gap.
+// The lift stays there until the bar passes vertical, then comes down. A goal already higher keeps its lift.
+inline constexpr double kHighScoreReturnLiftCm = 60.9;
 // Clamping the claw (L2 or X) raises the lift to at least this height, kClampLiftDelayMs after
 // the clamp, so the cup doesn't drag on the floor. It doesn't change the selected stage.
 inline constexpr double kClampLiftCm = 9.0;
