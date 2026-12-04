@@ -41,6 +41,11 @@ constexpr Score kSkillsCupPin2Score{.drop_ms = kSkillsDropMs, .lower_below_arm_d
                                     .settle_ms = kSkillsL3SettleMs};
 constexpr Score kSkillsPreloadScore{.drop_ms = kPreloadScore.drop_ms, .push_down_cm = kPreloadScore.push_down_cm,
                                     .lower_below_arm_deg = 0.0, .settle_ms = kSkillsSettleMs};
+// Goal 1a's and goal 2's preloads push the lift kSkillsPreloadExtraPushCm further down onto the post (2026-12-04).
+constexpr double kSkillsPreloadExtraPushCm = 2.0;
+constexpr Score kSkillsPreloadPushScore{.drop_ms = kPreloadScore.drop_ms,
+                                        .push_down_cm = kPreloadScore.push_down_cm + kSkillsPreloadExtraPushCm,
+                                        .lower_below_arm_deg = 0.0, .settle_ms = kSkillsSettleMs};
 int goal1a_level = 0;
 int goal2_level = 0;
 int goal0_level = 0;
@@ -125,7 +130,7 @@ void skills_loop_test_start() {
     wait_until(preload_ready, 800);
     chassis.donut(0, 1200, {.forwards = false, .earlyExitRange = 2, .kP = 40, .kD = 240, .exitHold = 80});
     telemetry::mark(1008);
-    score(kSkillsPreloadScore);
+    score(kSkillsPreloadPushScore);
     wait_claw_low();
     raise_for_wall_pin(kSkillsWallPinArmDeg);
     chassis.moveToPoint(135.5, 49, 700, {.minSpeed = 100, .earlyExitRange = 0.5}); // claw on yellow pin (141.8, 48), note: Into the wall at 80/127 (the user, for skills; the match uses 100): min speed 80 so the drive doesn't slow toward the pin, then push on at 80/127 until it stops against the wall (up to 400 ms), so the claw seats on the wall pin (match run 126). No slowdown (was 0.3) so it rams at speed. Aim right 0 (was -1, 2026-12-04): the -1 made up for the first donut overshooting (the drive started ~0.6 in right at +4-5 deg; run 170 still reached the wall right of the pin, twisted to 8.3 deg). With that donut exiting at 10 deg it should start straight, and on this ~8 in drive -1 would put the claw ~1.7 in left. If it still lands right, try -0.5. Ram 90/127 (min speed and push, was 80; 2026-12-04, run 174, the user: "go in a bit harder (+10)"). Back to 80/127 (2026-12-04, the user: "go in slower 80 instead"). Ram 90/127 again (2026-12-04, the user: "push wall pin ram back to 90/127"). Aim right -2 (2026-12-04, the user: "offset the wall pin 2 inches to the left"): in runs 194-196 the drive in stayed straight and the robot twisted to -10...-16 deg only as the claw met the pin (x ~134), so the pin was catching the claw's left side. Ram 100/127 (2026-12-04, the user). Aim right -1 (2026-12-04, run 200, the user: "move the left wall pin right by 1 inch").
@@ -245,7 +250,7 @@ void skills_loop_test_transition() {
     wait_until(preload_ready, 800);
     chassis.donut(0, 1200, {.forwards = false, .earlyExitRange = 2, .kP = 40, .kD = 240, .exitHold = 80});
     telemetry::mark(3011);
-    score(kSkillsPreloadScore);
+    score(kSkillsPreloadPushScore);
     wait_claw_low();
     raise_for_wall_pin(kSkillsWallPinArmDeg);
     chassis.moveToPoint(135.5, 97.5, 700, {.minSpeed = 100, .earlyExitRange = 0.5}); // claw on yellow pin (141.8, 96), note: Into the wall at 80/127 (the user, for skills; the match uses 100): min speed 80 so the drive doesn't slow toward the pin, then push on at 80/127 until it stops against the wall (up to 400 ms), so the claw seats on the wall pin (match run 126). Aim right -1.5 (1.5 in to the robot’s left; the user, 2026-12-04). Ram 90/127 (min speed and push, was 80; 2026-12-04, run 174, the user: "go in a bit harder (+10)"). Back to 80/127 (2026-12-04, the user: "go in slower 80 instead"). Ram 90/127 again (2026-12-04, the user: "push wall pin ram back to 90/127"). Ram 100/127 (2026-12-04, the user).
