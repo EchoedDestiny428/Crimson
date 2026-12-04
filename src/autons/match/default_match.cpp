@@ -13,9 +13,9 @@ void setup() {
 // Cup pin 1 as skills scores it (2026-12-04): aimed in two moves so the swing doesn't jerk the robot back onto the goal
 // as it rams in. The chain bar goes to vertical and hangs while the lift rises (to kCupPin1AfterLiftFraction of it,
 // then kCupPin1HangMs), then one steady kCupPin1SwingDegPerS swing to 312, which can finish during the donut.
-constexpr double kCupPin1AfterLiftFraction = 0.6; // was 0.75 (2026-12-04, faster)
+constexpr double kCupPin1AfterLiftFraction = 0.75;
 constexpr std::uint32_t kCupPin1HangMs = 0;        // was 100 (2026-12-04, faster)
-constexpr float kCupPin1SwingDegPerS = 260.0f;   // was 120, then 200 (2026-12-04, faster)
+constexpr float kCupPin1SwingDegPerS = 200.0f;   // was 120 (2026-12-04, faster; 260 tried)
 constexpr std::uint32_t kCupPin1AimMaxMs = 3000;
 
 void aim_cup_pin_1() {
