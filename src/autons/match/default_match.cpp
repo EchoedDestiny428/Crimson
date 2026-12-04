@@ -23,6 +23,12 @@ void aim_cup_pin_1() {
                          kCupPin1HangMs, kCupPin1SwingDegPerS, kCupPin1AimMaxMs);
 }
 
+// The preload scored as skills scores its preloads (2026-12-04): kPreloadScore (push 7.5 cm down to 0, open, 350 ms,
+// home) with skills' kMatchPreloadSettleMs after the arm is steady, before the claw opens.
+constexpr std::uint32_t kMatchPreloadSettleMs = 100;
+constexpr Score kMatchPreloadScore{.drop_ms = kPreloadScore.drop_ms, .push_down_cm = kPreloadScore.push_down_cm,
+                                   .lower_below_arm_deg = 0.0, .settle_ms = kMatchPreloadSettleMs};
+
 // Before cup pin 1's score: the arm has left the vertical hang for the goal, so the claw doesn't open early.
 void wait_cup_pin_1_swung() {
     wait_until(
@@ -58,7 +64,7 @@ void red_snacky_main() {
     telemetry::mark(1008);
     chassis.donut(180, 1650, {.forwards = false, .slowSpeed = 29, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240});
     telemetry::mark(1009);
-    score(kPreloadScore); // from the 7.5 cm hover the lift slams down to 0, then the claw opens and it homes
+    score(kMatchPreloadScore); // from the 7.5 cm hover the lift slams down to 0, then the claw opens and it homes
     wait_claw_low();
     chassis.moveToPoint(102.3, 95.5, 900, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (96, 96), note: Claw on yellow pin (96, 96). Snapped (robot at 102.3); RedSnacky stopped 0.75 in short, at 103.05, if the grab suffers. Exit 0.5 in: done within half an inch instead of LemLib's settle. Mechanism: wait_homed() before this drive; claw::grab() when within 1 in (clamp in the last inch); then aim(stage(2)) while backing onto the goal. Aim right -1 in (1 in to the robot's left as it drives in; -0.5 still landed a little right, run 126): at +1 the claw closed 1.5-2 in right of the pin (run 121; LemLib turns the robot toward the shifted spot, so the claw moves ~1.6-2x the aim), and the user saw it well right. Tune it on the field. Aim right 0 (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
     telemetry::mark(1010);
@@ -181,7 +187,7 @@ void red_snacky_mirror_main() {
     telemetry::mark(1008);
     chassis.donut(90, 1650, {.forwards = false, .slowSpeed = 29, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240});
     telemetry::mark(1009);
-    score(kPreloadScore); // from the 7.5 cm hover the lift slams down to 0, then the claw opens and it homes
+    score(kMatchPreloadScore); // from the 7.5 cm hover the lift slams down to 0, then the claw opens and it homes
     wait_claw_low();
     chassis.moveToPoint(96.5, 102.3, 900, {.minSpeed = 1, .earlyExitRange = 0.5});
     telemetry::mark(1010);
