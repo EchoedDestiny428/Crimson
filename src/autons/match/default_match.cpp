@@ -301,7 +301,7 @@ void red_snacky_mirror_main() {
 void run() {
     telemetry::route("default #760e43da");
     chassis.setPose(135.4, 72, 90);
-    drop_at_deadline(kMatchAutonMs);
+    // No drop_at_deadline (2026-12-04): the last pin stays clamped at the end instead of dropping at 14.98 s.
     grab_now();
     flick_side_toggles();
     red_snacky_main();
@@ -310,7 +310,7 @@ void run() {
 void run_mirror() {
     telemetry::route("default mirror");
     chassis.setPose(72, 135.4, 180);
-    drop_at_deadline(kMatchAutonMs);
+    // No drop_at_deadline (2026-12-04): the last pin stays clamped at the end instead of dropping at 14.98 s.
     grab_now();
     flick_side_toggles();
     red_snacky_mirror_main();
