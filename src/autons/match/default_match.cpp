@@ -24,6 +24,15 @@ void aim_cup_pin(macros::Pose pose) {
                          kCupPinSwingDegPerS, kCupPinAimMaxMs);
 }
 
+// Cup pin 2 kCupPin2RaiseCm (3 cm) above the shared pose (2026-12-04): 37.0 cm at 312.
+constexpr double kCupPin2RaiseCm = 3.0;
+
+macros::Pose match_cup_pin_2_pose() {
+    macros::Pose pose = cup_pin_2_pose();
+    pose.lift_cm += kCupPin2RaiseCm;
+    return pose;
+}
+
 // The preload scored as skills scores its preloads (2026-12-04): kPreloadScore (push 7.5 cm down to 0, open, 350 ms,
 // home) with skills' kMatchPreloadSettleMs after the arm is steady, before the claw opens.
 constexpr std::uint32_t kMatchPreloadSettleMs = 100;
@@ -106,7 +115,7 @@ void red_snacky_main() {
     telemetry::mark(1020);
     chassis.moveToPoint(120, 96, 550, {.forwards = false}); // red goal 2, note: Red goal 2, third pin. Slowdown 0.7 (was 0.6: run 99 hit the goal at 24 in/s with the L3 swing landing in the push, which rocked it so the reset never saw it still and was skipped). Re-seat before the donut: puts the pose back on goal 2 even when the reset was skipped (run 99: 1.1 in off, so the wall-pin-5 drive came in too close, got no heading correction and ended 4 in low, 18 deg off). Mechanism: score during the donut, then wait until the claw is low before driving at the wall. Donut 127/25, the robot default since 2026-11-28 (at 127/35 the donuts slipped off their goals: runs 53, 55, 57; at 127/25 p3 stayed on). Min inner 25 = the slow speed (only if the PD is taken off). Donut 1450 ms (was 1300: run 107 took 1.15 s, and the PD may wait on LemLib 3 deg / 150 ms exit), so a start 10-15 deg late still finishes. Donut to 0 faces the wall pin. Donut PD kP 40 / kD 240, exit 2 (setting E of the run 115 bench: within 0.6 deg of the heading 0.5 s after the exit on every cw repeat, about as fast as exit 6 at full split, which ended 4-5 deg past). Min inner is left out of the code with kP set. Hold into the goal 40 (run 50: with the drive off after the reset, the arm finishing its swing on the goal rocked the robot forward off it and the donut never grabbed): keep pushing in until the donut takes over. Stall rescue 100: if the donut stops turning (a jammed or slipping seat: run 99 p7, run 98 p1), the inside wheels drive at 100 for a moment to break it free. Exit hold 80 ms: keeps the donut PID and its push into the goal running past the exit until under 20 deg/s, so it stops on the post instead of sliding 0.5-0.7 in off it (run 118), which put the claw off the wall pin on the short wall-pin drive. Exit 4 (was 2): after the exit the PD donut keeps turning another 3.2-5 deg (runs 120, 121), so at exit 2 it ended 1-3 deg past; at 4 the coast should land on the heading. Donut exit: the robot-wide 6 (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
     telemetry::mark(1021);
-    aim_cup_pin(cup_pin_2_pose());
+    aim_cup_pin(match_cup_pin_2_pose());
     chassis.waitUntil(5.31);
     telemetry::mark(1022);
     chassis.cancelMotion();
@@ -160,7 +169,7 @@ void red_snacky_main() {
     grab_wait();
     chassis.moveToPoint(120, 48, 500, {.forwards = false}); // goal 1, note: Neutral goal 1a again, 15 in back from the wall pin: most of it slowed (the slow part has to start 2 in before its exit line). Mechanism: score (wait arrived, drop). The 250 ms is the scoring dwell; the auton ends here.
     telemetry::mark(1043);
-    macros::aim(macros::stage(3, kNeutral));
+    // The last wall pin is only grabbed and backed away with, not scored (2026-12-04): no aim, reset or release.
     chassis.waitUntil(5.43);
     telemetry::mark(1044);
     chassis.cancelMotion();
@@ -169,11 +178,6 @@ void red_snacky_main() {
     telemetry::mark(1046);
     chassis.waitUntilDone();
     telemetry::mark(1047);
-    chassis.setPoseFromGoal(120, 48, {.distance = 7.17});
-    telemetry::mark(1048);
-    release_when_arrived();
-    pros::delay(250);
-    telemetry::mark(1049);
 }
 
 void red_snacky_mirror_main() {
@@ -229,7 +233,7 @@ void red_snacky_mirror_main() {
     telemetry::mark(1020);
     chassis.moveToPoint(96, 120, 550, {.forwards = false});
     telemetry::mark(1021);
-    aim_cup_pin(cup_pin_2_pose());
+    aim_cup_pin(match_cup_pin_2_pose());
     chassis.waitUntil(5.31);
     telemetry::mark(1022);
     chassis.cancelMotion();
@@ -283,7 +287,7 @@ void red_snacky_mirror_main() {
     grab_wait();
     chassis.moveToPoint(48, 120, 500, {.forwards = false});
     telemetry::mark(1043);
-    macros::aim(macros::stage(3, kNeutral));
+    // The last wall pin is only grabbed and backed away with, not scored (2026-12-04): no aim, reset or release.
     chassis.waitUntil(5.43);
     telemetry::mark(1044);
     chassis.cancelMotion();
@@ -292,11 +296,6 @@ void red_snacky_mirror_main() {
     telemetry::mark(1046);
     chassis.waitUntilDone();
     telemetry::mark(1047);
-    chassis.setPoseFromGoal(48, 120, {.distance = 7.17});
-    telemetry::mark(1048);
-    release_when_arrived();
-    pros::delay(250);
-    telemetry::mark(1049);
 }
 
 void run() {
