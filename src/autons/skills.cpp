@@ -39,7 +39,7 @@ constexpr Score kSkillsParkScore{.drop_ms = kSkillsDropMs, .raise_cm = constants
                                  .settle_ms = kSkillsSettleMs};
 constexpr Score kSkillsCupPin2Score{.drop_ms = kSkillsDropMs, .lower_below_arm_deg = 260.0, .wait_rocking = true,
                                     .settle_ms = kSkillsL3SettleMs};
-constexpr Score kSkillsPreloadScore{.drop_ms = kPreloadScore.drop_ms, .push_down_cm = kPreloadScore.push_down_cm,
+constexpr Score kSkillsPreloadScore{.drop_ms = kPreloadScore.drop_ms, .push_down_cm = kPreloadLiftCm,
                                     .lower_below_arm_deg = 0.0, .settle_ms = kSkillsSettleMs};
 int goal1a_level = 0;
 int goal2_level = 0;

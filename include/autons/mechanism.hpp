@@ -37,7 +37,7 @@ struct Score {
     bool wait_rocking = false;          // also wait for the robot to stop rocking first (macros::wait_rocking_stopped)
     std::uint32_t settle_ms = 0;        // then this much longer before the claw opens
 };
-inline constexpr Score kPreloadScore{.drop_ms = 350, .push_down_cm = kPreloadLiftCm, .lower_below_arm_deg = 0.0};
+inline constexpr Score kPreloadScore{.drop_ms = 350, .lower_below_arm_deg = 0.0};
 inline constexpr Score kCupPin1Score{.drop_ms = 75};
 inline constexpr Score kCupPin2Score{.drop_ms = 100, .lower_below_arm_deg = 260.0};
 inline constexpr Score kWallPin1Score{.push_down_cm = 5.0};
@@ -75,5 +75,6 @@ double preload_lift_cm(int tier);
 void swing_preload(double lift_cm, float max_speed_deg_s = 0.0f);
 void swing_onto_back_stop(double lift_cm, float max_speed_deg_s = 0.0f);
 bool preload_ready();
+void slam_preload();
 
 }
