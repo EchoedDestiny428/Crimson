@@ -291,7 +291,7 @@ void home_when_below_y(float y) {
 void score(const Score& how) {
     wait_until(arm_sent, kArmSentMaxMs);
     if (how.push_down_cm > 0.0) {
-        lift_to(std::max(0.0, macros::target_now().lift_cm - how.push_down_cm));
+        lift_to(std::max(how.push_floor_cm, macros::target_now().lift_cm - how.push_down_cm));
     }
     wait_ready(kScoreReadyMaxMs);
     if (how.wait_rocking) {

@@ -36,6 +36,7 @@ struct Score {
     double park_arm_deg = 0.0;          // > 0: the arm parks here instead of homing
     bool wait_rocking = false;          // also wait for the robot to stop rocking first (macros::wait_rocking_stopped)
     std::uint32_t settle_ms = 0;        // then this much longer before the claw opens
+    double push_floor_cm = 0.0;         // the push-down goes no lower than this (below 0 drives the lift into its bottom)
 };
 inline constexpr Score kPreloadScore{.drop_ms = 350, .push_down_cm = kPreloadLiftCm, .lower_below_arm_deg = 0.0};
 inline constexpr Score kCupPin1Score{.drop_ms = 75};
