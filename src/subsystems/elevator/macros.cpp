@@ -42,7 +42,7 @@ constexpr double kRaiseDoneCm = 1.5;
 constexpr std::uint32_t kHomeReleaseTimeoutMs = 2000;
 bool release_at_home = false;
 std::uint32_t home_at_ms = 0;
-constexpr std::uint32_t kRaiseTimeoutMs = 1000;
+constexpr std::uint32_t kRaiseTimeoutMs = 200; // the lift-up's longest wait before the home (was 1000, 2026-12-04)
 Score score = Score::Idle;
 std::uint32_t score_at_ms = 0;
 
