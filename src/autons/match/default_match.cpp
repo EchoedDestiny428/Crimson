@@ -14,8 +14,8 @@ void setup() {
 // as it rams in. The chain bar goes to vertical and hangs while the lift rises (to kCupPin1AfterLiftFraction of it,
 // then kCupPin1HangMs), then one steady kCupPin1SwingDegPerS swing to 312, which can finish during the donut.
 constexpr double kCupPin1AfterLiftFraction = 0.75;
-constexpr std::uint32_t kCupPin1HangMs = 100;
-constexpr float kCupPin1SwingDegPerS = 120.0f;
+constexpr std::uint32_t kCupPin1HangMs = 0;        // was 100 (2026-12-04, faster)
+constexpr float kCupPin1SwingDegPerS = 200.0f;   // was 120 (2026-12-04, faster)
 constexpr std::uint32_t kCupPin1AimMaxMs = 3000;
 
 void aim_cup_pin_1() {
