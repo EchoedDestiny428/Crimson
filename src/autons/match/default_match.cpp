@@ -31,6 +31,13 @@ constexpr double kMatchPreloadRaiseCm = 1.27;
 constexpr Score kMatchPreloadScore{.drop_ms = kPreloadScore.drop_ms, .push_down_cm = kPreloadScore.push_down_cm,
                                    .lower_below_arm_deg = 0.0, .settle_ms = kMatchPreloadSettleMs};
 
+// Cup pin 2 scored with skills' timing (2026-12-04, its kSkillsCupPin2Score): the arm steady, then the robot done
+// rocking, kMatchCupPin2SettleMs more, open, kMatchCupPin2DropMs, and the lift held until the arm is back past 260.
+constexpr std::uint32_t kMatchCupPin2SettleMs = 200;
+constexpr std::uint32_t kMatchCupPin2DropMs = 200;
+constexpr Score kMatchCupPin2Score{.drop_ms = kMatchCupPin2DropMs, .lower_below_arm_deg = kCupPin2Score.lower_below_arm_deg,
+                                   .wait_rocking = true, .settle_ms = kMatchCupPin2SettleMs};
+
 // Before cup pin 1's score: the arm has left the vertical hang for the goal, so the claw doesn't open early.
 void wait_cup_pin_1_swung() {
     wait_until(
@@ -113,7 +120,7 @@ void red_snacky_main() {
     telemetry::mark(1027);
     chassis.donut(0, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
     telemetry::mark(1028);
-    score(kCupPin2Score);
+    score(kMatchCupPin2Score);
     wait_claw_low();
     raise_for_wall_pin();
     chassis.moveToPoint(135.5, 97, 650, {.minSpeed = 80, .earlyExitRange = 0.5}); // claw on yellow pin (141.8, 96), note: Claw on wall pin 5. Turns toward goal 1a right away: with its nose ~1 in from the wall, the turn runs a corner into the wall and the wall cups (on purpose: it levers the pin out of its holder). Mechanism: aim_lift({6 cm, 30 deg}) before the drive; claw grab on arrival; aim(stage(2, neutral)) during the turn and the drive to goal 1a. Into the wall at 100/127 (the user, after trying 127): min speed 100 so the drive doesn't slow toward the pin, then push on at 100/127 until it stops against the wall (up to 400 ms); the claw only seats on the wall pin when the robot rams the wall (run 126). Aim right -1 in, as the cup-pins (the user); on this ~8 in drive LemLib barely steers (it stops steering inside 7.5 in), so tune it from the log. Ram 80/127 (min speed 80, push 80) (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
@@ -236,7 +243,7 @@ void red_snacky_mirror_main() {
     telemetry::mark(1027);
     chassis.donut(-90, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
     telemetry::mark(1028);
-    score(kCupPin2Score);
+    score(kMatchCupPin2Score);
     wait_claw_low();
     raise_for_wall_pin();
     chassis.moveToPoint(95, 135.5, 650, {.minSpeed = 80, .earlyExitRange = 0.5});
