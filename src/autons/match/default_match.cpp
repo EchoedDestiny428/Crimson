@@ -225,7 +225,7 @@ void red_snacky_mirror_main() {
     score(Score{}); // open, then home with the lift held until the arm is past 180
     telemetry::mark(1038);
     // Then (2026-12-05): the default's ending mirrored, a donut around the goal to heading 180.
-    chassis.donut(180, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240});
+    chassis.donut(-90, 1800, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240});
 }
 
 void run() {
