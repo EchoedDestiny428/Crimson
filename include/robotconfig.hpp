@@ -13,7 +13,6 @@ extern display::Dashboard dashboard;
 extern pros::MotorGroup left_motors;
 extern pros::MotorGroup right_motors;
 extern pros::MotorGroup extension_motors;
-extern pros::Rotation extension_rotation; // on the lift shaft; the lift PID reads this, not the motor encoders
 extern pros::MotorGroup arm_pivot_motor;
 extern pros::MotorGroup side_toggle_motors; // left and right side toggle
 extern telemetry::Logger logger;

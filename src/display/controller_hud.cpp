@@ -18,8 +18,8 @@ bool buzz_pending = false;
 
 }
 
-// Line 1: lift cm and arm deg. Line 2: lift rotation-sensor angle (deg, 0–360) and absolute position
-// (rotations), the goal and the selected stage. Line 3: the setpoints
+// Line 1: lift cm and arm deg. Line 2: piece height, the goal and the
+// selected stage. Line 3: the setpoints
 // being driven to (stage, lift cm, arm deg), or the hottest motor while one overheats.
 void update() {
     if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_UP) &&
@@ -53,11 +53,7 @@ void update() {
             const macros::Pose preset = macros::preset_now();
             controller.print(1, 0, "SET%d L%4.1f A%5.1f", macros::selected_stage_now(), preset.lift_cm, preset.arm_deg);
         } else {
-            const std::int32_t angle_ticks = extension_rotation.get_angle();
-            const std::int32_t position_ticks = extension_rotation.get_position();
-            const double angle_deg = angle_ticks == PROS_ERR ? 0.0 : angle_ticks / 100.0;
-            const double rotations = position_ticks == PROS_ERR ? 0.0 : position_ticks / 36000.0;
-            controller.print(1, 0, "a%5.1f r%5.2f %c%d", angle_deg, rotations, kGoal[macros::goal_tier_now()],
+            controller.print(1, 0, "tip%5.1f %c SEL%d  ", macros::tip_now(), kGoal[macros::goal_tier_now()],
                              macros::selected_stage_now());
         }
     } else if (!display::motor_temps::print_warning(2)) {

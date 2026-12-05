@@ -1,7 +1,7 @@
 {
   "py/object": "pros.conductor.project.Project",
   "py/state": {
-    "project_name": "Actualcode",
+    "project_name": "Max Left",
     "target": "v5",
     "templates": {
       "hot-cold-asset": {
@@ -642,7 +642,7 @@
       }
     },
     "upload_options": {
-      "description": "Right presets and 15s",
+      "description": "Z for a reason",
       "remote_name": "snack",
       "slot": 1
     },
