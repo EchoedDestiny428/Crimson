@@ -43,6 +43,10 @@ constexpr std::uint32_t kHomeReleaseTimeoutMs = 2000;
 bool release_at_home = false;
 std::uint32_t home_at_ms = 0;
 constexpr std::uint32_t kRaiseTimeoutMs = 200; // the lift-up's longest wait before the home (was 1000, 2026-12-04)
+// L5 and L6 go further up before the home (2026-12-05): kHighOuttakeRaiseCm instead of kOuttakeRaiseCm (11), waiting up
+// to kHighRaiseTimeoutMs for it, so the claw clears the taller stack before the arm swings home.
+constexpr double kHighOuttakeRaiseCm = 20.0;
+constexpr std::uint32_t kHighRaiseTimeoutMs = 600;
 Score score = Score::Idle;
 std::uint32_t score_at_ms = 0;
 
@@ -328,12 +332,15 @@ void update() {
         current_stage = -1;
     } else if (score == Score::Opened &&
                now - score_at_ms >= static_cast<std::uint32_t>(constants::kOuttakeRaiseDelayMs)) {
-        extension::set_target(extension::target() + constants::extension_cm_to_motor_deg(constants::kOuttakeRaiseCm));
+        const bool high = current_stage == 5 || current_stage == 6;
+        const double raise_cm = high ? kHighOuttakeRaiseCm : constants::kOuttakeRaiseCm;
+        extension::set_target(extension::target() + constants::extension_cm_to_motor_deg(raise_cm));
         score = Score::Raising;
         score_at_ms = now;
     } else if (score == Score::Raising) {
         const double gap_cm = std::fabs(constants::extension_motor_deg_to_cm(extension::target() - extension::height()));
-        if (gap_cm < kRaiseDoneCm || now - score_at_ms >= kRaiseTimeoutMs) {
+        const bool high = current_stage == 5 || current_stage == 6;
+        if (gap_cm < kRaiseDoneCm || now - score_at_ms >= (high ? kHighRaiseTimeoutMs : kRaiseTimeoutMs)) {
             score = Score::Idle;
             go_to_stage(0);
         }
