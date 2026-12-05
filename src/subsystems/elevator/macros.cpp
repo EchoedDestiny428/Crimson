@@ -45,8 +45,8 @@ std::uint32_t home_at_ms = 0;
 constexpr std::uint32_t kRaiseTimeoutMs = 200; // the lift-up's longest wait before the home (was 1000, 2026-12-04)
 // L5 and L6 go further up before the home (2026-12-05): kHighOuttakeRaiseCm instead of kOuttakeRaiseCm (11), waiting up
 // to kHighRaiseTimeoutMs for it, so the claw clears the taller stack before the arm swings home.
-constexpr double kHighOuttakeRaiseCm = 30.0; // was 20
-constexpr std::uint32_t kHighRaiseTimeoutMs = 850; // was 600
+constexpr double kHighOuttakeRaiseCm = 25.0; // was 20, then 30
+constexpr std::uint32_t kHighRaiseTimeoutMs = 725; // was 600, then 850
 Score score = Score::Idle;
 std::uint32_t score_at_ms = 0;
 
