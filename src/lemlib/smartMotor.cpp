@@ -29,11 +29,10 @@ SmartMotor::SmartMotor(pros::MotorGroup* actuator, pros::adi::Encoder* encoder, 
       feedforward(feedforward) {}
 
 SmartMotor::SmartMotor(pros::MotorGroup* actuator, pros::Rotation* rotation, PID controller, float settleRange,
-                       float feedforward, float unitsPerTick)
+                       float feedforward)
     : actuator(actuator),
       encoder(nullptr),
       rotation(rotation),
-      rotationUnitsPerTick(unitsPerTick == 0.0f ? 1.0f : unitsPerTick),
       controller(controller),
       settleRange(settleRange),
       feedforward(feedforward) {}
@@ -72,10 +71,6 @@ void SmartMotor::reset() {
     setPosition(0.0f);
 }
 
-void SmartMotor::setPositionOffset(float offset) {
-    encoderOffset = offset;
-}
-
 void SmartMotor::setPosition(float position) {
     manualPower = 0;
     manual = true;
@@ -83,13 +78,7 @@ void SmartMotor::setPosition(float position) {
         encoder->reset();
         encoderOffset = position;
     } else if (rotation != nullptr) {
-        // Position is the running total. set_position would rename it, which is what changed the rotations number on
-        // the brain. Shift the software zero instead, so this shaft angle reads as `position` and the sensor is left
-        // alone. Angle (0–360) is absolute and is not used here: the lift travels more than one turn.
-        const std::int32_t ticks = rotation->get_position();
-        if (ticks != PROS_ERR) {
-            encoderOffset = position - static_cast<float>(ticks) * rotationUnitsPerTick;
-        }
+        rotation->set_position(static_cast<std::int32_t>(position));
     } else {
         // tare, then read as `position` from here (set_zero_position does not tare)
         actuator->tare_position_all();
@@ -108,7 +97,7 @@ float SmartMotor::getRotation() const {
     }
     if (rotation != nullptr) {
         const std::int32_t value = rotation->get_position();
-        return value == PROS_ERR ? kInvalid : static_cast<float>(value) * rotationUnitsPerTick + encoderOffset;
+        return value == PROS_ERR ? kInvalid : static_cast<float>(value);
     }
 
     if (degreesPerCount > 0.0f) {

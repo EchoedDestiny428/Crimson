@@ -33,11 +33,9 @@ bool l1_overridden = false; // A homed while L1 was held: L1 is ignored until it
 std::array<constants::Setpoint, 8> tuned = constants::kStageSetpoints;
 
 // Scoring after L1 is released: the claw opens, kOuttakeRaiseDelayMs later the lift goes up
-// kOuttakeRaiseCm, and once it is up (or kRaiseTimeoutMs passes) everything goes home. L5 and L6
-// L6 first goes to at least kHighScoreReturnLiftCm and L5 climbs a third of that gap. The chain bar waits for that before it swings
-// at full speed only as far as kHighReturnParkDeg. The lift stays up until the bar passes vertical.
-// L7 (in front) goes vertical with the lift coming down, and stays there until B.
-enum class Score { Idle, Opened, Raising, Parked };
+// kOuttakeRaiseCm, and once it is up (or kRaiseTimeoutMs passes) everything goes home. L7 (in front) instead goes
+// vertical with the lift coming down, and stays there until B.
+enum class Score { Idle, Opened, Raising };
 constexpr double kRaiseDoneCm = 1.5;
 // B: go home, then open the claw once the arm is on the hardstop and the lift is within
 // kRaiseDoneCm of home (or kHomeReleaseTimeoutMs passes). L1 cancels it.
@@ -45,15 +43,8 @@ constexpr std::uint32_t kHomeReleaseTimeoutMs = 2000;
 bool release_at_home = false;
 std::uint32_t home_at_ms = 0;
 constexpr std::uint32_t kRaiseTimeoutMs = 200; // the lift-up's longest wait before the home (was 1000, 2026-12-04)
-// L5/L6: the bar waits for the higher lift, then a full-speed swing stops here on the way home.
-constexpr double kHighReturnParkDeg = 60.0;
-constexpr std::uint32_t kHighReturnRaiseMs = 800;   // longest wait for that lift before the bar moves anyway
-constexpr std::uint32_t kHighReturnParkMs = 300;    // how long it holds at kHighReturnParkDeg
-constexpr std::uint32_t kHighReturnParkMaxMs = 1500; // finish home anyway if it never settles there
 Score score = Score::Idle;
 std::uint32_t score_at_ms = 0;
-std::uint32_t park_at_ms = 0; // when the L5/L6 bar settled at kHighReturnParkDeg; 0 until then
-double return_lift_cm = 0.0;  // the height L5/L6 hold until the bar passes vertical
 
 // Bumped by every lift/arm command, so an aim_swing_first() still running in its task gives up once something else
 // takes over.
@@ -337,54 +328,14 @@ void update() {
         current_stage = -1;
     } else if (score == Score::Opened &&
                now - score_at_ms >= static_cast<std::uint32_t>(constants::kOuttakeRaiseDelayMs)) {
-        const double now_cm = constants::extension_motor_deg_to_cm(extension::target());
-        const bool high = current_stage == 5 || current_stage == 6;
-        // L6 climbs all the way to L7's lift. L5 climbs only a third of that same gap.
-        const double full_cm = std::max(now_cm, constants::kHighScoreReturnLiftCm);
-        const double raise_cm = current_stage == 5 ? now_cm + (full_cm - now_cm) / 3.0
-                                : high             ? full_cm
-                                                   : now_cm + constants::kOuttakeRaiseCm;
-        return_lift_cm = raise_cm;
-        extension::set_target(constants::extension_cm_to_motor_deg(raise_cm));
+        extension::set_target(extension::target() + constants::extension_cm_to_motor_deg(constants::kOuttakeRaiseCm));
         score = Score::Raising;
         score_at_ms = now;
     } else if (score == Score::Raising) {
         const double gap_cm = std::fabs(constants::extension_motor_deg_to_cm(extension::target() - extension::height()));
-        const bool high = current_stage == 5 || current_stage == 6;
-        const std::uint32_t wait_ms = high ? kHighReturnRaiseMs : kRaiseTimeoutMs;
-        if (gap_cm < kRaiseDoneCm || now - score_at_ms >= wait_ms) {
-            if (high) {
-                // Bar to 60 deg only after the lift is up. The lift stays there until the bar passes vertical.
-                ++command_id;
-                carry_at_ms = 0;
-                arm_wait_id = 0;
-                current_stage = -1;
-                arm_pivot::set_slow_zone(false);
-                arm_pivot::move_to(constants::arm_deg_to_motor_deg(kHighReturnParkDeg));
-                park_at_ms = 0;
-                score = Score::Parked;
-                score_at_ms = now;
-            } else {
-                score = Score::Idle;
-                go_to_stage(0);
-            }
-        }
-    } else if (score == Score::Parked) {
-        const double arm_deg = constants::arm_motor_deg_to_deg(arm_pivot::get_pos());
-        if (std::isfinite(arm_deg) && arm_deg < constants::kArmVerticalDeg) {
-            const double held_cm = constants::extension_motor_deg_to_cm(extension::target());
-            if (std::fabs(held_cm - return_lift_cm) < 0.5) {
-                extension::set_target(constants::extension_cm_to_motor_deg(home_lift_cm()));
-            }
-        }
-        const double target_deg = constants::arm_motor_deg_to_deg(arm_pivot::target());
-        if (park_at_ms == 0 && arm_pivot::is_settled() && std::fabs(target_deg - kHighReturnParkDeg) < 1.0) {
-            park_at_ms = now == 0 ? 1 : now;
-        }
-        const bool held = park_at_ms != 0 && now - park_at_ms >= kHighReturnParkMs;
-        if (held || now - score_at_ms >= kHighReturnParkMaxMs) {
+        if (gap_cm < kRaiseDoneCm || now - score_at_ms >= kRaiseTimeoutMs) {
             score = Score::Idle;
-            go_to_stage(0); // the rest of the swing, still at full home speed
+            go_to_stage(0);
         }
     }
 
