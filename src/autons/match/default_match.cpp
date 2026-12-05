@@ -98,44 +98,23 @@ void red_snacky_main() {
     chassis.pushUntilStopped(true, 80, 350);
     telemetry::mark(1031);
     grab_wait();
-    chassis.turnToPoint(120, 48, 750, {.forwards = false, .minSpeed = 1, .earlyExitRange = 3}); // facing point 7
+    // The route ends here (2026-12-05): wall pin 1 goes on red goal 2 (alliance) at L4, the level above cup pin 2, then
+    // the score homes and nothing else runs. (Goal 1a and wall pin 2 are cut.) Straight back from the wall, as skills.
+    chassis.moveToPoint(120, 96, 400, {.forwards = false}); // red goal 2
     telemetry::mark(1032);
-    macros::aim(kWallPin1Pose);
-    chassis.moveToPoint(122.5, 48, 1200, {.forwards = false, .maxSpeed = 103, .minSpeed = 35, .earlyExitRange = 11}); // goal 1, note: Neutral goal 1a. Max 100: run 39 tipped back 13 deg braking from ~61 in/s with the lift at 27 cm (run 37 hit the goal at ~60 in/s and tipped 32 deg). Slowed for the last ~22 in (0.45). Exit 11 (not 8): goal 1a is touched ~2.5 in early, so the slow part ends before the touch and the reset's 40/127 push seats it. Crimson keeps the lift at L2 height on the fast part and raises it after the slow part starts. Donut 127/25, the robot default (127/25 at every goal, 2026-11-29; it was 127/35 here: goal 1a's seat twists the robot 7-18 deg and the outer side can jam on the post, and the one 127/25 donut here jammed in run 99, before the aim offset centred the seat). Check it on the goal 1a bench. Min inner 25 (only if the PD is taken off). Donut to face wall pin 4: 84-91 deg after the twist, 1600 ms (at 1250 runs 51 and 53 were still 6 deg short). Donut PD kP 40 / kD 240, exit 2 (setting E of the run 115 bench: within 0.6 deg of the heading 0.5 s after the exit on every cw repeat, about as fast as exit 6 at full split, which ended 4-5 deg past). Min inner is left out of the code with kP set. Hold into the goal 40 (run 50: with the drive off after the reset, the arm finishing its swing on the goal rocked the robot forward off it and the donut never grabbed): keep pushing in until the donut takes over. Stall rescue 100: if the donut stops turning (a jammed or slipping seat: run 99 p7, run 98 p1), the inside wheels drive at 100 for a moment to break it free. Aim +2.5 in x (drive at (122.5, 48); the reset and donut stay on the goal): every run the post met the robot ~2.5 in right of the notch although odometry aimed straight (runs 39-105), so the donut walked off (pivot ~2 in right) or jammed (~4 in right). Tune it from the p7 reset: once centred, its x correction reads the real miss. Exit hold 80 ms: keeps the donut PID and its push into the goal running past the exit until under 20 deg/s, so it stops on the post instead of sliding 0.5-0.7 in off it (run 118), which put the claw off the wall pin on the short wall-pin drive. Exit 4 (was 2): after the exit the PD donut keeps turning another 3.2-5 deg (runs 120, 121), so at exit 2 it ended 1-3 deg past; at 4 the coast should land on the heading. Donut exit: the robot-wide 6 (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
+    macros::aim(macros::stage(4, kAlliance));
+    chassis.waitUntil(2.17);
     telemetry::mark(1033);
-    chassis.waitUntil(30.35);
+    chassis.cancelMotion();
     telemetry::mark(1034);
-    chassis.cancelMotion();
+    chassis.moveToPoint(120, 96, 600, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // last 86%
     telemetry::mark(1035);
-    chassis.moveToPoint(122.5, 48, 1000, {.forwards = false, .maxSpeed = 55, .minSpeed = 1, .earlyExitRange = 11}); // last 45%
+    chassis.waitUntilDone();
     telemetry::mark(1036);
-    chassis.waitUntilDone();
+    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(1037);
-    chassis.setPoseFromGoal(120, 48, {.distance = 7.17, .holdPower = 40});
+    score(Score{}); // open, then home with the lift held until the arm is past 180
     telemetry::mark(1038);
-    chassis.donut(0, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
-    telemetry::mark(1039);
-    score(kWallPin1Score);
-    wait_claw_low();
-    raise_for_wall_pin(kWallPin2ArmDeg);
-    chassis.moveToPoint(135.5, 48, 650, {.minSpeed = 80, .earlyExitRange = 0.5}); // claw on yellow pin (141.8, 48), note: Claw on wall pin 4 (141.8, 48). Mechanism: wait for the home before the drive (the claw can't come down on the wall); claw grab on arrival; aim(stage(3, neutral)) while backing.
-    telemetry::mark(1040);
-    chassis.waitUntilDone();
-    telemetry::mark(1041);
-    chassis.pushUntilStopped(true, 80, 350);
-    telemetry::mark(1042);
-    grab_wait();
-    chassis.moveToPoint(120, 48, 500, {.forwards = false}); // goal 1, note: Neutral goal 1a again, 15 in back from the wall pin: most of it slowed (the slow part has to start 2 in before its exit line). Mechanism: score (wait arrived, drop). The 250 ms is the scoring dwell; the auton ends here.
-    telemetry::mark(1043);
-    // The last wall pin is only clamped and backed away with, not scored (2026-12-05): no aim, reset or release.
-    chassis.waitUntil(5.43);
-    telemetry::mark(1044);
-    chassis.cancelMotion();
-    telemetry::mark(1045);
-    chassis.moveToPoint(120, 48, 250, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // last 65%
-    telemetry::mark(1046);
-    chassis.waitUntilDone();
-    telemetry::mark(1047);
 }
 
 void red_snacky_mirror_main() {
@@ -216,44 +195,23 @@ void red_snacky_mirror_main() {
     chassis.pushUntilStopped(true, 80, 350);
     telemetry::mark(1031);
     grab_wait();
-    chassis.turnToPoint(48, 120, 750, {.forwards = false, .minSpeed = 1, .earlyExitRange = 3});
+    // The route ends here (2026-12-05): wall pin 1 goes on red goal 2 (alliance) at L4, the level above cup pin 2, then
+    // the score homes and nothing else runs. (Goal 1a and wall pin 2 are cut.) Straight back from the wall, as skills.
+    chassis.moveToPoint(96, 120, 400, {.forwards = false}); // red goal 2
     telemetry::mark(1032);
-    macros::aim(kWallPin1Pose);
-    chassis.moveToPoint(48, 122.5, 1200, {.forwards = false, .maxSpeed = 103, .minSpeed = 35, .earlyExitRange = 11});
+    macros::aim(macros::stage(4, kAlliance));
+    chassis.waitUntil(2.17);
     telemetry::mark(1033);
-    chassis.waitUntil(30.35);
+    chassis.cancelMotion();
     telemetry::mark(1034);
-    chassis.cancelMotion();
+    chassis.moveToPoint(96, 120, 600, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // last 86%
     telemetry::mark(1035);
-    chassis.moveToPoint(48, 122.5, 1000, {.forwards = false, .maxSpeed = 55, .minSpeed = 1, .earlyExitRange = 11});
+    chassis.waitUntilDone();
     telemetry::mark(1036);
-    chassis.waitUntilDone();
+    chassis.setPoseFromGoal(96, 120, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(1037);
-    chassis.setPoseFromGoal(48, 120, {.distance = 7.17, .holdPower = 40});
+    score(Score{}); // open, then home with the lift held until the arm is past 180
     telemetry::mark(1038);
-    chassis.donut(-90, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
-    telemetry::mark(1039);
-    score(kWallPin1Score);
-    wait_claw_low();
-    raise_for_wall_pin(kWallPin2ArmDeg);
-    chassis.moveToPoint(48, 135.5, 650, {.minSpeed = 80, .earlyExitRange = 0.5});
-    telemetry::mark(1040);
-    chassis.waitUntilDone();
-    telemetry::mark(1041);
-    chassis.pushUntilStopped(true, 80, 350);
-    telemetry::mark(1042);
-    grab_wait();
-    chassis.moveToPoint(48, 120, 500, {.forwards = false});
-    telemetry::mark(1043);
-    // The last wall pin is only clamped and backed away with, not scored (2026-12-05): no aim, reset or release.
-    chassis.waitUntil(5.43);
-    telemetry::mark(1044);
-    chassis.cancelMotion();
-    telemetry::mark(1045);
-    chassis.moveToPoint(48, 120, 250, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8});
-    telemetry::mark(1046);
-    chassis.waitUntilDone();
-    telemetry::mark(1047);
 }
 
 void run() {
