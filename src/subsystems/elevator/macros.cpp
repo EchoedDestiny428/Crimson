@@ -46,7 +46,7 @@ constexpr std::uint32_t kRaiseTimeoutMs = 200; // the lift-up's longest wait bef
 // L5 and L6 go further up before the home (2026-12-05): kHighOuttakeRaiseCm instead of kOuttakeRaiseCm (11), waiting up
 // to kHighRaiseTimeoutMs for it, so the claw clears the taller stack before the arm swings home.
 constexpr float kHighSlowFraction = 0.75f;  // extension's high slowdown, everything else
-constexpr float kHighRaiseFraction = 0.85f; // L5/L6's lift-up after a score
+constexpr float kHighRaiseFraction = 0.90f; // L5/L6's lift-up after a score (85% tried)
 constexpr double kHighOuttakeRaiseCm = 25.0; // was 20, then 30
 constexpr std::uint32_t kHighRaiseTimeoutMs = 750; // was 600, 850, 725
 Score score = Score::Idle;
