@@ -20,6 +20,16 @@ void setup() {
 constexpr double kWallPin1LiftCm = 17.0;
 constexpr macros::Pose kWallPin1Pose{kWallPin1LiftCm, subsystems::elevator::constants::kArmScoreLowDeg};
 
+// The last score, wall pin 1 on red goal 2: alliance L4 with the chain bar kFinalL4ArmDeg closer to vertical
+// (2026-12-05): 226, was 227.
+constexpr double kFinalL4ArmDeg = -1.0;
+
+macros::Pose final_l4_pose() {
+    macros::Pose pose = macros::stage(4, kAlliance);
+    pose.arm_deg += kFinalL4ArmDeg;
+    return pose;
+}
+
 void red_snacky_main() {
     pros::delay(800);
     telemetry::mark(1001);
@@ -102,7 +112,7 @@ void red_snacky_main() {
     // the score homes and nothing else runs. (Goal 1a and wall pin 2 are cut.) Straight back from the wall, as skills.
     chassis.moveToPoint(120, 96, 400, {.forwards = false}); // red goal 2
     telemetry::mark(1032);
-    macros::aim(macros::stage(4, kAlliance));
+    macros::aim(final_l4_pose());
     chassis.waitUntil(2.17);
     telemetry::mark(1033);
     chassis.cancelMotion();
@@ -199,7 +209,7 @@ void red_snacky_mirror_main() {
     // the score homes and nothing else runs. (Goal 1a and wall pin 2 are cut.) Straight back from the wall, as skills.
     chassis.moveToPoint(96, 120, 400, {.forwards = false}); // red goal 2
     telemetry::mark(1032);
-    macros::aim(macros::stage(4, kAlliance));
+    macros::aim(final_l4_pose());
     chassis.waitUntil(2.17);
     telemetry::mark(1033);
     chassis.cancelMotion();
