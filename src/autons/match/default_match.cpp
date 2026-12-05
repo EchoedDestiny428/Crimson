@@ -125,12 +125,8 @@ void red_snacky_main() {
     telemetry::mark(1037);
     score(Score{}); // open, then home with the lift held until the arm is past 180
     telemetry::mark(1038);
-    // Then (2026-12-05): forward off the goal onto the x = 133 lane, turn to heading -90 (toward the right loader), and
-    // drive forward along the lane to be level with the right loader (132), no turn at the end.
-    chassis.moveToPoint(133, 96, 800, {.minSpeed = 1, .earlyExitRange = 0.5});
-    chassis.waitUntilDone();
-    chassis.turnToHeading(-90, 800, {.minSpeed = 1, .earlyExitRange = 3});
-    chassis.moveToPoint(133, 132, 1500, {.minSpeed = 1, .earlyExitRange = 0.5}); // level with the right loader
+    // Then (2026-12-05): a donut around red goal 2 to face the north wall (heading 90), and the route ends there.
+    chassis.donut(90, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240});
 }
 
 void red_snacky_mirror_main() {
@@ -228,11 +224,8 @@ void red_snacky_mirror_main() {
     telemetry::mark(1037);
     score(Score{}); // open, then home with the lift held until the arm is past 180
     telemetry::mark(1038);
-    // Then (2026-12-05): the default's ending mirrored: onto the y = 133 lane, turn to 0, along it to the loader.
-    chassis.moveToPoint(96, 133, 800, {.minSpeed = 1, .earlyExitRange = 0.5});
-    chassis.waitUntilDone();
-    chassis.turnToHeading(0, 800, {.minSpeed = 1, .earlyExitRange = 3});
-    chassis.moveToPoint(132, 133, 1500, {.minSpeed = 1, .earlyExitRange = 0.5}); // level with the loader
+    // Then (2026-12-05): the default's ending mirrored, a donut around the goal to heading 180.
+    chassis.donut(180, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240});
 }
 
 void run() {
