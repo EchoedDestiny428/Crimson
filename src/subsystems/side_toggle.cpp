@@ -17,7 +17,7 @@ void init() {
 void update() {
     if (controller.get_digital(controls::kSideToggleForward)) {
         manual_active = true;
-        side_toggle_motors.move(kReversePower); // Y spins them the other way (2026-12-04, was kForwardPower)
+        side_toggle_motors.move(kForwardPower);
         return;
     }
     if (manual_active) {
