@@ -94,12 +94,12 @@ inline constexpr int kOuttakeRaiseDelayMs = 300;
 inline constexpr double kOuttakeRaiseCm = 11.0;
 // Clamping the claw (L2 or X) raises the lift to at least this height, kClampLiftDelayMs after
 // the clamp, so the cup doesn't drag on the floor. It doesn't change the selected stage.
-inline constexpr double kClampLiftCm = 9.0;
+inline constexpr double kClampLiftCm = 5.0; // was 9 (2026-12-05: the loader grab lifted too much)
 inline constexpr int kClampLiftDelayMs = 200;
 // Holding a piece (claw closed), home never brings the lift below this (cm), so a cup-pin hanging from the claw stays
 // off the floor. Closing the claw at home raises the lift to it, kCarryDelayMs later so the claw has hold of the piece
 // first; opening the claw at home brings it straight back to 0. (new-robot has the same idea at 9 cm after 200 ms.)
-inline constexpr double kCarryLiftCm = 10.0;
+inline constexpr double kCarryLiftCm = 5.0; // was 10 (2026-12-05)
 // The autons' carry height (macros' aim / aim_lift / swing_arm / home_clear_async, and the match auton's lift after a
 // grab): lower than driver control's, so the claw is back down sooner for the next pin (the user, 2026-11-30: "after
 // grabbing a pin go up 5 cm").
