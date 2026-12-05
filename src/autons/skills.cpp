@@ -10,7 +10,7 @@ namespace {
 
 namespace constants = subsystems::elevator::constants;
 
-constexpr std::uint32_t kLeaveLoaderMs = 300;
+constexpr std::uint32_t kLeaveLoaderMs = 450; // was 300 (2026-12-05)
 constexpr std::uint32_t kSlamSwingDelayMs = 350;
 constexpr std::uint32_t kLoaderGripMs = 150;
 constexpr std::uint32_t kSkillsDropMs = 200;
@@ -39,7 +39,7 @@ constexpr Score kSkillsParkScore{.drop_ms = kSkillsDropMs, .raise_cm = constants
                                  .settle_ms = kSkillsSettleMs};
 constexpr Score kSkillsCupPin2Score{.drop_ms = kSkillsDropMs, .lower_below_arm_deg = 260.0, .wait_rocking = true,
                                     .settle_ms = kSkillsL3SettleMs};
-constexpr Score kSkillsPreloadScore{.drop_ms = kPreloadScore.drop_ms, .push_down_cm = kPreloadScore.push_down_cm,
+constexpr Score kSkillsPreloadScore{.drop_ms = kPreloadScore.drop_ms, .push_down_cm = kPreloadLiftCm,
                                     .lower_below_arm_deg = 0.0, .settle_ms = kSkillsSettleMs};
 int goal1a_level = 0;
 int goal2_level = 0;
@@ -83,6 +83,16 @@ void aim_score(int level, int tier) {
 
 void aim_score_after(int level, int tier, std::uint32_t delay_ms) {
     after(delay_ms, [level, tier] { aim_score(level, tier); });
+}
+
+// The wall pins (goal 1a's in the start, goal 2's in the transition) score kSkillsWallPinLowerCm under their stage
+// (2026-12-05).
+constexpr double kSkillsWallPinLowerCm = 5.0;
+
+void aim_wall_pin_after(int level, int tier, std::uint32_t delay_ms) {
+    macros::Pose pose = skills_stage(level, tier);
+    pose.lift_cm = std::max(0.0, pose.lift_cm - kSkillsWallPinLowerCm);
+    after(delay_ms, [pose] { macros::aim(pose); });
 }
 
 void swing_slam_after(std::uint32_t delay_ms) {
@@ -137,7 +147,7 @@ void skills_loop_test_start() {
     grab_wait(false);
     chassis.moveToPoint(120, 48, 250, {.forwards = false}); // goal 1, note: Donut 127/25 (the robot default) with min inner 25 = the slow speed, so it holds the full split to the 6 deg exit: run 110 with no floor ran to its timeout parked ~7 deg out. Donut 1200 ms (was 800): with the arm scoring during it, run 148 turned only 30 deg/s and timed out 34 deg short, so the re-anchor was skipped (runs 117/146/147 exited in 0.63-0.88 s).
     telemetry::mark(1012);
-    aim_score_after(++goal1a_level, kNeutral, kWallPinAimDelayMs);
+    aim_wall_pin_after(++goal1a_level, kNeutral, kWallPinAimDelayMs);
     chassis.waitUntil(0.78);
     telemetry::mark(1013);
     chassis.cancelMotion();
@@ -257,7 +267,7 @@ void skills_loop_test_transition() {
     grab_wait(false);
     chassis.moveToPoint(120, 96, 400, {.forwards = false}); // red goal 2, note: Min inner 25 = the slow speed, so it holds the full split to the 6 deg exit (run 110: all six skills donuts ran to their timeouts, parked 6.6-7 deg out). Donut 1450 ms (was 1200: at 127/25 it needs ~1.35 s to reach 6 deg; run 110 ended 14 deg short and skipped its re-anchor). Donut PD kP 40 / kD 240, exit 2, hold 80 (2026-12-04): before the cup pin it ended at -85.6 / -96.1 / -92.6 in runs 182 / 184 / 185 (target -90), as the goal-0 donut did before its PD. It runs during the score.
     telemetry::mark(3015);
-    aim_score_after(++goal2_level, kAlliance, kWallPinAimDelayMs);
+    aim_wall_pin_after(++goal2_level, kAlliance, kWallPinAimDelayMs);
     chassis.waitUntil(2.17);
     telemetry::mark(3016);
     chassis.cancelMotion();

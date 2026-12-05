@@ -5,6 +5,7 @@
 #include "subsystems/elevator/extension.hpp"
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstddef>
 #include <utility>
@@ -44,6 +45,10 @@ constexpr double kTwoMoveLiftFraction = 0.75;
 constexpr std::uint32_t kTwoMoveHangMs = 100;
 constexpr float kTwoMoveSwingDegPerS = 120.0f;
 constexpr std::uint32_t kTwoMoveMaxMs = 3000;
+constexpr std::uint32_t kSlamMaxMs = 1000;
+constexpr double kSlamStillCm = 0.1;
+constexpr std::uint32_t kSlamStallMs = 100;
+std::atomic<bool> slamming{false};
 constexpr double kToggleFirstUpDeg = 480.0;
 constexpr double kToggleStrokeDeg = 540.0;
 constexpr double kToggleStrokeDoneDeg = 30.0;
@@ -283,13 +288,14 @@ void home_when_below_y(float y) {
 }
 
 /**
- * Scores the held pin as `how` says: waits for the arm to be sent to its pose, pushes the lift down, waits until ready
- * (wait_ready) and, with wait_rocking, for the robot to stop rocking, waits settle_ms, opens the claw, waits drop_ms, raises the lift
- * (not at the low angle), then homes or parks the arm with the lift held until the arm is back past
- * lower_below_arm_deg. Returns once the arm starts back.
+ * Scores the held pin as `how` says: waits for the arm to be sent to its pose and for any slam_preload() to finish,
+ * pushes the lift down push_down_cm, waits until ready (wait_ready) and, with wait_rocking, for the robot to stop
+ * rocking, waits settle_ms, opens the claw, waits drop_ms, raises the lift (not at the low angle), then homes or parks
+ * the arm with the lift held until the arm is back past lower_below_arm_deg. Returns once the arm starts back.
  */
 void score(const Score& how) {
     wait_until(arm_sent, kArmSentMaxMs);
+    wait_until([] { return !slamming.load(); }, kSlamMaxMs);
     if (how.push_down_cm > 0.0) {
         lift_to(std::max(0.0, macros::target_now().lift_cm - how.push_down_cm));
     }
@@ -427,6 +433,34 @@ void swing_onto_back_stop(double lift_cm, float max_speed_deg_s) {
 /** Whether a preload swing has landed: the lift arrived, and the arm arrived or pressed on its back stop. */
 bool preload_ready() {
     return arm_pivot::on_back_stop() ? lift_arrived() : arrived();
+}
+
+/**
+ * Starts the preload slam in the background and returns at once: the lift driven down at its down power until it
+ * stalls (moving under kSlamStillCm for kSlamStallMs, kSlamMaxMs at most), which with this stringing forces it down
+ * onto the post, then held there. score() waits for it to finish before the claw opens.
+ */
+void slam_preload() {
+    slamming = true;
+    subsystems::elevator::extension::set_manual(-constants::kExtensionDownPower);
+    pros::Task task([] {
+        const std::uint32_t start = pros::millis();
+        double still_cm = macros::pose_now().lift_cm;
+        std::uint32_t still_since = start;
+        while (pros::millis() - start < kSlamMaxMs) {
+            pros::delay(10);
+            const std::uint32_t now = pros::millis();
+            const double lift_cm = macros::pose_now().lift_cm;
+            if (std::fabs(lift_cm - still_cm) >= kSlamStillCm) {
+                still_cm = lift_cm;
+                still_since = now;
+            } else if (now - still_since >= kSlamStallMs) {
+                break;
+            }
+        }
+        subsystems::elevator::extension::hold();
+        slamming = false;
+    });
 }
 
 }
