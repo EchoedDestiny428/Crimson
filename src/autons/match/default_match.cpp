@@ -127,7 +127,7 @@ void red_snacky_main() {
     grab_wait();
     chassis.moveToPoint(120, 48, 500, {.forwards = false}); // goal 1, note: Neutral goal 1a again, 15 in back from the wall pin: most of it slowed (the slow part has to start 2 in before its exit line). Mechanism: score (wait arrived, drop). The 250 ms is the scoring dwell; the auton ends here.
     telemetry::mark(1043);
-    macros::aim(macros::stage(3, kNeutral));
+    // The last wall pin is only clamped and backed away with, not scored (2026-12-05): no aim, reset or release.
     chassis.waitUntil(5.43);
     telemetry::mark(1044);
     chassis.cancelMotion();
@@ -136,11 +136,6 @@ void red_snacky_main() {
     telemetry::mark(1046);
     chassis.waitUntilDone();
     telemetry::mark(1047);
-    chassis.setPoseFromGoal(120, 48, {.distance = 7.17});
-    telemetry::mark(1048);
-    release_when_arrived();
-    pros::delay(250);
-    telemetry::mark(1049);
 }
 
 void red_snacky_mirror_main() {
@@ -250,7 +245,7 @@ void red_snacky_mirror_main() {
     grab_wait();
     chassis.moveToPoint(48, 120, 500, {.forwards = false});
     telemetry::mark(1043);
-    macros::aim(macros::stage(3, kNeutral));
+    // The last wall pin is only clamped and backed away with, not scored (2026-12-05): no aim, reset or release.
     chassis.waitUntil(5.43);
     telemetry::mark(1044);
     chassis.cancelMotion();
@@ -259,17 +254,12 @@ void red_snacky_mirror_main() {
     telemetry::mark(1046);
     chassis.waitUntilDone();
     telemetry::mark(1047);
-    chassis.setPoseFromGoal(48, 120, {.distance = 7.17});
-    telemetry::mark(1048);
-    release_when_arrived();
-    pros::delay(250);
-    telemetry::mark(1049);
 }
 
 void run() {
     telemetry::route("default #760e43da");
     chassis.setPose(135.4, 72, 90);
-    drop_at_deadline(kMatchAutonMs);
+    // No drop_at_deadline (2026-12-05): the last wall pin stays clamped at the end.
     grab_now();
     flick_side_toggles();
     red_snacky_main();
@@ -278,7 +268,7 @@ void run() {
 void run_mirror() {
     telemetry::route("default mirror");
     chassis.setPose(72, 135.4, 180);
-    drop_at_deadline(kMatchAutonMs);
+    // No drop_at_deadline (2026-12-05): the last wall pin stays clamped at the end.
     grab_now();
     flick_side_toggles();
     red_snacky_mirror_main();
