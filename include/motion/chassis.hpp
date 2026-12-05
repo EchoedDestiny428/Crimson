@@ -113,6 +113,11 @@ public:
     void moveToPose(float x, float y, float theta, int timeout, lemlib::MoveToPoseParams params = {},
                     bool async = true);
     void moveToPoint(float x, float y, int timeout, lemlib::MoveToPointParams params = {}, bool async = true);
+    // LemLib's own, wrapped only to set a telemetry mark when they return (see StepScope).
+    void turnToHeading(float theta, int timeout, lemlib::TurnToHeadingParams params = {}, bool async = true);
+    void waitUntil(float dist);
+    void waitUntilDone();
+    void cancelMotion();
 
     // Goes up by one every time setPose teleports odometry (auton start, goal resets), so anything following odometry
     // by its motion can tell a reset from real driving.
@@ -159,6 +164,15 @@ public:
     bool resetFromGoalBack(float goalX, float goalY);
 
 private:
+    // Every public motion, wait and reset sets the next telemetry mark (telemetry::step()) when it returns, so route code
+    // needs no telemetry::mark() lines. Calls made from inside another one (setPoseFromGoal's push and wait) don't count.
+    struct StepScope {
+        explicit StepScope(Chassis& chassis);
+        ~StepScope();
+        Chassis& chassis;
+    };
+    int step_depth_ = 0;
+    void runDonut(float theta, int timeout, DonutParams params, bool async);
     std::atomic<std::uint32_t> pose_resets_{0};
     std::atomic<float> reset_dx_{0.0f};
     std::atomic<float> reset_dy_{0.0f};

@@ -23,6 +23,11 @@ void route(const char* name);
 // on every row as pw_mark and pw_mark_ms (-1 before the first mark of an auton). PointWeaver maps the id back to its
 // code; the robot doesn't use it.
 void mark(int id);
+// Automatic marks, so route code needs no mark() lines: section() once at the top of each route function (marks there
+// are id * 1000 + 1, + 2, ...), and step() after every chassis motion, wait and reset (motion/chassis.cpp calls it), which
+// sets the section's next mark. A route function's marks therefore count its chassis calls in order.
+void section(int id);
+void step();
 
 // CSV logger. A sampler task takes a row every `period` ms (every 100 ms while disabled; every 2 * period while the
 // SD card is behind) into a RAM ring; a lowest-priority writer task formats the rows and writes them in big batches,

@@ -1,5 +1,6 @@
 #include "motion/chassis.hpp"
 #include "pros/rtos.hpp"
+#include "telemetry/logger.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -67,6 +68,36 @@ LemlibPoint to_lemlib(float x, float y) {
     return {-y, x};
 }
 
+}
+
+Chassis::StepScope::StepScope(Chassis& chassis) : chassis(chassis) {
+    ++chassis.step_depth_;
+}
+
+Chassis::StepScope::~StepScope() {
+    if (--chassis.step_depth_ == 0) {
+        telemetry::step();
+    }
+}
+
+void Chassis::turnToHeading(float theta, int timeout, lemlib::TurnToHeadingParams params, bool async) {
+    StepScope step(*this);
+    lemlib::Chassis::turnToHeading(theta, timeout, params, async);
+}
+
+void Chassis::waitUntil(float dist) {
+    StepScope step(*this);
+    lemlib::Chassis::waitUntil(dist);
+}
+
+void Chassis::waitUntilDone() {
+    StepScope step(*this);
+    lemlib::Chassis::waitUntilDone();
+}
+
+void Chassis::cancelMotion() {
+    StepScope step(*this);
+    lemlib::Chassis::cancelMotion();
 }
 
 lemlib::Pose Chassis::getPose(bool radians, bool standardPos) {
@@ -137,6 +168,7 @@ void Chassis::setPose(lemlib::Pose pose, bool radians) {
 }
 
 void Chassis::turnToPoint(float x, float y, int timeout, lemlib::TurnToPointParams params, bool async) {
+    StepScope step(*this);
     const LemlibPoint point = to_lemlib(x, y);
     lemlib::Chassis::turnToPoint(point.x, point.y, timeout, params, async);
 }
@@ -148,23 +180,31 @@ void Chassis::swingToPoint(float x, float y, lemlib::DriveSide lockedSide, int t
 }
 
 void Chassis::moveToPose(float x, float y, float theta, int timeout, lemlib::MoveToPoseParams params, bool async) {
+    StepScope step(*this);
     const LemlibPoint point = to_lemlib(x, y);
     lemlib::Chassis::moveToPose(point.x, point.y, theta, timeout, params, async);
 }
 
 void Chassis::moveToPoint(float x, float y, int timeout, lemlib::MoveToPointParams params, bool async) {
+    StepScope step(*this);
     const LemlibPoint point = to_lemlib(x, y);
     lemlib::Chassis::moveToPoint(point.x, point.y, timeout, params, async);
 }
 
 void Chassis::donut(float theta, int timeout, DonutParams params, bool async) {
+    StepScope step(*this);
+    runDonut(theta, timeout, params, async);
+}
+
+// donut() without the telemetry mark: its async task runs this, so the task never touches step_depth_.
+void Chassis::runDonut(float theta, int timeout, DonutParams params, bool async) {
     requestMotionStart();
     if (!motionRunning) {
         return;
     }
 
     if (async) {
-        pros::Task task([this, theta, timeout, params] { donut(theta, timeout, params, false); });
+        pros::Task task([this, theta, timeout, params] { runDonut(theta, timeout, params, false); });
         endMotion();
         pros::delay(kPeriodMs);
         return;
@@ -336,6 +376,7 @@ void Chassis::donut(float theta, int timeout, DonutParams params, bool async) {
 }
 
 bool Chassis::pushUntilStopped(bool forwards, int power, int timeoutMs, float stillInPerS) {
+    StepScope step(*this);
     waitUntilDone();
     if (power <= 0 || timeoutMs <= 0) {
         return false;
@@ -396,6 +437,7 @@ bool Chassis::pushUntilStopped(bool forwards, int power, int timeoutMs, float st
 }
 
 bool Chassis::setPoseFromGoal(float goalX, float goalY, GoalPoseParams params) {
+    StepScope step(*this);
     // holdPower: leave both sides pushing toward the goal, reset or not, for the next motion to take over from.
     const auto hold = [this, &params] {
         if (params.holdPower > 0) {

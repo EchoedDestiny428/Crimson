@@ -309,6 +309,20 @@ void mark(int id) {
     g_mark.store((ms << 32) | static_cast<std::uint32_t>(id));
 }
 
+namespace {
+std::atomic<int> g_section{0};
+std::atomic<int> g_step{0};
+}
+
+void section(int id) {
+    g_section = id;
+    g_step = 0;
+}
+
+void step() {
+    mark(g_section.load() * 1000 + ++g_step);
+}
+
 Logger::Logger(const char* directory, std::uint32_t period) : directory(directory), period(period) {}
 
 bool Logger::attach(pros::AbstractMotor* motor) {
