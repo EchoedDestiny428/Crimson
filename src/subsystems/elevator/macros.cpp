@@ -35,15 +35,7 @@ std::array<constants::Setpoint, 8> tuned = constants::kStageSetpoints;
 // Scoring after L1 is released: the claw opens, kOuttakeRaiseDelayMs later the lift goes up
 // kOuttakeRaiseCm, and once it is up (or kRaiseTimeoutMs passes) everything goes home. L7 (in front) instead goes
 // vertical with the lift coming down, and stays there until B.
-enum class Score { Idle, Slamming, Opened, Raising };
-// L1 scores like the preload slam (2026-12-05): from the hover (L1 is kL1HoverCm up) letting go of L1 first drives the
-// lift down at its down power until it stalls (moving under kSlamStillCm for kSlamStallMs, kSlamMaxMs at most) and holds
-// there, then the claw opens and the usual score carries on. The encoder only counts string, so a target can't push.
-constexpr double kSlamStillCm = 0.1;
-constexpr std::uint32_t kSlamStallMs = 100;
-constexpr std::uint32_t kSlamMaxMs = 1000;
-double slam_still_cm = 0.0;
-std::uint32_t slam_still_since = 0;
+enum class Score { Idle, Opened, Raising };
 constexpr double kRaiseDoneCm = 1.5;
 // B: go home, then open the claw once the arm is on the hardstop and the lift is within
 // kRaiseDoneCm of home (or kHomeReleaseTimeoutMs passes). L1 cancels it.
@@ -315,14 +307,6 @@ void update() {
         if (current_stage != selected) {
             go_to_stage(selected);
         }
-    } else if (score_held && current_stage == 1) {
-        // Released at L1: slam the lift down onto the post first; the claw opens once it stalls (below).
-        ++command_id;
-        extension::set_manual(-constants::kExtensionDownPower);
-        score = Score::Slamming;
-        score_at_ms = now;
-        slam_still_cm = constants::extension_motor_deg_to_cm(extension::height());
-        slam_still_since = now;
     } else if (score_held) {
         // Released: score. Hard-set the claw open (an outtake, not a toggle), then the
         // sequence below raises the lift and homes.
@@ -330,19 +314,6 @@ void update() {
         score = Score::Opened;
         score_at_ms = now;
         arm_wait_id = 0; // let go before L6's arm swung back: it stays where it is
-    }
-    if (score == Score::Slamming) {
-        const double lift_cm = constants::extension_motor_deg_to_cm(extension::height());
-        if (std::fabs(lift_cm - slam_still_cm) >= kSlamStillCm) {
-            slam_still_cm = lift_cm;
-            slam_still_since = now;
-        }
-        if (now - slam_still_since >= kSlamStallMs || now - score_at_ms >= kSlamMaxMs) {
-            extension::hold();
-            claw::open();
-            score = Score::Opened;
-            score_at_ms = now;
-        }
     }
     score_held = go;
 

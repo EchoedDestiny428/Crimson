@@ -51,7 +51,7 @@ struct Setpoint {
 };
 inline constexpr std::array<Setpoint, 8> kStageSetpoints{{
     {0.0, 30.0},               // home / intake: PID to 30 deg, then pushed onto the hardstop
-    {3.0 + 6.0, kArmScoreLowDeg}, // L1  a hover 6 cm above the old 3 cm, then the score slams it down (2026-12-05)
+    {3.0, kArmScoreLowDeg},    // L1  20.5 cm (lift 3 cm up: new-robot found 0 / 17.5 cm too low)
     {20.0, kArmScoreLowDeg},   // L2  36.0 cm
     // L3-L6 are the driver's tuned presets (2026-12-03), now the base for driver, skills and the 15 s auton alike:
     // L3 1 in higher, L4 1 cm lower with the chain bar 1 deg toward vertical, L5 and L6 2 in lower.
