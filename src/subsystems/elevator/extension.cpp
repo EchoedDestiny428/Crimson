@@ -34,6 +34,7 @@ std::atomic<bool> manual_now{false}; // the last command was set_manual()
 constexpr double kHighSlowAboveCm = 33.8; // L5's lift before the driver presets moved into the base (2026-12-03)
 constexpr double kHighSlowRampCm = 6.0;
 constexpr float kHighSlowFraction = 0.75f;
+std::atomic<float> high_slow_fraction{kHighSlowFraction}; // set_high_slow_fraction(): L5/L6's lift-up runs at 85%
 float high_slow_filter(float position, float output) {
     if (!high_slow || manual_now) {
         return output;
@@ -44,7 +45,7 @@ float high_slow_filter(float position, float output) {
         return output;
     }
     const double t = std::min(1.0, (cm - start) / kHighSlowRampCm);
-    const float cap = 127.0f * static_cast<float>(1.0 - t * (1.0 - kHighSlowFraction));
+    const float cap = 127.0f * static_cast<float>(1.0 - t * (1.0 - high_slow_fraction.load()));
     return std::clamp(output, -cap, cap);
 }
 
@@ -58,6 +59,10 @@ void init() {
     motor.reset();
     motor.setMaxReversePower(constants::kExtensionDownPower); // coming down at 70% at most
     motor.start();
+}
+
+void set_high_slow_fraction(float fraction) {
+    high_slow_fraction = fraction;
 }
 
 void set_high_slow(bool on) {

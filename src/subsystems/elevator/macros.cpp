@@ -45,8 +45,10 @@ std::uint32_t home_at_ms = 0;
 constexpr std::uint32_t kRaiseTimeoutMs = 200; // the lift-up's longest wait before the home (was 1000, 2026-12-04)
 // L5 and L6 go further up before the home (2026-12-05): kHighOuttakeRaiseCm instead of kOuttakeRaiseCm (11), waiting up
 // to kHighRaiseTimeoutMs for it, so the claw clears the taller stack before the arm swings home.
+constexpr float kHighSlowFraction = 0.75f;  // extension's high slowdown, everything else
+constexpr float kHighRaiseFraction = 0.85f; // L5/L6's lift-up after a score
 constexpr double kHighOuttakeRaiseCm = 25.0; // was 20, then 30
-constexpr std::uint32_t kHighRaiseTimeoutMs = 725; // was 600, then 850
+constexpr std::uint32_t kHighRaiseTimeoutMs = 750; // was 600, 850, 725
 Score score = Score::Idle;
 std::uint32_t score_at_ms = 0;
 
@@ -112,6 +114,7 @@ void go_to_stage(int next) {
     const bool scoring = current_stage > 0;
     const constants::Setpoint setpoint = scoring ? driver_setpoint(current_stage) : tuned[current_stage];
     arm_pivot::set_slow_zone(current_stage == 1); // L1 only: homes run fast onto the padded hardstop (arm_pivot.cpp)
+    extension::set_high_slow_fraction(kHighSlowFraction);
     extension::set_target(constants::extension_cm_to_motor_deg(scoring ? setpoint.lift_cm : home_lift_cm()));
     const bool high_angle = setpoint.arm_deg > constants::kArmVerticalDeg && setpoint.arm_deg < 270.0;
     const double slack_deg =
@@ -334,6 +337,8 @@ void update() {
                now - score_at_ms >= static_cast<std::uint32_t>(constants::kOuttakeRaiseDelayMs)) {
         const bool high = current_stage == 5 || current_stage == 6;
         const double raise_cm = high ? kHighOuttakeRaiseCm : constants::kOuttakeRaiseCm;
+        // L5/L6's lift-up runs 10% faster than the driver's high slowdown (85% of full, not 75%) (2026-12-05).
+        extension::set_high_slow_fraction(high ? kHighRaiseFraction : kHighSlowFraction);
         extension::set_target(extension::target() + constants::extension_cm_to_motor_deg(raise_cm));
         score = Score::Raising;
         score_at_ms = now;
