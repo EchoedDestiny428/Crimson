@@ -21,8 +21,8 @@ constexpr double kWallPin1LiftCm = 17.0;
 constexpr macros::Pose kWallPin1Pose{kWallPin1LiftCm, subsystems::elevator::constants::kArmScoreLowDeg};
 
 // The last score, wall pin 1 on red goal 2: alliance L4 with the chain bar kFinalL4ArmDeg closer to vertical
-// (2026-12-05): 226, was 227.
-constexpr double kFinalL4ArmDeg = -1.0;
+// (2026-12-05): 225, was 227.
+constexpr double kFinalL4ArmDeg = -2.0; // 225 (2026-12-05: 1 deg, then another)
 
 macros::Pose final_l4_pose() {
     macros::Pose pose = macros::stage(4, kAlliance);
@@ -125,6 +125,12 @@ void red_snacky_main() {
     telemetry::mark(1037);
     score(Score{}); // open, then home with the lift held until the arm is past 180
     telemetry::mark(1038);
+    // Then (2026-12-05): forward off the goal to x = 130, turn to face the wall at heading 90, and drive
+    // forward along it to be level with the loader (no turn at the end).
+    chassis.moveToPoint(130, 96, 800, {.minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(90, 800, {.minSpeed = 1, .earlyExitRange = 3});
+    chassis.moveToPoint(130, 14.25, 2500, {.minSpeed = 1, .earlyExitRange = 0.5}); // level with the loader
 }
 
 void red_snacky_mirror_main() {
@@ -222,6 +228,12 @@ void red_snacky_mirror_main() {
     telemetry::mark(1037);
     score(Score{}); // open, then home with the lift held until the arm is past 180
     telemetry::mark(1038);
+    // Then (2026-12-05): forward off the goal to y = 130, turn to face the wall at heading 180, and drive
+    // forward along it to be level with the loader (no turn at the end).
+    chassis.moveToPoint(96, 130, 800, {.minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(180, 800, {.minSpeed = 1, .earlyExitRange = 3});
+    chassis.moveToPoint(14.25, 130, 2500, {.minSpeed = 1, .earlyExitRange = 0.5}); // level with the loader
 }
 
 void run() {
