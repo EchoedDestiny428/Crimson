@@ -10,7 +10,7 @@ namespace {
 
 namespace constants = subsystems::elevator::constants;
 
-constexpr std::uint32_t kLeaveLoaderMs = 300;
+constexpr std::uint32_t kLeaveLoaderMs = 450; // was 300 (2026-12-05)
 constexpr std::uint32_t kSlamSwingDelayMs = 350;
 constexpr std::uint32_t kLoaderGripMs = 150;
 constexpr std::uint32_t kSkillsDropMs = 200;
