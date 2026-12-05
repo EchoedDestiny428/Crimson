@@ -45,6 +45,7 @@ std::uint32_t home_at_ms = 0;
 constexpr std::uint32_t kRaiseTimeoutMs = 200; // the lift-up's longest wait before the home (was 1000, 2026-12-04)
 // L5 and L6 go further up before the home (2026-12-05): kHighOuttakeRaiseCm instead of kOuttakeRaiseCm (11), waiting up
 // to kHighRaiseTimeoutMs for it, so the claw clears the taller stack before the arm swings home.
+constexpr int kHomeDownPower = 102; // of 127, 80%: the lift coming down on a home (others 89, 70%)
 constexpr double kHighOuttakeRaiseCm = 25.0; // was 20, then 30
 constexpr std::uint32_t kHighRaiseTimeoutMs = 725; // was 600, then 850
 Score score = Score::Idle;
@@ -112,6 +113,8 @@ void go_to_stage(int next) {
     const bool scoring = current_stage > 0;
     const constants::Setpoint setpoint = scoring ? driver_setpoint(current_stage) : tuned[current_stage];
     arm_pivot::set_slow_zone(current_stage == 1); // L1 only: homes run fast onto the padded hardstop (arm_pivot.cpp)
+    // Homes bring the lift down at up to kHomeDownPower (2026-12-05), everything else at kExtensionDownPower (70%).
+    extension::set_down_power(scoring ? constants::kExtensionDownPower : kHomeDownPower);
     extension::set_target(constants::extension_cm_to_motor_deg(scoring ? setpoint.lift_cm : home_lift_cm()));
     const bool high_angle = setpoint.arm_deg > constants::kArmVerticalDeg && setpoint.arm_deg < 270.0;
     const double slack_deg =

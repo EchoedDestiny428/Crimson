@@ -60,6 +60,10 @@ void init() {
     motor.start();
 }
 
+void set_down_power(int power) {
+    motor.setMaxReversePower(power);
+}
+
 void set_high_slow(bool on) {
     high_slow = on;
 }
