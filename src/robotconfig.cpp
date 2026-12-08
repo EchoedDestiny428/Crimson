@@ -1,4 +1,5 @@
 #include "robotconfig.hpp"
+#include "config/odom.hpp"
 #include "config/ports.hpp"
 #include <utility>
 
@@ -32,9 +33,6 @@ constexpr float kTrackWidthIn = 28.5f / 2.54f; // measured on the new bot (newbo
 constexpr float kDriveRpm = 360.0f;
 constexpr float kHorizontalDrift = 2.0f;
 
-constexpr float kTrackingWheelDiameterIn = 2.0f;
-constexpr float kVerticalWheelOffsetIn = 0.0f;   // measured (newbot-localization)
-constexpr float kHorizontalWheelOffsetIn = 1.4f; // measured (newbot-localization)
 
 lemlib::Drivetrain drivetrain(&left_motors, &right_motors, kTrackWidthIn, lemlib::Omniwheel::NEW_325, kDriveRpm,
                               kHorizontalDrift);
@@ -45,8 +43,10 @@ lemlib::Drivetrain drivetrain(&left_motors, &right_motors, kTrackWidthIn, lemlib
 lemlib::ControllerSettings linear_controller(9.5, 0, 12, 1, 0.2, 100, 1, 200, 40);
 lemlib::ControllerSettings angular_controller(5.5, 0, 40, 3, 1, 50, 3, 150, 0);
 
-lemlib::TrackingWheel vertical_tracking_wheel(&vertical_odom, kTrackingWheelDiameterIn, kVerticalWheelOffsetIn);
-lemlib::TrackingWheel horizontal_tracking_wheel(&horizontal_odom, kTrackingWheelDiameterIn, kHorizontalWheelOffsetIn);
+lemlib::TrackingWheel vertical_tracking_wheel(&vertical_odom, config::kTrackingWheelDiameterIn,
+                                              config::kVerticalWheelOffsetIn);
+lemlib::TrackingWheel horizontal_tracking_wheel(&horizontal_odom, config::kTrackingWheelDiameterIn,
+                                                config::kHorizontalWheelOffsetIn);
 
 lemlib::OdomSensors sensors(&vertical_tracking_wheel, nullptr, &horizontal_tracking_wheel, nullptr, &imu);
 

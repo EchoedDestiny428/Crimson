@@ -1,5 +1,6 @@
 #include "main.h"
 #include "autons/autons.hpp"
+#include "debug/calibration.hpp"
 #include "config/camera.hpp"
 #include "display/controller_hud.hpp"
 #include "robotconfig.hpp"
@@ -75,18 +76,9 @@ void autonomous() {
 }
 
 void opcontrol() {
-    logger.begin_run("driver", false); // a new log file for driver control
+    // Debug branch: driver control is the odometry calibration screen (debug/calibration.hpp), not the driver's controls.
+    logger.begin_run("calibration", false);
     chassis.cancelAllMotions();
     elevator::arm_pivot::set_hold(true);
-    elevator::extension::set_high_slow(true); // above L5 the stage macros' lift runs at 75%
-    util::start_driver_task("Elevator stages", elevator::macros::update, elevator::macros::stop);
-    util::start_driver_task("Claw", elevator::claw::update);
-    util::start_driver_task("Side toggle", side_toggle::update, side_toggle::stop);
-    util::start_driver_task("HUD", display::controller_hud::update);
-
-    std::uint32_t now = pros::millis();
-    while (true) {
-        drive::update();
-        pros::Task::delay_until(&now, util::kLoopMs);
-    }
+    debug::calibration::run();
 }
