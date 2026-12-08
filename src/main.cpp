@@ -83,10 +83,10 @@ void opcontrol() {
     util::start_driver_task("Claw", elevator::claw::update);
     util::start_driver_task("Side toggle", side_toggle::update, side_toggle::stop);
     util::start_driver_task("HUD", display::controller_hud::update);
-
     std::uint32_t now = pros::millis();
     while (true) {
         drive::update();
+        
         pros::Task::delay_until(&now, util::kLoopMs);
     }
 }
