@@ -1,164 +1,92 @@
 #include "main.h"
-#include "display/dashboard.hpp"
-#include "lemlib/api.hpp"
-#include "pros/motors.h"
-#include "vision/crimson.hpp"
+#include "autons/autons.hpp"
+#include "config/camera.hpp"
+#include "display/controller_hud.hpp"
 #include "robotconfig.hpp"
-#include "subsystems/elevator.hpp"
-#include "subsystems/pivot.hpp"
-#include <cmath>
-#include <cstdint>
+#include "subsystems/drive.hpp"
+#include "subsystems/elevator/claw.hpp"
+#include "subsystems/elevator/extension.hpp"
+#include "subsystems/elevator/macros.hpp"
+#include "subsystems/elevator/arm_pivot.hpp"
+#include "subsystems/screen.hpp"
+#include "subsystems/side_toggle.hpp"
+#include "util/driver_task.hpp"
+#include "vision/localizer.hpp"
 
-// --------------------------------------------------
-// Hardware Configuration & LemLib Setup
-// --------------------------------------------------
-constexpr std::uint8_t kLoopDelayMs = 20;
+using namespace subsystems;
 
-// Anti-tipping over. Positive pitch is treated as a forward lean (TODO: check with the real robot); flip the sign to -1
-// if a tip test drives the robot the wrong way.
-constexpr double kForwardPitchSign = 1.0;
-constexpr double kTipEnterDeg = 12.0; // start reversing past this forward lean
-constexpr double kTipExitDeg = 6.0;   // keep reversing until the lean falls below this
-constexpr int kAntiTipPower = -80;    // arcade backward. Negative throttle is reverse.
-
-void update_dashboard()
-{
-    double heading = imu.get_heading();
-    auto pose = crimson_cam.estimate_global_pose(heading);
-
-    int tag_id = -1;
-    if (crimson_cam.has_target())
-    {
-        tag_id = crimson_cam.get_raw_target().id;
-    }
-
-    dashboard.update(pose, crimson_cam.get_tv(), tag_id);
-}
-
-// --------------------------------------------------
-// Mechanism Task Helper
-// --------------------------------------------------
-// Runs a two-button motor (hold fwd = +127, hold rev = -127, else brake)
-// in its own loop. Templated so it works with pros::Motor or pros::MotorGroup.
-//
-// The loop exits on its own when the robot leaves driver control. PROS kills
-// opcontrol() when the competition state changes, but NOT the tasks it
-// spawned, so without this check they'd keep running during autonomous and
-// stack up duplicates every time opcontrol() restarts.
-template <typename MotorT>
-static void mechanism_loop(MotorT& motor,
-                           pros::controller_digital_e_t fwd_btn,
-                           pros::controller_digital_e_t rev_btn)
-{
-    while (!pros::competition::is_disabled() && !pros::competition::is_autonomous())
-    {
-        if (controller.get_digital(fwd_btn))
-        {
-            motor.move(127);
-        }
-        else if (controller.get_digital(rev_btn))
-        {
-            motor.move(-127);
-        }
-        else
-        {
-            motor.brake();
-        }
-
-        pros::delay(kLoopDelayMs);
-    }
-
-    motor.brake();
-}
-
-// True while the robot is leaned far enough forward that the drivetrain should drive backward. Stays true until the lean drops below kTipExitDeg
-static bool correcting_forward_tip()
-{
-    static bool active = false;
-    const double pitch = imu.get_pitch();
-    if (std::isinf(pitch))
-        return active;
-
-    const double forward_lean = kForwardPitchSign * pitch;
-    if (forward_lean >= kTipEnterDeg)
-        active = true;
-    else if (forward_lean <= kTipExitDeg)
-        active = false;
-    return active;
-}
-
-void initialize()
-{
-    crimson_cam.initialize();
-    crimson_cam.set_camera_mount_metrics(100.0, 0.0);
+void initialize() {
+    controller.clear();
+    apply_motor_config();
+    // Tracking wheels report every 5 ms instead of the default 10 (logs showed them changing only every 20 ms and a
+    // few ms behind the IMU, which LemLib pairs them with: fast turns drifted).
+    vertical_odom.set_data_rate(5);
+    horizontal_odom.set_data_rate(5);
     dashboard.initialize();
+    dashboard.show_status("CALIBRATING");
 
-    pros::screen::set_pen(0xFFFFFF);
-    pros::screen::print(pros::E_TEXT_MEDIUM, 250, 100, "Calibrating chassis...");
+    drive::init();
+    chassis.setPose(config::kStartXIn, config::kStartYIn, config::kStartHeadingDeg);
+    elevator::extension::init();
+    elevator::arm_pivot::init();
+    side_toggle::init();
+    logger.attach(&left_motors);
+    logger.attach(&right_motors);
+    logger.attach(&extension_motors);
+    logger.attach(&arm_pivot_motor);
+    logger.attach(&side_toggle_motors);
+    logger.register_robot_fields();
+    // How hard the arm is allowed to swing right now (it follows the lift height): pairs with imu_pitch/roll in the log.
+    logger.register_field("arm_swing_accel_dps2", [](const void*) { return elevator::arm_pivot::swing_accel(); });
+    // The elevator as the macros see it (the port columns' target_position is 0 for SmartMotor-driven motors): lift cm
+    // above its start, arm degrees from straight down, and what each is commanded to (the arm's with its slack
+    // adjustment); the claw (1 closed); settled as macros::settled() and wait_settled() see it; the arm's home still
+    // on its way to the hardstop.
+    logger.register_field("lift_cm", [](const void*) { return elevator::macros::pose_now().lift_cm; });
+    logger.register_field("lift_target_cm", [](const void*) { return elevator::macros::target_now().lift_cm; });
+    logger.register_field("arm_deg", [](const void*) { return elevator::macros::pose_now().arm_deg; });
+    logger.register_field("arm_target_deg", [](const void*) { return elevator::macros::target_now().arm_deg; });
+    logger.register_field("claw_closed", [](const void*) { return elevator::claw::is_closed() ? 1.0 : 0.0; });
+    logger.register_field("elev_settled", [](const void*) { return elevator::macros::settled() ? 1.0 : 0.0; });
+    logger.register_field("arm_homing", [](const void*) { return elevator::arm_pivot::homing() ? 1.0 : 0.0; });
+    // Goal resets setPoseFromGoal applied by its fallback (the push timed out but the robot had settled): also in
+    // pose_resets.
+    logger.register_field("pose_reset_fallbacks", [](const void*) { return static_cast<double>(chassis.poseResetFallbacks()); });
+    logger.start();
 
-    // Calibrate chassis (also calibrates the IMU connected in sensors)
-    chassis.calibrate();
-
-    subsystems::elevator_init();
-    subsystems::pivot_init();
+    screen::start();
+    ::vision::localizer::start();
 }
 
-void disabled() {}
-
-void competition_initialize() {}
-
-void autonomous()
-{
-    // Example LemLib autonomous routine:
-    // chassis.setPose(0, 0, 0);
-    // chassis.moveToPoint(0, 24, 2000);
+void disabled() {
+    elevator::arm_pivot::set_hold(false);
+    elevator::extension::hold();
+    autons::select();
 }
 
-void opcontrol()
-{
-    elevator.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
-    pivot.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
-    claw.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+void competition_initialize() {
+    autons::select();
+}
 
-    // --- Mechanism tasks (each runs independently) ---
+void autonomous() {
+    elevator::arm_pivot::set_hold(true);
+    elevator::extension::set_high_slow(false); // full lift speed in the auton
+    autons::run_selected();
+}
 
-    // Intake: Hold R1 = in, Hold R2 = out
-    pros::Task intake_task([] {
-        mechanism_loop(intake, pros::E_CONTROLLER_DIGITAL_R1, pros::E_CONTROLLER_DIGITAL_R2);
-    }, "Intake");
-    // Claw: Hold UP = +, Hold DOWN = -
-    pros::Task claw_task([] {
-        mechanism_loop(claw, pros::E_CONTROLLER_DIGITAL_UP, pros::E_CONTROLLER_DIGITAL_DOWN);
-    }, "Claw");
+void opcontrol() {
+    logger.begin_run("driver", false); // a new log file for driver control
+    chassis.cancelAllMotions();
+    elevator::arm_pivot::set_hold(true);
+    elevator::extension::set_high_slow(true); // above L5 the stage macros' lift runs at 75%
+    util::start_driver_task("Elevator stages", elevator::macros::update, elevator::macros::stop);
+    util::start_driver_task("Claw", elevator::claw::update);
+    util::start_driver_task("Side toggle", side_toggle::update, side_toggle::stop);
+    util::start_driver_task("HUD", display::controller_hud::update);
 
-    // Pivot: Hold X = +, Hold B = -, Tap A = +90 degrees and raise elevator
-    pros::Task pivot_task(subsystems::pivot_loop, "Pivot");
-
-    // --- Main thread: drive + camera + dashboard ---
-    static float slewedThrottle = 0;
-    while (true)
-    {
-        // LemLib Arcade Drive (split arcade: left stick Y for throttle, right stick X for turn)
-        int throttle = controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y);
-        int turn = controller.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_X);
-        if (correcting_forward_tip())
-        {
-            // Straight reverse, drive curve off, so the save is not slewed or turned.
-            slewedThrottle = kAntiTipPower;
-            chassis.arcade(kAntiTipPower, 0, true);
-        }
-        else
-        {
-            slewedThrottle = lemlib::slew(throttle, slewedThrottle, 40);
-            chassis.arcade(slewedThrottle, turn);
-        }
-
-        crimson_cam.update();
-        update_dashboard();
-
-        // Update elevator control
-        subsystems::elevator_update();
-
-        pros::delay(kLoopDelayMs);
+    std::uint32_t now = pros::millis();
+    while (true) {
+        drive::update();
+        pros::Task::delay_until(&now, util::kLoopMs);
     }
 }

@@ -1,115 +1,164 @@
 #pragma once
 
-#include <math.h>
-#include "pros/imu.hpp"
+#include "lemlib/pid.hpp"
+#include "pros/adi.hpp"
 #include "pros/motor_group.hpp"
-#include "pros/motors.h"
 #include "pros/rotation.hpp"
-#include "pros/rtos.h"
-#include "lemlib/logger/logger.hpp"
-#include "lemlib/util.hpp"
 #include "pros/rtos.hpp"
+#include <atomic>
+#include <cstdint>
+#include <functional>
+#include <limits>
 
 namespace lemlib {
 
-/**
- * @brief A class for implementing motor PID control with multiple sensor options.
- * 
- * The SmartMotor class provides a convenient interface for controlling motors using PID feedback 
- * loops with various sensor configurations. It supports three types of inputs:
- * 1. 3-Wire Encoders (ADI Encoder)
- * 2. V5 Rotation Sensors
- * 3. Integrated Motor Encoders (IME)
- */
 class SmartMotor {
-    public:
-        /**
-         * @brief Constructor for SmartMotor using an ADI Encoder.
-         * 
-         * @param actuator Pointer to the motor group that will be controlled.
-         * @param sensor Pointer to the ADI Encoder providing position feedback.
-         * @param controller PID configuration for the control loop.
-         */
-        SmartMotor(pros::MotorGroup* actuator, pros::adi::Encoder* sensor, PID controller);
+public:
+    SmartMotor(pros::MotorGroup* actuator, pros::adi::Encoder* encoder, PID controller, float settleRange = 5.0f,
+               float feedforward = 0.0f);
+    SmartMotor(pros::MotorGroup* actuator, pros::Rotation* rotation, PID controller, float settleRange = 5.0f,
+               float feedforward = 0.0f);
+    SmartMotor(pros::MotorGroup* actuator, std::int32_t maxVelocity, float settleRange = 5.0f,
+               float decelerationDistance = 0.0f);
+    /** PID (runPid) on the motor group's own encoders, in motor degrees. */
+    SmartMotor(pros::MotorGroup* actuator, PID controller, float settleRange = 5.0f, float feedforward = 0.0f);
 
-        /**
-         * @brief Constructor for SmartMotor using a V5 Rotation Sensor.
-         * 
-         * @param actuator Pointer to the motor group that will be controlled.
-         * @param sensor Pointer to the V5 Rotation Sensor providing position feedback.
-         * @param controller PID configuration for the control loop.
-         */
-        SmartMotor(pros::MotorGroup* actuator, pros::Rotation* sensor, PID controller);
+    void start();
+    void reset();
+    void setPosition(float position);
 
-        /**
-         * @brief Constructor for SmartMotor using an Integrated Motor Encoder (IME).
-         * 
-         * @param actuator Pointer to the motor group with built-in IME for position feedback.
-         * @param controller PID configuration for the control loop.
-         */
-        SmartMotor(pros::MotorGroup* actuator, PID controller);
+    float getRotation() const;
+    float getTarget() const;
+    bool isSettled() const;
 
-        /**
-         * @brief Resets the rotation position of the motor.
-         * 
-         * This function resets the sensor or encoder position back to zero.
-         * 
-         * @return Always returns 0 (reserved for future functionality).
-         */
-        int reset();
+    void setTarget(float newTarget);
+    void setDecelerationDistance(float distance);
+    void setManual(int power);
+    void holdCurrent();
+    bool waitUntilSettled(std::uint32_t timeout);
+    /**
+     * Read position from the motors' raw encoder counts times degreesPerCount instead of
+     * PROS degrees. Raw counts come from the encoder before the cartridge, so they don't
+     * depend on the gearset setting (red is 1800 per output turn: 0.2 deg per count).
+     * Call before reset().
+     */
+    void useRawCounts(float degreesPerCount);
+    /** Cap on every output (manual, PID, profile), in motor power 0..127. Default 127. */
+    void setMaxPower(float power);
+    /** Cap on ramp and PID output going negative (e.g. a lift coming down), 0..127. Default 127. */
+    void setMaxReversePower(float power);
+    /**
+     * PID and ramp modes: once a move is within range of its target, cap its output at power
+     * (0..127), either direction. Range 0 (the default) turns it off.
+     */
+    void setSlowZone(float range, float power);
+    /**
+     * PID mode: keep running the PID inside settleRange and only brake once the error has
+     * stayed inside it this long. 0 (the default) brakes as soon as it enters the range.
+     */
+    void setSettleTime(std::uint32_t ms);
+    /**
+     * PID mode: also brake once the error has stayed inside this wider range (> settleRange)
+     * for ms. Whichever of the two settle conditions is met first brakes; once braked it
+     * holds until the error leaves the wider range. 0 range (the default) turns it off.
+     */
+    void setSettleHold(float range, std::uint32_t ms);
+    /** Extra PID output from the current position, e.g. gravity on an arm (kG * sin(angle)). */
+    void setFeedforward(std::function<float(float position)> positionFeedforward);
+    /**
+     * Last say on manual and PID output: called with the position and the output about to
+     * be sent, returns what is sent (e.g. slowing down near a soft limit). Set before start().
+     */
+    void setOutputFilter(std::function<float(float position, float output)> filter);
+    /**
+     * PID mode: while outside settleRange and closer than `range` to the target (0: no
+     * limit), never push toward the target with less than this power (0..127), so friction
+     * can't stall it short. Default 0 (off).
+     */
+    void setMinPower(float power, float range = 0.0f);
+    /**
+     * PID mode: ease into and out of every move instead of handing the PID the whole distance at once. The PID chases
+     * a setpoint that speeds up and slows down by at most maxAcceleration (position units / s^2), up to maxVelocity
+     * (units / s; 0: no cap), plus kV x the setpoint's speed (power per unit / s) so it doesn't fall behind. The
+     * setpoint never gets more than maxLag (0: no limit) ahead of the motor. Settling and the minimum power wait for
+     * the setpoint to reach the target. maxAcceleration 0 (the default) turns it off.
+     * aheadFade (units; 0, the default: off): the kV push fades out as the motor gets ahead of the setpoint, from full
+     * when level or behind to none once aheadFade ahead, so something carrying the motor along (gravity on an arm)
+     * isn't pushed on past the setpoint into an overshoot.
+     * aheadBrake (power per unit / s; 0, the default: off): while the motor is ahead of the setpoint and moving faster
+     * than it, push back by this much per unit / s of the difference, so it's braked back onto the setpoint instead of
+     * carrying on past the target.
+     */
+    void setProfile(float maxAcceleration, float maxVelocity = 0.0f, float kV = 0.0f, float maxLag = 0.0f,
+                    float aheadFade = 0.0f, float aheadBrake = 0.0f);
+    /**
+     * With setProfile: the last `fraction` (0..1) of every move runs at most `velocity` (units / s), slowing down to it
+     * before that part starts, so the move eases in instead of arriving at speed. fraction 0 (the default) turns it off.
+     */
+    void setProfileFinish(float fraction, float velocity);
+    /** Enable or disable SmartMotor diagnostics through the configured info sink. */
+    void setLogging(bool enabled);
 
-        /**
-         * @brief Retrieves the current rotation/position of the motor.
-         * 
-         * @return The motor's current position in sensor units as a float.
-         */
-        float getRotation();
+private:
+    bool usesMotorEncoders() const;
+    void controlLoop();
+    void runPid(float goal, float position, bool newTarget);
+    void advanceProfile(float goal, float position);
+    void log(float goal, float position) const;
 
-        /**
-         * @brief Retrieves the current target setpoint.
-         * 
-         * @return The motor's current target position in sensor units as a float.
-         */
-        float getTarget();
+    pros::MotorGroup* actuator;
+    pros::adi::Encoder* encoder;
+    pros::Rotation* rotation;
+    PID controller;
+    float settleRange;
+    float feedforward;
+    std::int32_t maxVelocity = 0;
+    bool motorEncoderPid = false;
+    std::function<float(float)> positionFeedforward;
+    std::function<float(float, float)> outputFilter;
+    std::atomic<float> maxPower{127.0f};
+    std::atomic<float> maxReversePower{127.0f};
+    std::atomic<float> minPower{0.0f};
+    std::atomic<float> minPowerRange{0.0f};
+    std::atomic<float> minPowerNear{0.0f};
+    std::atomic<float> minPowerNearRange{0.0f};
+    std::atomic<float> slowZoneRange{0.0f};
+    std::atomic<float> slowZonePower{127.0f};
+    std::atomic<std::uint32_t> settleTimeMs{0};
+    std::uint32_t inRangeSince = 0; // control task only; 0 = not inside settleRange
+    std::atomic<float> holdSettleRange{0.0f};
+    std::atomic<std::uint32_t> holdSettleTimeMs{0};
+    std::uint32_t holdInRangeSince = 0; // control task only; 0 = not inside holdSettleRange
+    float degreesPerCount = 0.0f; // > 0: read raw counts (see useRawCounts)
+    std::atomic<float> rawZero{0.0f};
+    float averageRawCounts() const;
+    std::atomic<float> decelerationDistance{0.0f};
+    std::atomic<float> profileAcceleration{0.0f};
+    std::atomic<float> profileMaxVelocity{0.0f};
+    std::atomic<float> profileKV{0.0f};
+    std::atomic<float> profileMaxLag{0.0f};
+    std::atomic<float> profileAheadFade{0.0f};
+    std::atomic<float> profileAheadBrake{0.0f};
+    std::atomic<float> profileFinishFraction{0.0f};
+    std::atomic<float> profileFinishVelocity{0.0f};
+    float profileSpan = 0.0f; // control task only: the current move's length, for setProfileFinish
+    bool profileActive = false;   // control task only: the setpoint below is in use
+    float profilePosition = 0.0f; // control task only
+    float profileVelocity = 0.0f; // control task only, units / s
+    float lastPidPosition = 0.0f; // control task only: the position runPid read last tick, for the measured speed
+    bool lastPidPositionValid = false; // control task only: false after open-loop power (or a re-zero) and at start
 
-        /**
-         * @brief Moves the motor to a target position using PID control.
-         * 
-         * This function runs a PID loop to drive the motor to a specified target position. It can 
-         * operate synchronously or asynchronously depending on the `async` flag.
-         * 
-         * @param target Target position for the motor in sensor units.
-         * @param timeout Maximum time (in milliseconds) to reach the target position.
-         * @param acceptableRange Allowable range within the target position to consider as "reached".
-         * @param async If true, the function runs asynchronously in a separate task.
-         * @return An integer status code:
-         *         - 1: Target position successfully reached.
-         *         - 0: Timeout occurred.
-         *         - 2: Asynchronous task started.
-         */
-        int movePID(float target, float timeout, float acceptableRange = 0.5, bool async = false);
-
-        /**
-         * @brief Start logging commanded and real voltage to the logger.
-         * 
-         * Spawns a background thread that periodically logs the motor's commanded voltage 
-         * and actual voltage output at 10ms intervals.
-         * 
-         * @param enabled If true, starts the logging thread. If false, stops any existing logging thread.
-         */
-        void startLogging(bool enabled = true);
-
-
-    private:
-        PID controller;                   ///< PID configuration for the control loop.
-        pros::MotorGroup* actuator;       ///< Pointer to the controlled motor group.
-
-        pros::adi::Encoder* encoder = nullptr; ///< Pointer to the ADI Encoder sensor (if used).
-        pros::Rotation* rotation = nullptr;    ///< Pointer to the V5 Rotation Sensor (if used).
-        pros::MotorGroup* ime = nullptr;       ///< Pointer to the IME-based motor group (if used).
-
-        float target = 0.0f;              ///< Current target setpoint for PID movements.
-        bool logging_active = false;      ///< Flag to control the logging thread.
-        pros::Task* logging_task = nullptr; ///< Pointer to the active logging task.
+    std::atomic<float> encoderOffset{0.0f};
+    std::atomic<float> target{0.0f};
+    // The target the PID last braked on as settled (either settle range), NaN while it isn't braked: isSettled()
+    // counts it, so a move that brakes inside the wider settle-hold range still reads settled. Compared with the
+    // current target, so a new setTarget() never reads the move before's settle.
+    std::atomic<float> brakedAt{std::numeric_limits<float>::quiet_NaN()};
+    std::atomic<bool> targetChanged{false};
+    std::atomic<bool> manual{false};
+    std::atomic<int> manualPower{0};
+    std::atomic<bool> logging{false};
+    pros::Task* task = nullptr;
 };
+
 }

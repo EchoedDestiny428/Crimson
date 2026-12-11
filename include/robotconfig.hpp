@@ -1,36 +1,26 @@
 #pragma once
 
-#include "display/dashboard.hpp"
-#include "vision/crimson.hpp"
-#include "lemlib/api.hpp"
-#include "main.h"
 #include "api.h"
+#include "display/dashboard.hpp"
+#include "lemlib/api.hpp"
+#include "motion/chassis.hpp"
+#include "telemetry/logger.hpp"
 
-// --------------------------------------------------
-// I/O Devices
-// --------------------------------------------------
 extern pros::Controller controller;
-extern pros::Motor intake;
-extern crimson::Crimson crimson_cam;
 extern pros::Imu imu;
 extern display::Dashboard dashboard;
 
-// --------------------------------------------------
-// Motor Groups
-// --------------------------------------------------
 extern pros::MotorGroup left_motors;
 extern pros::MotorGroup right_motors;
-extern pros::MotorGroup elevator;
-extern pros::Motor claw;
-extern pros::Motor pivot;
+extern pros::MotorGroup extension_motors;
+extern pros::MotorGroup arm_pivot_motor;
+extern pros::MotorGroup side_toggle_motors; // left and right side toggle
+extern telemetry::Logger logger;
+extern pros::Rotation vertical_odom;
+extern pros::Rotation horizontal_odom;
 
-// --------------------------------------------------
-// LemLib Configuration
-// --------------------------------------------------
-extern lemlib::Drivetrain drivetrain;
-extern lemlib::ControllerSettings linearController;
-extern lemlib::ControllerSettings angularController;
-extern lemlib::OdomSensors sensors;
-extern lemlib::ExpoDriveCurve throttleCurve;
-extern lemlib::ExpoDriveCurve steerCurve;
-extern lemlib::Chassis chassis;
+extern pros::adi::Pneumatics claw_piston;
+
+extern crimson::Chassis chassis;
+
+void apply_motor_config();

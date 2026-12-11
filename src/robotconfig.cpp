@@ -1,86 +1,72 @@
 #include "robotconfig.hpp"
-#include "main.h"
-#include "display/dashboard.hpp"
-#include "api.h"
-#include "vision/crimson.hpp"
-#include "lemlib/api.hpp"
+#include "config/ports.hpp"
+#include <utility>
 
-//I/O
 pros::Controller controller(pros::E_CONTROLLER_MASTER);
-pros::Motor intake(1, pros::MotorGears::blue);
-crimson::Crimson crimson_cam(1);
-pros::Imu imu(2);
+pros::Imu imu(ports::kImu);
 display::Dashboard dashboard;
 
-//Motor groups
-pros::MotorGroup left_motors({3, -20}, pros::MotorGears::blue);
-pros::MotorGroup right_motors({-2, 19}, pros::MotorGears::blue);
-pros::MotorGroup elevator({4, -18}, pros::MotorGears::blue);
-pros::Motor claw(12, pros::MotorGears::blue);
-pros::Motor pivot(11, pros::MotorGears::blue);
+// Encoder units are set explicitly: left unset, a motor keeps whatever units the last
+// program gave it (rotations or counts), and every angle and height would be off.
+pros::MotorGroup left_motors({ports::kLeftDriveA, ports::kLeftDriveB}, pros::MotorGears::blue, pros::MotorUnits::degrees);
+pros::MotorGroup right_motors({ports::kRightDriveA, ports::kRightDriveB}, pros::MotorGears::blue, pros::MotorUnits::degrees);
+pros::MotorGroup extension_motors({ports::kExtensionA, ports::kExtensionB}, pros::MotorGears::blue,
+                                  pros::MotorUnits::degrees);
+pros::MotorGroup arm_pivot_motor({ports::kArmPivot}, pros::MotorGears::red,
+                                 pros::MotorUnits::degrees); // a group so SmartMotor can drive it
+// Side toggle: two 5.5W motors (fixed 200 rpm, no cartridge to set), driven open loop together,
+// so they are left out of apply_motor_config() and keep their own current limit.
+pros::MotorGroup side_toggle_motors({ports::kSideToggleLeft, ports::kSideToggleRight}, pros::MotorGears::green);
+telemetry::Logger logger;
+pros::Rotation vertical_odom(ports::kVerticalOdom);
+pros::Rotation horizontal_odom(ports::kHorizontalOdom);
 
+pros::Distance claw_distance(ports::kClawDistance);
+pros::adi::Pneumatics claw_piston(ports::kClawPiston, false);
 
-// Drivetrain settings
-lemlib::Drivetrain drivetrain(
-    &left_motors,                // left motor group
-    &right_motors,               // right motor group
-    12.5,                        // 12.5 inch track width
-    lemlib::Omniwheel::NEW_325,  // using new 3.25" omnis
-    360,                         // drivetrain rpm
-    2                            // horizontal drift is 2 (for omni wheels)
-);
+namespace {
 
-// Lateral motion controller (forward/backward)
-lemlib::ControllerSettings linearController(
-    10,   // proportional gain (kP)
-    0,    // integral gain (kI)
-    12,   // derivative gain (kD)
-    1,    // anti windup
-    0.2,  // small error range, in inches
-    100,  // small error range timeout, in milliseconds
-    1,    // large error range, in inches
-    500,  // large error range timeout, in milliseconds
-    40    // maximum acceleration (slew)
-);
+constexpr std::int32_t kMotorCurrentLimitMa = 2500; // V5 maximum; set explicitly so every motor has it
 
-// Angular motion controller (turning)
-lemlib::ControllerSettings angularController(
-    5.5,  // proportional gain (kP)
-    0,    // integral gain (kI)
-    40,   // derivative gain (kD)
-    3,    // anti windup
-    1,    // small error range, in degrees
-    50,   // small error range timeout, in milliseconds
-    3,    // large error range, in degrees
-    300,  // large error range timeout, in milliseconds
-    0     // maximum acceleration (slew)
-);
+constexpr float kTrackWidthIn = 28.5f / 2.54f; // measured on the new bot (newbot-localization)
+constexpr float kDriveRpm = 360.0f;
+constexpr float kHorizontalDrift = 2.0f;
 
-// Sensors for odometry
-lemlib::OdomSensors sensors(
-    nullptr, // vertical tracking wheel 1
-    nullptr, // vertical tracking wheel 2
-    nullptr, // horizontal tracking wheel 1
-    nullptr, // horizontal tracking wheel 2
-    &imu     // inertial sensor
-);
+constexpr float kTrackingWheelDiameterIn = 2.0f;
+constexpr float kVerticalWheelOffsetIn = 0.0f;   // measured (newbot-localization)
+constexpr float kHorizontalWheelOffsetIn = 1.4f; // measured (newbot-localization)
 
-// Throttle input curve for driver control
-lemlib::ExpoDriveCurve throttleCurve(
-    2,    // joystick deadband out of 127
-    2.5,  // minimum output where drivetrain will move
-    1.019 // expo curve gain
-);
+lemlib::Drivetrain drivetrain(&left_motors, &right_motors, kTrackWidthIn, lemlib::Omniwheel::NEW_325, kDriveRpm,
+                              kHorizontalDrift);
 
-// Steer input curve for driver control
-lemlib::ExpoDriveCurve steerCurve(
-    2,    // joystick deadband out of 127
-    2.5,  // minimum output where drivetrain will move
-    1.0   // expo curve gain
-);
+// (kP, kI, kD, windup, smallError, smallErrorTimeout ms, largeError, largeErrorTimeout ms, slew). The large-error
+// timeouts were 500 / 300 ms: stops that stall just short (inside 1 in / 3 deg but never reaching 0.2 in / 1 deg) sat
+// still that long (telemetry_0014: about 1 s per loop). 200 / 150 ms ends them sooner at the same error.
+lemlib::ControllerSettings linear_controller(9.5, 0, 12, 1, 0.2, 100, 1, 200, 40);
+lemlib::ControllerSettings angular_controller(5.5, 0, 40, 3, 1, 50, 3, 150, 0);
 
-// LemLib Chassis
-lemlib::Chassis chassis(drivetrain, linearController, angularController, sensors, &throttleCurve, &steerCurve);
+lemlib::TrackingWheel vertical_tracking_wheel(&vertical_odom, kTrackingWheelDiameterIn, kVerticalWheelOffsetIn);
+lemlib::TrackingWheel horizontal_tracking_wheel(&horizontal_odom, kTrackingWheelDiameterIn, kHorizontalWheelOffsetIn);
 
+lemlib::OdomSensors sensors(&vertical_tracking_wheel, nullptr, &horizontal_tracking_wheel, nullptr, &imu);
 
+}
 
+crimson::Chassis chassis(drivetrain, linear_controller, angular_controller, sensors);
+
+// Cartridge, encoder units and current limit, applied at runtime: the constructors run
+// as globals before the devices are up, so the settings they pass can silently not take,
+// leaving the default green cartridge (a red arm then reads double its real angle).
+void apply_motor_config() {
+    const std::pair<pros::MotorGroup*, pros::MotorGears> groups[] = {
+        {&left_motors, pros::MotorGears::blue},
+        {&right_motors, pros::MotorGears::blue},
+        {&extension_motors, pros::MotorGears::blue},
+        {&arm_pivot_motor, pros::MotorGears::red},
+    };
+    for (const auto& [group, gears] : groups) {
+        group->set_gearing_all(gears);
+        group->set_encoder_units_all(pros::MotorUnits::degrees);
+        group->set_current_limit_all(kMotorCurrentLimitMa);
+    }
+}
