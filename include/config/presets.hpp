@@ -34,14 +34,21 @@ struct Stage {
 };
 
 // One row per stage, L1 to L7. Kept unformatted so each stage stays on one line.
+// L1-L6 (2026-12-12): the alliance column is from the bench stack run (run 321), in lift motor degrees over where the
+// lift starts rising (130.8 over its rest at power-on; 33.33 per cm, 66 per in). L2-L5: where each was stacked, read
+// with the lift still pushing down (136.8, 640.8, 33.6, 451.2), plus a cup-pin's height over a pin's (3.25 in), 1 in
+// to float above, and the lift's 144 of slack. L1 is the preload's hover, its pin's bottom 1 in over the goal (186).
+// L1-L3 score with the arm low, at the back limit; L4-L6 with it high (226.8), L4's 5 deg less (it swung 14-19 deg
+// past and rested 8-17 past in driver runs 323 and 327). Neutral and center are the alliance heights plus the goals'
+// risers (the manual: 2.52 and 5.52 in), not measured. L6 is L5 plus the L4-L5 step (its arm motor dropped out).
 // clang-format off
 inline constexpr std::array<Stage, 7> kStages{{
-    {.on = {{{3.0, 308.5}, {8.095, 308.5}, {17.0, 308.5}}}, .raise = kRaise, .slow_finish = true}, // placeholder
-    {.on = {{{20.0, 308.5}, {25.095, 308.5}, {34.0, 308.5}}}, .raise = kRaise},                    // placeholder
-    {.on = {{{36.54, 308.5}, {5.635, 216.5}, {16.54, 223.5}}}, .raise = kRaise},                   // placeholder
-    {.on = {{{15.8, 222.5}, {20.895, 222.5}, {29.8, 222.5}}}, .raise = kRaise},                    // placeholder
-    {.on = {{{28.72, 223.5}, {33.815, 223.5}, {42.72, 223.5}}}, .raise = kHighRaise},              // placeholder
-    {.on = {{{45.72, 223.5}, {50.815, 223.5}, {59.72, 223.5}}}, .raise = kHighRaise, .via_vertical = true}, // placeholder
+    {.on = {{{9.50, 315.0}, {14.49, 315.0}, {20.43, 315.0}}}, .raise = kRaise, .slow_finish = true}, // placeholder: N C
+    {.on = {{{20.76, 315.0}, {25.75, 315.0}, {31.69, 315.0}}}, .raise = kRaise},                    // placeholder: N C
+    {.on = {{{35.88, 315.0}, {40.87, 315.0}, {46.81, 315.0}}}, .raise = kRaise},                    // placeholder: N C
+    {.on = {{{17.67, 221.8}, {22.66, 221.8}, {28.60, 221.8}}}, .raise = kRaise},                    // placeholder: N C
+    {.on = {{{30.19, 226.8}, {35.18, 226.8}, {41.12, 226.8}}}, .raise = kHighRaise},                // placeholder: N C
+    {.on = {{{42.72, 226.8}, {47.71, 226.8}, {53.65, 226.8}}}, .raise = kHighRaise, .via_vertical = true}, // placeholder
     {.on = {{{60.9, 159.5}, {65.995, 159.5}, {74.9, 159.5}}}, .raise = kRaise, .front = true},     // placeholder
 }};
 // clang-format on
