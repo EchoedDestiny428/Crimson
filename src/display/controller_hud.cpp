@@ -27,7 +27,7 @@ bool buzz_pending = false;
 
 /**
  * The controller readout, one line per print slot. Line 1: lift cm and arm deg. Line 2: the claw tip height, the goal
- * and the selected stage, or while tuning the preset being tuned. Line 3: the stage being driven to and its targets,
+ * and the selected stage (a * while a score runs). Line 3: the stage being driven to and its targets,
  * or the hottest motor while one overheats. Selecting config::driver::kBuzzStage buzzes twice in the next slot (unless
  * the selection moves on first). The log-dump button prints every log over the terminal.
  */
@@ -57,13 +57,8 @@ void update() {
         controller.print(0, 0, "L%5.1f A%6.1f   ", pose.lift_cm, pose.arm_deg);
     } else if (line == 1) {
         const elevator::Goal goal = elevator::driver::goal();
-        if (elevator::driver::tuning()) {
-            const elevator::Pose preset = elevator::preset(selected, goal);
-            controller.print(1, 0, "SET%d L%4.1f A%5.1f", selected, preset.lift_cm, preset.arm_deg);
-        } else {
-            controller.print(1, 0, "tip%5.1f %c SEL%d  ", elevator::tip_cm(),
-                             kGoalLetters[static_cast<std::size_t>(goal)], selected);
-        }
+        controller.print(1, 0, "tip%5.1f %c SEL%d%s ", elevator::tip_cm(), kGoalLetters[static_cast<std::size_t>(goal)],
+                         selected, elevator::driver::scoring() ? " *" : "  ");
     } else if (!motor_temps::print_warning(2)) {
         const elevator::Pose target = elevator::target();
         controller.print(2, 0, "T%d L%4.1f A%5.1f  ", elevator::target_stage().value_or(-1), target.lift_cm,

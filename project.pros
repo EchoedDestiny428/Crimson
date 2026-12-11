@@ -1,7 +1,7 @@
 {
   "py/object": "pros.conductor.project.Project",
   "py/state": {
-    "project_name": "Max Left",
+    "project_name": "arm test no drive",
     "target": "v5",
     "templates": {
       "hot-cold-asset": {

@@ -8,36 +8,41 @@ namespace config::driver {
 // How often each driver-control task runs.
 inline constexpr std::uint32_t kLoopMs = 20;
 
+// true: driver control is bench tuning (main.cpp's bench mode and the stack run) instead of driving.
+inline constexpr bool kBenchMode = false;
+
 // Side toggle power while Y is held (out of 127). Negative spins them the way Y has to.
 inline constexpr int kSideTogglePower = -127;
 
-// Closing the claw (L2 or X) raises the lift to at least kClampLiftCm, kClampLiftDelayMs later, so the cup doesn't drag
-// on the floor; opening it puts the lift back if nothing has moved it more than kClampStillThereCm since.
-inline constexpr double kClampLiftCm = 5.0;
-inline constexpr std::uint32_t kClampLiftDelayMs = 200;
-inline constexpr double kClampStillThereCm = 0.9;
-// Holding a piece at home, the lift stays at least kCarryLiftCm up so a cup-pin hanging from the claw stays off the
-// floor. Closing the claw at home raises it there kCarryDelayMs later, so the claw has hold of the piece first.
+// L1 / L2 pick L1 to kTopStage on an alliance goal (L7 is left out for now).
+inline constexpr int kTopStage = 6;
+
+// Grabbing (A closes the claw): kCarryDelayMs later, once the claw has hold, the lift carries the piece at
+// kCarryLiftCm if it is lower, so a cup-pin hanging from the claw stays off the floor. Home keeps it there while a
+// piece is held.
 inline constexpr double kCarryLiftCm = 5.0;
 inline constexpr std::uint32_t kCarryDelayMs = 500;
-// B homes, then opens the claw once the arm is on the hard stop and the lift is home, or after this long.
-inline constexpr std::uint32_t kHomeReleaseTimeoutMs = 2000;
-// Right cycles the goal (alliance, neutral, center). Away from a stage it only shifts the lift, this much per goal.
-inline constexpr double kGoalShiftCm = 7.0;
-// Manual lift power: full up; down is capped by config::elevator::lift::kDownPower.
-inline constexpr int kLiftUpPower = 127;
 
-// Live preset tuning (R1+R2 held): each step moves the selected preset's lift kTuneLiftStepCm (Up / Down) or its arm
-// kTuneArmStepDeg (right stick past kTuneStickThreshold; up raises the pin, which is a smaller angle), at most once per
-// kTuneRepeatMs, within the limits below. The arm reaches 90 because L7 scores in front.
-inline constexpr double kTuneLiftStepCm = 0.5;
-inline constexpr double kTuneArmStepDeg = 1.0;
-inline constexpr int kTuneStickThreshold = 40;
-inline constexpr std::uint32_t kTuneRepeatMs = 200;
-inline constexpr double kTuneLiftMinCm = 0.0;
-inline constexpr double kTuneLiftMaxCm = 80.0;
-inline constexpr double kTuneArmMinDeg = 90.0;
-inline constexpr double kTuneArmMaxDeg = 320.0;
+// Scoring (R1): held, the lift goes to the level's preset and then the arm swings there (the arm aimed within
+// kScoreArmMatchDeg of it counts as there). Let go, the drop waits until it is there, or kScoreMoveTimeoutMs. L1 then
+// slams down kL1SlamFraction of the way from there to the lift's hard stop, until it gets there, stalls (moving less
+// than kSlamStallCm in kSlamStallMs) or kSlamTimeoutMs passes, and brakes. The claw opens; kReleaseMs later (the claw
+// drags as it opens) the arm swings home on a paced swing with the lift held (a piece dropped with 0.5 in to spare
+// lets the arm pull back without lifting), and once it is within kHomeArriveDeg of home the lift comes down and the
+// arm is pushed onto its stop, as the bench run did.
+inline constexpr std::uint32_t kScoreMoveTimeoutMs = 3000;
+inline constexpr double kScoreArmMatchDeg = 1.0;
+inline constexpr double kL1SlamFraction = 0.75;
+inline constexpr double kSlamStallCm = 0.1;
+inline constexpr std::uint32_t kSlamStallMs = 100;
+inline constexpr std::uint32_t kSlamTimeoutMs = 1500;
+inline constexpr std::uint32_t kReleaseMs = 1000;
+inline constexpr double kHomeArriveDeg = 3.0;
+
+// Bench tuning: a stick inside kBenchDeadband holds the arm or lift where it is, and the readout moves on one line
+// every kBenchPrintMs (the controller takes one line per ~50 ms).
+inline constexpr int kBenchDeadband = 8;
+inline constexpr std::uint32_t kBenchPrintMs = 60;
 
 // Two short buzzes when R1 / R2 select this stage, so the driver feels it without looking.
 inline constexpr int kBuzzStage = 3;

@@ -24,6 +24,8 @@ std::atomic<Home> home_state{Home::Idle};
 std::atomic<BackPush> back_push{BackPush::Idle};
 std::atomic<bool> fast_swing{false};
 std::atomic<float> swing_speed_override{0.0f};
+std::atomic<bool> paced{false};
+std::atomic<float> paced_target_deg{0.0f};
 std::uint32_t push_start_ms = 0;
 std::uint32_t window_start_ms = 0;
 float window_pos = 0.0f;
@@ -144,23 +146,41 @@ void update_back_push(float pos) {
 /** Ends any home, back push or speed override, so a new command starts clean. */
 void clear_modes() {
     swing_speed_override = 0.0f;
+    paced = false;
     home_state = Home::Idle;
     back_push = BackPush::Idle;
 }
 
+/**
+ * A paced swing's speed cap at `arm_deg` heading for `target_deg`: climbing toward vertical, cfg::kPaceFastDegPerS
+ * beyond cfg::kPaceFastBeyondDeg of it and cfg::kPaceClimbDegPerS closer; within cfg::kPaceHandoffDeg of it, or moving
+ * away from it, cfg::kPaceOverDegPerS.
+ */
+float pace_speed(double arm_deg, double target_deg) {
+    const double from = arm_deg - cfg::kPaceVerticalDeg;
+    const bool toward_vertical = from * (target_deg - arm_deg) < 0.0;
+    if (!toward_vertical || std::fabs(from) < cfg::kPaceHandoffDeg) {
+        return cfg::kPaceOverDegPerS;
+    }
+    return std::fabs(from) > cfg::kPaceFastBeyondDeg ? cfg::kPaceFastDegPerS : cfg::kPaceClimbDegPerS;
 }
 
-/** Coasts (it starts disabled) and zeroes the encoder on the hard stop, where the arm rests at power-on. */
+}
+
+/** Holds (HOLD brake) from power-on and zeroes the encoder on the hard stop, where the arm rests. disable() coasts. */
 void init() {
-    arm_motor.set_brake_mode_all(pros::E_MOTOR_BRAKE_COAST);
+    arm_motor.set_brake_mode_all(pros::E_MOTOR_BRAKE_HOLD);
     motor.reset();
     update_profile();
 }
 
 /** One control step; the elevator task calls it. */
 void tick() {
-    update_profile();
     const float pos = motor.position();
+    if (paced && std::isfinite(pos)) {
+        swing_speed_override = pace_speed(to_arm_deg(pos), paced_target_deg);
+    }
+    update_profile();
     const std::uint32_t now = pros::millis();
     update_home(pos, now);
     update_back_push(pos);
@@ -183,6 +203,18 @@ void set_hold(bool hold) {
 void stop() {
     clear_modes();
     motor.hold_current();
+}
+
+/** Open-loop power (-127..127) until the next move or stop(); limit_filter still slows it near either stop. */
+void set_manual(int power) {
+    clear_modes();
+    motor.set_manual(power);
+}
+
+/** Declares the arm to be at `deg` now (re-zeroing its encoder), and holds there. */
+void set_angle_deg(double deg) {
+    clear_modes();
+    motor.set_position(static_cast<float>(to_motor_deg(deg)));
 }
 
 /**
@@ -212,6 +244,13 @@ void move_steady(double deg, float max_speed_deg_s) {
         motor.set_profile_finish(0.0f, 0.0f);
         update_profile();
     }
+}
+
+/** A paced swing to `deg`: aimed straight there, its speed cap following where the arm is (pace_speed()). */
+void move_paced(double deg) {
+    move_steady(deg, pace_speed(angle_deg(), deg));
+    paced_target_deg = static_cast<float>(deg);
+    paced = true;
 }
 
 /**

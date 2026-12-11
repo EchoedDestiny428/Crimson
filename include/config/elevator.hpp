@@ -62,6 +62,13 @@ inline constexpr float kHoldRangeDeg = 50.0f;
 inline constexpr std::uint32_t kHoldTimeMs = 1000;
 // The lift never comes down faster than this (70% of 127), in every mode.
 inline constexpr int kDownPower = 89;
+// The zero (elevator::zero_lift(), at power-on): forced down at kDownPower until it moves less than kZeroStallDeg in
+// kZeroStallMs (at most kZeroTimeoutMs), the lift reads kZeroForcedDeg, which puts 0 where its string relaxes after
+// being forced down (13.2 motor degrees of spring, measured 2026-12-11). The presets are measured from there.
+inline constexpr double kZeroForcedDeg = -13.2;
+inline constexpr double kZeroStallDeg = 3.0;
+inline constexpr std::uint32_t kZeroStallMs = 100;
+inline constexpr std::uint32_t kZeroTimeoutMs = 1500;
 // A move's power cap below 1 (driver control) applies above kHighSlowAboveCm, easing in over the kHighSlowRampCm below
 // it, so the lift slows gradually instead of stopping hard.
 inline constexpr double kHighSlowAboveCm = 33.8;
@@ -127,6 +134,18 @@ inline constexpr float kFastSwingSpeedDegPerS = 600.0f;
 inline constexpr float kFastFinishFraction = 0.15f;
 inline constexpr float kFastFinishSpeedDegPerS = 190.0f;
 inline constexpr double kFastLimitSlowRangeDeg = 5.0;
+// Paced swings (driver scoring and homing, the bench run): aimed straight at their end, only the speed cap changing on
+// the way, so they never slow to a stop partway (a stop near horizontal with a cup-pin and the lift up stalled the arm
+// for 4 s: bench run 319). Climbing toward vertical the cap is kPaceFastDegPerS more than kPaceFastBeyondDeg from it,
+// then kPaceClimbDegPerS; within kPaceHandoffDeg of the top, over it, or falling away from it, kPaceOverDegPerS
+// (gravity helps there, and a fast swing over the top tips the robot). kPaceVerticalDeg is straight up as measured:
+// 164.2 past the front stop (2026-12-11).
+inline constexpr float kPaceFastDegPerS = 480.0f;
+inline constexpr double kPaceFastBeyondDeg = 45.0;
+inline constexpr float kPaceClimbDegPerS = 300.0f;
+inline constexpr float kPaceOverDegPerS = 120.0f;
+inline constexpr double kPaceHandoffDeg = 5.0;
+inline constexpr double kPaceVerticalDeg = kArmHardstopDeg + 164.2;
 
 // push_to_back_stop(): within kBackPushHandoffDeg of the back limit, a steady kBackPushPower push into the stop, held
 // until the next arm command so it can't bounce back off it.

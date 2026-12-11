@@ -96,6 +96,13 @@ void set_manual(int power) {
     motor.set_manual(power);
 }
 
+/** Declares the lift to be at `cm` now (re-zeroing its encoders), and holds there. */
+void set_height_cm(double cm) {
+    manual = false;
+    power_fraction_now = 1.0f;
+    motor.set_position(static_cast<float>(to_motor_deg(cm)));
+}
+
 /** Lift height now, in cm. */
 double height_cm() {
     return to_cm(motor.position());

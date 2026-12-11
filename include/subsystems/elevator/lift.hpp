@@ -9,6 +9,7 @@ void tick();
 void set_target_cm(double cm, float power_fraction = 1.0f);
 void hold(float power_fraction = 1.0f);
 void set_manual(int power);
+void set_height_cm(double cm);
 double height_cm();
 double target_cm();
 bool is_settled();
