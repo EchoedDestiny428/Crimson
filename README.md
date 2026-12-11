@@ -1,94 +1,37 @@
-# 4253Z Code 6-7
+# 4253Z Code 6-7: Crimson
 
-Robot code built on top of PROS and LemLib, with project-specific control,
-diagnostics, and mechanism abstractions layered on top of the standard
-libraries.
+Robot code for 4253Z, built on PROS 4.2.3 and LemLib 0.5.6. Everyone must build with kernel 4.2.3; `agent.md` explains
+why and lists the code conventions.
 
-## Key additions
+## What it does
 
-### SmartMotor extensions
+- **Drivetrain:** LemLib odometry (two tracking wheels and the IMU) in a field frame shared with the camera and the
+  PointWeaver path editor. It adds goal resets (push against a goal, then reset the pose from it), pushes into walls and
+  loaders, and donuts (pivoting on a goal held in the robot's hole). Driver control is plain arcade.
+- **Elevator:** a string lift and a chain-bar arm, each run by a PID with an eased setpoint, plus a pneumatic claw.
+  - Driver control has stages L1-L7 on alliance, neutral and center goals, live preset tuning (hold R1+R2), carry and
+    clamp lifts, and an overheating warning on the controller.
+  - Autons aim at fixed poses, with two-move swings, the preload slam and timed scoring steps.
+- **Side toggles:** two 5.5 W motors, held on Y in driver control, flicked at the start of an auton.
+- **Camera localizer:** an AI Vision sensor reads the field's AprilTags; a solver and a Kalman filter keep a pose
+  estimate that slowly feeds odometry (very little in practice), and the brain screen shows both.
+- **Telemetry:** a CSV logger samples every motor and the robot's state every 10 ms to the SD card, one file per run.
+  `tools/pull-logs.ps1` collects the files over USB (press Left on the controller to dump them).
 
-`lemlib::SmartMotor` was extended to support:
+## Layout
 
-- ADI encoder, V5 Rotation Sensor, and integrated motor encoder feedback.
-- A shared position/target interface for elevator-style mechanisms.
-- Motor-group position averaging for grouped actuators.
-- Synchronous and asynchronous PID moves with configurable timeout and
-  acceptable-position range.
-- Background diagnostics for commanded output, measured motor voltage, target,
-  and current position.
-
-The elevator subsystem builds on this abstraction instead of placing motor
-control logic directly in the competition callbacks.
-
-### Structured logging
-
-The project uses LemLib's sink-based logging architecture for separate classes
-of output:
-
-- **Info logs** for human-readable debugging messages.
-- **Telemetry logs** for machine-readable values intended for analysis.
-- Configurable log levels and sinks so diagnostic output can be routed without
-  coupling control code to a specific display or terminal.
-
-SmartMotor diagnostics are emitted from a background PROS task so logging does
-not block the control loop.
-
-### Mechanism-level control
-
-The subsystem layer adds reusable control around the raw PROS devices:
-
-- Elevator homing, staged target positions, manual control, and brake/hold
-  behavior.
-- Pivot presets for home, flipped, scored, top, and dual-pickup positions.
-- Intake, claw, and pivot driver-control tasks.
-- Macro routines that coordinate elevator and pivot motion.
-- Shared controller and mechanism helpers instead of duplicating button logic.
-
-### Motion and driver-safety behavior
-
-The robot code adds behavior beyond the basic LemLib drivetrain:
-
-- Slewed throttle input for smoother driver control.
-- Anti-tipping recovery based on inertial pitch with separate enter and exit
-  thresholds.
-- Mechanism tasks that stop when driver control ends, preventing duplicate
-  tasks from accumulating across competition-state transitions.
-- Brake-mode configuration for mechanisms that must hold position.
-
-### Vision and dashboard integration
-
-The Crimson vision wrapper is integrated with the dashboard and chassis
-workflow. The robot can use camera target data and global-pose estimates
-alongside the inertial sensor while the dashboard reports current vision and
-robot state.
-
-## Project structure
-
-- `src/main.cpp` — PROS lifecycle, hardware setup, driver control, and
-  competition callbacks.
-- `src/lemlib/` — project extensions to LemLib, including `SmartMotor`.
-- `src/subsystems/` — elevator and pivot mechanism behavior.
-- `include/lemlib/logger/` — logging sinks and message routing.
-- `src/vision/` — Crimson camera integration.
-- `include/constants/` — field and robot constants.
-
-## Design principles
-
-- Keep hardware access behind subsystem interfaces.
-- Keep control loops independent from logging and display I/O.
-- Use background tasks for periodic diagnostics.
-- Prefer explicit targets and named mechanism states over scattered motor
-  commands.
-- Stop mechanism tasks when their competition mode is no longer active.
+- `include/config/`: every tuning number outside the autons. The driver presets are in `config/presets.hpp`.
+- `src/subsystems/elevator/`: `elevator` (the public API), `driver`, `lift`, `arm`.
+- `src/autons/`: the selector, the shared steps in `mechanism`, the 15 s match auton, skills and the donut bench.
+- `src/motion/chassis.cpp`: the field-frame chassis.
+- `src/vision/`, `src/telemetry/`, `src/display/`: the camera, the logger, and the brain screen and controller readout.
+- `src/control/smart_motor.cpp`: the motor controller the lift and arm run on.
 
 ## Building
-
-Build the project with the PROS CLI:
 
 ```powershell
 pros make
 ```
 
-The generated PROS binary can then be downloaded to the V5 Brain using the
-normal PROS workflow.
+Or, with the PROS toolchain on PATH, `make -j8`. Upload with the normal PROS workflow, after checking `agent.md`'s
+kernel note.

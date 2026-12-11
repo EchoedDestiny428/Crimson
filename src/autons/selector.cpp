@@ -1,6 +1,6 @@
 #include "autons/autons.hpp"
+#include "devices.hpp"
 #include "pros/screen.hpp"
-#include "robotconfig.hpp"
 #include <array>
 #include <atomic>
 #include <cstddef>
@@ -19,16 +19,18 @@ struct Routine {
     void (*run)();
 };
 
-// Add the new robot's routines here.
+// Every routine on the selector, in screen order: skills, PointWeaver's 15 s match auton and its mirror (red goal 3's
+// side), the donut bench on red goal 2 (settings A-E) and on goal 1a (settings A, C, E), and none.
 constexpr std::array kRoutines{
     Routine{"Skills", skills::setup, skills::run},
-    Routine{"Default", match::default_match::setup, match::default_match::run}, // PointWeaver's 15 s match auton
-    Routine{"Default mirror", match::default_match::setup, match::default_match::run_mirror}, // red goal 3 side
-    Routine{"Donut bench", donut_bench::setup, donut_bench::run},       // red goal 2, settings A-E
-    Routine{"Donut bench 1a", donut_bench::setup, donut_bench::run_1a}, // goal 1a, settings A, C, E
+    Routine{"Default", match::default_match::setup, match::default_match::run},
+    Routine{"Default mirror", match::default_match::setup, match::default_match::run_mirror},
+    Routine{"Donut bench", donut_bench::setup, donut_bench::run},
+    Routine{"Donut bench 1a", donut_bench::setup, donut_bench::run_1a},
     Routine{"None", nullptr, nullptr},
 };
 
+/** The index of the routine called name, or kRoutines.size() if there is none. */
 constexpr std::size_t index_of(std::string_view name) {
     for (std::size_t i = 0; i < kRoutines.size(); ++i) {
         if (kRoutines[i].name == name) {
@@ -56,6 +58,7 @@ bool prepared = false;
 bool auton_ran = false;
 std::uint32_t auton_started_ms = 0;
 
+/** Runs the selected routine's setup. */
 void prepare() {
     if (kRoutines[selected].setup != nullptr) {
         kRoutines[selected].setup();
@@ -63,6 +66,7 @@ void prepare() {
     prepared = true;
 }
 
+/** Selects a routine and runs its setup. */
 void change_selection(std::size_t index) {
     selected = index;
     prepare();
@@ -70,6 +74,7 @@ void change_selection(std::size_t index) {
 
 }
 
+/** While disabled: prepares the selected routine, then lets a tap on the brain screen pick another. */
 void select() {
     if (!prepared && !auton_ran) {
         prepare();
@@ -89,22 +94,27 @@ void select() {
     }
 }
 
+/** pros::millis() when run_selected() started the auton, before its setup and log file. */
 std::uint32_t auton_start_ms() {
     return auton_started_ms;
 }
 
+/** Draws the routine buttons and the pose on the brain screen. */
 void draw_selector() {
     const lemlib::Pose pose = chassis.getPose();
     dashboard.show_autons(kNames, selected, {pose.x, pose.y, pose.theta});
 }
 
+/**
+ * Runs the selected routine: notes the start time (before setup and the log file, which take a few ms), runs its
+ * setup, starts a log file named after it, then runs it.
+ */
 void run_selected() {
-    auton_started_ms = pros::millis(); // before setup and the log file, which take a few ms
+    auton_started_ms = pros::millis();
     prepare();
     prepared = false;
     auton_ran = true;
 
-    // A new log file named after the auton (its "# run" and "# run_start_ms" lines say which and when).
     logger.begin_run(kRoutines[selected].name, true);
 
     if (kRoutines[selected].run != nullptr) {

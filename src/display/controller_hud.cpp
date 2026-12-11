@@ -1,64 +1,73 @@
 #include "display/controller_hud.hpp"
+#include "config/controls.hpp"
+#include "config/driver.hpp"
+#include "devices.hpp"
 #include "display/motor_temps.hpp"
-#include "robotconfig.hpp"
-#include "subsystems/elevator/macros.hpp"
+#include "subsystems/elevator/driver.hpp"
+#include "subsystems/elevator/elevator.hpp"
+#include <array>
+#include <cstdint>
 
 namespace display::controller_hud {
 
 namespace {
 
-constexpr std::uint32_t kPrintMs = 60; // the controller drops text sent faster than ~50 ms
-std::uint32_t last_print = 0;
+namespace elevator = subsystems::elevator;
+
+// The controller drops text sent faster than ~50 ms, and takes one message (text or rumble) per slot.
+constexpr std::uint32_t kPrintMs = 60;
+constexpr std::array<char, elevator::kGoalCount> kGoalLetters{'A', 'N', 'C'};
+
+std::uint32_t last_print_ms = 0;
 int line = 0;
-// Two short buzzes when R1/R2 select stage 3, so the driver feels it without looking. Sent in the next print slot (the
-// controller takes one message per ~50 ms); cancelled if the selection moves on first.
-constexpr int kBuzzStage = 3;
 int last_selected = -1;
 bool buzz_pending = false;
 
 }
 
-// Line 1: lift cm and arm deg. Line 2: piece height, the goal and the
-// selected stage. Line 3: the setpoints
-// being driven to (stage, lift cm, arm deg), or the hottest motor while one overheats.
+/**
+ * The controller readout, one line per print slot. Line 1: lift cm and arm deg. Line 2: the claw tip height, the goal
+ * and the selected stage, or while tuning the preset being tuned. Line 3: the stage being driven to and its targets,
+ * or the hottest motor while one overheats. Selecting config::driver::kBuzzStage buzzes twice in the next slot (unless
+ * the selection moves on first). The log-dump button prints every log over the terminal.
+ */
 void update() {
-    if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_UP) &&
-        controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_DOWN)) {
+    if (controller.get_digital_new_press(config::controls::kLogDump)) {
         logger.dump();
     }
 
-    namespace macros = subsystems::elevator::macros;
-    const int selected = macros::selected_stage_now();
+    const int selected = elevator::driver::selected_stage();
     if (selected != last_selected) {
-        buzz_pending = selected == kBuzzStage && last_selected != -1;
+        buzz_pending = selected == config::driver::kBuzzStage && last_selected != -1;
         last_selected = selected;
     }
 
     const std::uint32_t now = pros::millis();
-    if (now - last_print < kPrintMs) {
+    if (now - last_print_ms < kPrintMs) {
         return;
     }
-    last_print = now;
+    last_print_ms = now;
     if (buzz_pending) {
         buzz_pending = false;
-        controller.rumble(".."); // uses this print slot; the text carries on next time round
+        controller.rumble("..");
         return;
     }
     if (line == 0) {
-        const macros::Pose pose = macros::pose_now();
+        const elevator::Pose pose = elevator::pose();
         controller.print(0, 0, "L%5.1f A%6.1f   ", pose.lift_cm, pose.arm_deg);
     } else if (line == 1) {
-        static constexpr char kGoal[] = {'A', 'N', 'C'};
-        if (macros::tuning_now()) {
-            const macros::Pose preset = macros::preset_now();
-            controller.print(1, 0, "SET%d L%4.1f A%5.1f", macros::selected_stage_now(), preset.lift_cm, preset.arm_deg);
+        const elevator::Goal goal = elevator::driver::goal();
+        if (elevator::driver::tuning()) {
+            const elevator::Pose preset = elevator::preset(selected, goal);
+            controller.print(1, 0, "SET%d L%4.1f A%5.1f", selected, preset.lift_cm, preset.arm_deg);
         } else {
-            controller.print(1, 0, "tip%5.1f %c SEL%d  ", macros::tip_now(), kGoal[macros::goal_tier_now()],
-                             macros::selected_stage_now());
+            controller.print(1, 0, "tip%5.1f %c SEL%d  ", elevator::tip_cm(),
+                             kGoalLetters[static_cast<std::size_t>(goal)], selected);
         }
-    } else if (!display::motor_temps::print_warning(2)) {
-        const macros::Pose target = macros::target_now();
-        controller.print(2, 0, "T%d L%4.1f A%5.1f  ", macros::target_stage(), target.lift_cm, target.arm_deg);
+    } else if (!motor_temps::print_warning(2)) {
+        const elevator::Pose target = elevator::target();
+        controller.print(2, 0, "T%d L%4.1f A%5.1f  ", elevator::target_stage().value_or(-1), target.lift_cm,
+                         target.arm_deg);
     }
     line = (line + 1) % 3;
 }

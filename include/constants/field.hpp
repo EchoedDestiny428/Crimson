@@ -1,5 +1,6 @@
 #pragma once
 
+#include "util/units.hpp"
 #include <array>
 
 namespace field {
@@ -25,9 +26,8 @@ struct Goal {
     double tag_height_mm;
 };
 
-inline constexpr double kMmPerInch = 25.4;
 inline constexpr double kFieldSizeIn = 144.0;
-inline constexpr double kFieldSizeMm = kFieldSizeIn * kMmPerInch;
+inline constexpr double kFieldSizeMm = kFieldSizeIn * util::kMmPerIn;
 
 // Height of the tag centre above the tiles.
 inline constexpr double kCentreTagHeightMm = 178.0;
@@ -40,8 +40,9 @@ inline constexpr double kTagPlateOffsetMm = 49.0;
 // Side of the 5-cell inner square of the tag, which is the outline the sensor is expected to report.
 inline constexpr double kTagSizeMm = 18.0;
 
+/** A goal at (x_in, y_in) inches, stored in mm like the rest of the table. */
 inline constexpr Goal goal_at(double x_in, double y_in, GoalType type, int tag_id, double tag_height_mm) {
-    return {{x_in * kMmPerInch, y_in * kMmPerInch}, type, tag_id, tag_height_mm};
+    return {{x_in * util::kMmPerIn, y_in * util::kMmPerIn}, type, tag_id, tag_height_mm};
 }
 
 inline constexpr std::array kGoals{
@@ -56,6 +57,7 @@ inline constexpr std::array kGoals{
     goal_at(48, 24, GoalType::Blue, 3, kAllianceTagHeightMm),
 };
 
+/** Whether a point (mm) is on the field, or within margin_mm outside it. */
 inline constexpr bool in_field(const Point2D& point, double margin_mm = 0.0) {
     const double limit = kFieldSizeMm + margin_mm;
     return point.x >= -margin_mm && point.x <= limit && point.y >= -margin_mm && point.y <= limit;

@@ -4,22 +4,34 @@
 #include <cstdint>
 #include <optional>
 
+// The camera localizer: a pose estimate from odometry and AprilTag fixes, and an odometry reset from it.
 namespace vision::localizer {
 
-enum class Status { Calibrating, NoImu, NoSensor, Searching, Ambiguous, Locked };
+// What the dashboard shows about the camera.
+enum class Status { Calibrating, NoOdometry, NoSensor, Searching, Ambiguous, Locked };
 
 // What happened to the last picture read.
 enum class Outcome {
-    NoTags,       // nothing known in view
-    NoFit,        // tags in view, but no pose explains them well enough
-    Accepted,     // moved the estimate
-    Ambiguous,    // two or more poses fit about as well, nothing changed
-    Rejected,     // far from the estimate; five in a row in one place jump the estimate there
-    Stale,        // same corners as the last read: the same picture again, skipped (each picture counts once)
-    Turning,      // turning around the time the picture was taken (over kStillMaxDegPerS), skipped
-    NoHistory,    // taken before the last setPose, skipped
-    TooFar,       // every answer was further than config::kCameraMaxRangeIn: too rough to correct with, skipped
-    Moving,       // driving around the time the picture was taken (over kStillMaxInPerS), skipped
+    // Nothing known in view.
+    NoTags,
+    // Tags in view, but no pose explains them well enough.
+    NoFit,
+    // Moved the estimate.
+    Accepted,
+    // Two or more poses fit about as well, nothing changed.
+    Ambiguous,
+    // Far from the estimate; five in a row in one place jump the estimate there.
+    Rejected,
+    // Same corners as the last read: the same picture again, skipped (each picture counts once).
+    Stale,
+    // Turning around the time the picture was taken (over kStillMaxDegPerS), skipped.
+    Turning,
+    // Taken before the last setPose, skipped.
+    NoHistory,
+    // Every answer was further than config::vision::kCameraMaxRangeIn: too rough to correct with, skipped.
+    TooFar,
+    // Driving around the time the picture was taken (over kStillMaxInPerS), skipped.
+    Moving,
 };
 
 // Estimated robot position in inches and heading in degrees, in the frame described in field_constants.hpp.
@@ -36,7 +48,8 @@ struct RawTag {
     double v;
     double width_px;
     double height_px;
-    std::array<Pixel, 4> corners; // as order_corners() puts them: top left, top right, bottom right, bottom left
+    // As order_corners() puts them: top left, top right, bottom right, bottom left.
+    std::array<Pixel, 4> corners;
 };
 
 struct Snapshot {
@@ -49,10 +62,14 @@ struct Snapshot {
     double range_in = 0.0;
     std::optional<RawTag> raw;
     Outcome outcome = Outcome::NoTags;
-    double correction_in = 0.0; // how far the last accepted picture moved the estimate
-    std::uint32_t accepted = 0; // accepted pictures since boot; goes up by one per fix
-    std::uint32_t read_ms = 0;  // pros::millis() when the sensor was last read (the picture is older by the latency)
-    std::uint32_t reads = 0;    // sensor reads since boot; goes up by one per read, tags or not
+    // How far the last accepted picture moved the estimate.
+    double correction_in = 0.0;
+    // Accepted pictures since boot; goes up by one per fix.
+    std::uint32_t accepted = 0;
+    // Pros::millis() when the sensor was last read (the picture is older by the latency)
+    std::uint32_t read_ms = 0;
+    // Sensor reads since boot; goes up by one per read, tags or not.
+    std::uint32_t reads = 0;
 };
 
 void start();
@@ -61,9 +78,9 @@ Snapshot snapshot();
 // ---- Resetting odometry from the camera when the robot stops ----
 
 struct ResetParams {
-    // How long the robot has to stand still before the camera is trusted. Pictures are config::kCameraLatencyMs old
-    // when they arrive, so waiting a bit longer than that means every picture used was taken after the robot stopped.
-    // 0 resets as soon as the camera agrees, trusting the latency correction instead.
+    // How long the robot has to stand still before the camera is trusted. Pictures are config::vision::kCameraLatencyMs
+    // old when they arrive, so waiting a bit longer than that means every picture used was taken after the robot
+    // stopped. 0 resets as soon as the camera agrees, trusting the latency correction instead.
     std::uint32_t still_ms = 350;
     // Accepted camera pictures needed after the robot stopped.
     int fixes = 2;
@@ -76,21 +93,24 @@ struct ResetParams {
 };
 
 enum class ResetOutcome {
-    Applied,     // odometry moved to the camera's position (heading kept from the IMU)
-    Agreed,      // camera and odometry already within min_correction_in
-    TooFar,      // camera disagrees by more than max_correction_in; odometry left alone
-    NoCamera,    // no locked camera fix after the robot stopped before the timeout
-    StillMoving, // the robot never stood still for still_ms before the timeout
+    // Odometry moved to the camera's position (heading kept from the IMU).
+    Applied,
+    // Camera and odometry already within min_correction_in.
+    Agreed,
+    // Camera disagrees by more than max_correction_in; odometry left alone.
+    TooFar,
+    // No locked camera fix after the robot stopped before the timeout.
+    NoCamera,
+    // The robot never stood still for still_ms before the timeout.
+    StillMoving,
 };
 
 struct ResetResult {
     ResetOutcome outcome;
-    double difference_in; // camera minus odometry distance when it decided (0 if it never got that far)
+    // Camera minus odometry distance when it decided (0 if it never got that far)
+    double difference_in;
 };
 
-// For autons: call it where the robot stops with its back (the camera) toward a goal within about 2 ft. Waits for the
-// current motion to finish, then for the robot to be still and the camera to agree, then moves odometry's x and y
-// to the camera's. Blocks for still_ms or so when it works, up to timeout_ms when it can't.
 ResetResult reset_odometry(const ResetParams& params = {});
 
 }

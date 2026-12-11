@@ -1,10 +1,8 @@
 #include "telemetry/logger.hpp"
-#include "config/controls.hpp"
+#include "devices.hpp"
 #include "lemlib/logger/logger.hpp"
 #include "pros/error.h"
 #include "pros/misc.hpp"
-#include "robotconfig.hpp"
-#include "vision/localizer.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -21,7 +19,8 @@ constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
 // Timing. The sampler takes a row every period (10 ms); while disabled only every kDisabledEvery periods; while the
 // ring is over kSlowFill full (the SD card fell behind) every other period, until it drains below kFastFill.
 constexpr std::uint32_t kDisabledEvery = 10;
-constexpr std::uint32_t kRingMs = 4000; // rows the ring holds while the SD card is busy
+// Rows the ring holds while the SD card is busy.
+constexpr std::uint32_t kRingMs = 4000;
 constexpr double kSlowFill = 0.6;
 constexpr double kFastFill = 0.2;
 // The writer wakes every kWriterPollMs, writes once kWriteBytes are waiting, and flushes at least every kFlushMs, so
@@ -30,25 +29,33 @@ constexpr std::uint32_t kWriterPollMs = 20;
 constexpr std::uint32_t kFlushMs = 500;
 constexpr std::size_t kBufferBytes = 64 * 1024;
 constexpr std::size_t kWriteBytes = 16 * 1024;
-constexpr std::size_t kMaxValueChars = 34; // a value and its comma
-constexpr std::size_t kMaxNoteChars = 128; // one "# key,value" line
+// A value and its comma.
+constexpr std::size_t kMaxValueChars = 34;
+// One "# key,value" line.
+constexpr std::size_t kMaxNoteChars = 128;
 
 // PointWeaver mark: the id in the low 32 bits, the millis it was set at in the high 32. kNoMark before the first.
 constexpr std::uint64_t kNoMark = ~std::uint64_t{0};
-std::atomic<std::uint64_t> g_mark{kNoMark};
+std::atomic<std::uint64_t> pw_mark{kNoMark};
 
 struct Column {
     const char* name;
-    int decimals; // 0: written as an integer
+    // 0: written as an integer.
+    int decimals;
 };
 
 // Every row starts with these.
 constexpr Column kLeadColumns[] = {
-    {"time_ms", 0},          // pros::millis(): since the program started
-    {"auton_ms", 0},         // since autonomous last started; -1 before
-    {"pw_mark", 0},          // latest telemetry::mark() id; -1 before the first of this auton
-    {"pw_mark_ms", 0},       // pros::millis() when it was set; -1 before
-    {"in_motion", 0},        // chassis.isInMotion()
+    // pros::millis(): since the program started.
+    {"time_ms", 0},
+    // Since autonomous last started; -1 before.
+    {"auton_ms", 0},
+    // Latest telemetry::mark() id; -1 before the first of this auton.
+    {"pw_mark", 0},
+    // pros::millis() when it was set; -1 before.
+    {"pw_mark_ms", 0},
+    // chassis.isInMotion().
+    {"in_motion", 0},
     {"competition_controller_connected", 0},
     {"field_control", 0},
     {"competition_switch", 0},
@@ -58,34 +65,39 @@ constexpr Column kLeadColumns[] = {
     {"battery_mV", 0},
     {"battery_pct", 1},
     {"battery_mA", 0},
-    {"pose_resets", 0},      // chassis.poseResets(): setPose calls so far
-    {"pose_reset_dx_in", 3}, // the last setPose's correction, field frame (new - old); 0 after a skipped goal reset
+    // chassis.poseResets(): setPose calls so far.
+    {"pose_resets", 0},
+    // The last setPose's correction, field frame (new - old); 0 after a skipped goal reset.
+    {"pose_reset_dx_in", 3},
     {"pose_reset_dy_in", 3},
-    {"pose_reset_skips", 0}, // goal resets skipped: no contact / too far off, or a donut that left its goal
-    {"dropped_rows", 0},     // rows lost because the ring was full (the SD card fell far behind)
+    // Goal resets skipped: no contact / too far off, or a donut that left its goal.
+    {"pose_reset_skips", 0},
+    // Rows lost because the ring was full (the SD card fell far behind).
+    {"dropped_rows", 0},
 };
 constexpr std::size_t kLeadCount = sizeof(kLeadColumns) / sizeof(kLeadColumns[0]);
 
 // Then these for each motor port, as port_<n>_<name>.
 constexpr Column kPortColumns[] = {
-    {"position", 2},        // deg (encoder units are set to degrees)
-    {"velocity", 1},        // rpm of the cartridge
-    {"voltage_mV", 0},      // applied
+    // Degrees (encoder units are set to degrees).
+    {"position", 2},
+    // rpm of the cartridge.
+    {"velocity", 1},
+    // Applied.
+    {"voltage_mV", 0},
     {"temperature_C", 0},
     {"current_mA", 0},
-    {"target_position", 2}, // deg
-    {"target_velocity", 0}, // rpm
+    // Degrees.
+    {"target_position", 2},
+    // rpm.
+    {"target_velocity", 0},
 };
 constexpr std::size_t kPortCount = sizeof(kPortColumns) / sizeof(kPortColumns[0]);
 
 // Then the registered fields.
 constexpr int kFieldDecimals = 4;
 
-double int_or_nan(std::int32_t value) {
-    return value == PROS_ERR ? kNaN : static_cast<double>(value);
-}
-
-// One value with its decimals, trailing zeros trimmed ("12.5", "0", "nan"). Returns the length written.
+/** One value with its decimals, trailing zeros trimmed ("12.5", "0", "nan"). Returns the length written. */
 std::size_t put_value(char* out, double value, int decimals) {
     if (!std::isfinite(value)) {
         std::memcpy(out, "nan", 3);
@@ -116,12 +128,12 @@ std::size_t put_value(char* out, double value, int decimals) {
     return static_cast<std::size_t>(n);
 }
 
-// Letters, digits, '-' and '_' only, so the name can go in a file name.
+/** Copies name with only letters, digits, '-' and '_' kept, so it can go in a file name; "run" if nothing is left. */
 void file_safe(char* out, std::size_t size, const char* name) {
     std::size_t n = 0;
     for (const char* c = name != nullptr ? name : ""; *c != '\0' && n + 1 < size; ++c) {
-        const bool ok = (*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z') || (*c >= '0' && *c <= '9') ||
-                        *c == '-' || *c == '_';
+        const bool ok =
+            (*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z') || (*c >= '0' && *c <= '9') || *c == '-' || *c == '_';
         out[n++] = ok ? *c : '_';
     }
     if (n == 0 && size > 3) {
@@ -131,406 +143,234 @@ void file_safe(char* out, std::size_t size, const char* name) {
     out[n] = '\0';
 }
 
-// The robot fields read the pose and the vision snapshot once per row, from this cache (the sampler refreshes it).
-lemlib::Pose g_pose{0.0f, 0.0f, 0.0f};
-vision::localizer::Snapshot g_vision{};
-
-void refresh_robot_cache() {
-    g_pose = chassis.getPose();
-    g_vision = vision::localizer::snapshot();
 }
 
-double chassis_x(const void*) {
-    return g_pose.x;
+/** An int reading, or NaN for PROS_ERR. */
+double int_or_nan(std::int32_t value) {
+    return value == PROS_ERR ? kNaN : static_cast<double>(value);
 }
 
-double chassis_y(const void*) {
-    return g_pose.y;
-}
-
-double chassis_theta(const void*) {
-    return g_pose.theta;
-}
-
-double rotation_position(const void* context) {
-    return int_or_nan(static_cast<const pros::Rotation*>(context)->get_position());
-}
-
-double rotation_velocity(const void* context) {
-    return int_or_nan(static_cast<const pros::Rotation*>(context)->get_velocity());
-}
-
-double imu_heading(const void* context) {
-    return static_cast<const pros::Imu*>(context)->get_heading();
-}
-
-double imu_rotation(const void* context) {
-    return static_cast<const pros::Imu*>(context)->get_rotation();
-}
-
-double imu_pitch(const void* context) {
-    return static_cast<const pros::Imu*>(context)->get_pitch();
-}
-
-double imu_roll(const void* context) {
-    return static_cast<const pros::Imu*>(context)->get_roll();
-}
-
-double imu_gyro_x(const void* context) {
-    return static_cast<const pros::Imu*>(context)->get_gyro_rate().x;
-}
-
-double imu_gyro_y(const void* context) {
-    return static_cast<const pros::Imu*>(context)->get_gyro_rate().y;
-}
-
-double imu_gyro_z(const void* context) {
-    return static_cast<const pros::Imu*>(context)->get_gyro_rate().z;
-}
-
-double imu_accel_x(const void* context) {
-    return static_cast<const pros::Imu*>(context)->get_accel().x;
-}
-
-double imu_accel_y(const void* context) {
-    return static_cast<const pros::Imu*>(context)->get_accel().y;
-}
-
-double imu_accel_z(const void* context) {
-    return static_cast<const pros::Imu*>(context)->get_accel().z;
-}
-
-double imu_status(const void* context) {
-    return static_cast<double>(static_cast<int>(static_cast<const pros::Imu*>(context)->get_status()));
-}
-
-// Camera estimate from vision/localizer (field frame, inches and degrees, same frame as pose_*).
-double vision_locked(const void*) {
-    return g_vision.status == vision::localizer::Status::Locked ? 1.0 : 0.0;
-}
-
-double vision_tag_count(const void*) {
-    return g_vision.tags;
-}
-
-double vision_tag_id(const void*) {
-    return g_vision.raw ? g_vision.raw->id : -1.0;
-}
-
-double vision_range_in(const void*) {
-    return g_vision.candidates > 0 ? g_vision.range_in : kNaN;
-}
-
-double vision_error_px(const void*) {
-    return g_vision.candidates > 0 ? g_vision.error_px : kNaN;
-}
-
-double vision_pose_x(const void*) {
-    return g_vision.pose.x_in;
-}
-
-double vision_pose_y(const void*) {
-    return g_vision.pose.y_in;
-}
-
-double vision_pose_theta(const void*) {
-    return g_vision.pose.heading_deg;
-}
-
-// 0 no tags, 1 no fit, 2 accepted, 3 ambiguous, 4 rejected, 5 stale, 6 turning, 7 no history, 8 too far, 9 moving
-// (vision::localizer::Outcome)
-double vision_outcome(const void*) {
-    return static_cast<double>(static_cast<int>(g_vision.outcome));
-}
-
-double vision_correction_in(const void*) {
-    return g_vision.correction_in;
-}
-
-// How far the camera feed has slid odometry since the last setPose (field-frame inches; config::kCameraFeedsOdometry).
-double camera_nudge_x(const void*) {
-    return chassis.nudgeX();
-}
-
-double camera_nudge_y(const void*) {
-    return chassis.nudgeY();
-}
-
-// The raw camera read, for recalibrating the camera (and checking its latency) from logs against odometry: when the
-// sensor was last read and how many reads so far (a new read is a new vision_reads; rows in between repeat the last
-// read), then the largest tag in that read in pixels: its centre, size and four corners. nan when it saw no tag.
-double vision_read_ms(const void*) {
-    return g_vision.reads > 0 ? static_cast<double>(g_vision.read_ms) : -1.0;
-}
-
-double vision_reads(const void*) {
-    return g_vision.reads;
-}
-
-// context: which number. 0-3 centre u, v, width, height; 4-11 corners TL u, v, TR u, v, BR u, v, BL u, v.
-constexpr int kTagValues[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
-
-double vision_tag_value(const void* context) {
-    if (!g_vision.raw) {
-        return kNaN;
-    }
-    const vision::localizer::RawTag& tag = *g_vision.raw;
-    const int which = *static_cast<const int*>(context);
-    switch (which) {
-    case 0:
-        return tag.u;
-    case 1:
-        return tag.v;
-    case 2:
-        return tag.width_px;
-    case 3:
-        return tag.height_px;
-    default: {
-        const vision::Pixel& corner = tag.corners[static_cast<std::size_t>((which - 4) / 2)];
-        return (which - 4) % 2 == 0 ? corner.u : corner.v;
-    }
-    }
-}
-
-// Raw driver stick, -127..127, before the drive curve, slew and arcade mixing.
-double controller_axis(const void* context) {
-    const auto axis = *static_cast<const controls::Axis*>(context);
-    return int_or_nan(controller.get_analog(axis));
-}
-
-}
-
+/**
+ * PointWeaver's hook, once at the top of an auton's run(): which exported route this code is. It goes into the run's
+ * CSV as "# route,<name>" (in the metadata above the header row when it arrives before the file opens, else before
+ * the next row). Only stores the name, so it costs nothing on the motion path.
+ */
 void route(const char* name) {
     logger.route(name);
 }
 
+/**
+ * PointWeaver's hook, right after every chassis motion call, wait and reset: the latest id and the pros::millis() it
+ * was set at go on every row as pw_mark and pw_mark_ms (-1 before the first mark of an auton), and PointWeaver maps
+ * the id back to its code. Only stores the value.
+ */
 void mark(int id) {
     const std::uint64_t ms = pros::millis();
-    g_mark.store((ms << 32) | static_cast<std::uint32_t>(id));
+    pw_mark.store((ms << 32) | static_cast<std::uint32_t>(id));
 }
 
-Logger::Logger(const char* directory, std::uint32_t period) : directory(directory), period(period) {}
+/** A logger writing to `directory`, one row every `period` ms. */
+Logger::Logger(const char* directory, std::uint32_t period) : directory_(directory), period_(period) {}
 
+/** Runs hook in the sampler before each row's fields are read (to refresh a cache they share). */
+void Logger::set_row_hook(void (*hook)()) {
+    row_hook_ = hook;
+}
+
+/**
+ * Adds every port of a motor (or group) as port_<n>_<column> columns, skipping ports already attached. Before start()
+ * only.
+ */
 bool Logger::attach(pros::AbstractMotor* motor) {
-    if (motor == nullptr || started) {
+    if (motor == nullptr || started_) {
         return false;
     }
     bool attached = false;
     const std::vector<std::int8_t> ports = motor->get_port_all();
     for (std::size_t index = 0; index < ports.size(); ++index) {
-        if (motorPortCount >= motorPorts.size()) {
+        if (motor_port_count_ >= motor_ports_.size()) {
             break;
         }
         const std::int8_t port = ports[index];
         bool duplicate = false;
-        for (std::size_t i = 0; i < motorPortCount; ++i) {
-            const int existingPort = motorPorts[i].port < 0 ? -motorPorts[i].port : motorPorts[i].port;
-            const int currentPort = port < 0 ? -port : port;
-            if (existingPort == currentPort) {
+        for (std::size_t i = 0; i < motor_port_count_; ++i) {
+            const int existing_port = motor_ports_[i].port < 0 ? -motor_ports_[i].port : motor_ports_[i].port;
+            const int current_port = port < 0 ? -port : port;
+            if (existing_port == current_port) {
                 duplicate = true;
                 break;
             }
         }
         if (!duplicate) {
-            motorPorts[motorPortCount++] = {motor, static_cast<std::uint8_t>(index), port};
+            motor_ports_[motor_port_count_++] = {motor, static_cast<std::uint8_t>(index), port};
             attached = true;
         }
     }
     return attached;
 }
 
+/** Adds a column read by callback(context) every row, unless the name is taken. Before start() only. */
 bool Logger::register_field(const char* name, FieldCallback callback, const void* context) {
-    if (name == nullptr || callback == nullptr || fieldCount >= fields.size() || started) {
+    if (name == nullptr || callback == nullptr || field_count_ >= fields_.size() || started_) {
         return false;
     }
-    for (std::size_t i = 0; i < fieldCount; ++i) {
-        if (std::strcmp(fields[i].name, name) == 0) {
+    for (std::size_t i = 0; i < field_count_; ++i) {
+        if (std::strcmp(fields_[i].name, name) == 0) {
             return false;
         }
     }
-    fields[fieldCount++] = {name, callback, context};
+    fields_[field_count_++] = {name, callback, context};
     return true;
 }
 
-void Logger::register_robot_fields() {
-    robotFields = true;
-    register_field("pose_x_in", chassis_x);
-    register_field("pose_y_in", chassis_y);
-    register_field("pose_theta_deg", chassis_theta);
-    register_field("odom_vertical_position_cdeg", rotation_position, &vertical_odom);
-    register_field("odom_vertical_velocity_cdeg_s", rotation_velocity, &vertical_odom);
-    register_field("odom_horizontal_position_cdeg", rotation_position, &horizontal_odom);
-    register_field("odom_horizontal_velocity_cdeg_s", rotation_velocity, &horizontal_odom);
-    register_field("imu_heading_deg", imu_heading, &imu);
-    register_field("imu_rotation_deg", imu_rotation, &imu);
-    register_field("imu_pitch_deg", imu_pitch, &imu);
-    register_field("imu_roll_deg", imu_roll, &imu);
-    register_field("imu_gyro_x_dps", imu_gyro_x, &imu);
-    register_field("imu_gyro_y_dps", imu_gyro_y, &imu);
-    register_field("imu_gyro_z_dps", imu_gyro_z, &imu);
-    register_field("imu_accel_x_g", imu_accel_x, &imu);
-    register_field("imu_accel_y_g", imu_accel_y, &imu);
-    register_field("imu_accel_z_g", imu_accel_z, &imu);
-    register_field("imu_status", imu_status, &imu);
-    register_field("vision_locked", vision_locked);
-    register_field("vision_tag_count", vision_tag_count);
-    register_field("vision_tag_id", vision_tag_id);
-    register_field("vision_range_in", vision_range_in);
-    register_field("vision_error_px", vision_error_px);
-    register_field("vision_pose_x_in", vision_pose_x);
-    register_field("vision_pose_y_in", vision_pose_y);
-    register_field("vision_pose_theta_deg", vision_pose_theta);
-    register_field("vision_outcome", vision_outcome);
-    register_field("vision_correction_in", vision_correction_in);
-    register_field("camera_nudge_x_in", camera_nudge_x);
-    register_field("camera_nudge_y_in", camera_nudge_y);
-    register_field("vision_read_ms", vision_read_ms);
-    register_field("vision_reads", vision_reads);
-    register_field("vision_tag_u_px", vision_tag_value, &kTagValues[0]);
-    register_field("vision_tag_v_px", vision_tag_value, &kTagValues[1]);
-    register_field("vision_tag_w_px", vision_tag_value, &kTagValues[2]);
-    register_field("vision_tag_h_px", vision_tag_value, &kTagValues[3]);
-    register_field("vision_tag_tl_u_px", vision_tag_value, &kTagValues[4]);
-    register_field("vision_tag_tl_v_px", vision_tag_value, &kTagValues[5]);
-    register_field("vision_tag_tr_u_px", vision_tag_value, &kTagValues[6]);
-    register_field("vision_tag_tr_v_px", vision_tag_value, &kTagValues[7]);
-    register_field("vision_tag_br_u_px", vision_tag_value, &kTagValues[8]);
-    register_field("vision_tag_br_v_px", vision_tag_value, &kTagValues[9]);
-    register_field("vision_tag_bl_u_px", vision_tag_value, &kTagValues[10]);
-    register_field("vision_tag_bl_v_px", vision_tag_value, &kTagValues[11]);
-    register_field("stick_throttle", controller_axis, &controls::kThrottle);
-    register_field("stick_turn", controller_axis, &controls::kTurn);
+/** Lead columns, port columns and fields. */
+std::size_t Logger::column_count() const {
+    return kLeadCount + motor_port_count_ * kPortCount + field_count_;
 }
 
-std::size_t Logger::columnCount() const {
-    return kLeadCount + motorPortCount * kPortCount + fieldCount;
-}
-
+/**
+ * Fixes the columns, allocates the RAM ring and starts the tasks: the sampler just below the motion code's priority,
+ * the writer below everything that does real work.
+ */
 void Logger::start() {
-    if (started) {
+    if (started_) {
         return;
     }
-    started = true;
-    columns = columnCount();
-    capacity = kRingMs / std::max<std::uint32_t>(period, 1) + 1;
-    slotRun.reset(new (std::nothrow) std::uint32_t[capacity]);
-    slotValues.reset(new (std::nothrow) double[capacity * columns]);
-    columnDecimals.reset(new (std::nothrow) std::int8_t[columns]);
-    if (!slotRun || !slotValues || !columnDecimals) {
+    started_ = true;
+    columns_ = column_count();
+    capacity_ = kRingMs / std::max<std::uint32_t>(period_, 1) + 1;
+    slot_run_.reset(new (std::nothrow) std::uint32_t[capacity_]);
+    slot_values_.reset(new (std::nothrow) double[capacity_ * columns_]);
+    column_decimals_.reset(new (std::nothrow) std::int8_t[columns_]);
+    if (!slot_run_ || !slot_values_ || !column_decimals_) {
         lemlib::infoSink()->warn("Telemetry: not enough memory for the log ring");
         return;
     }
     std::size_t c = 0;
     for (const Column& column : kLeadColumns) {
-        columnDecimals[c++] = static_cast<std::int8_t>(column.decimals);
+        column_decimals_[c++] = static_cast<std::int8_t>(column.decimals);
     }
-    for (std::size_t port = 0; port < motorPortCount; ++port) {
+    for (std::size_t port = 0; port < motor_port_count_; ++port) {
         for (const Column& column : kPortColumns) {
-            columnDecimals[c++] = static_cast<std::int8_t>(column.decimals);
+            column_decimals_[c++] = static_cast<std::int8_t>(column.decimals);
         }
     }
-    for (std::size_t i = 0; i < fieldCount; ++i) {
-        columnDecimals[c++] = kFieldDecimals;
+    for (std::size_t i = 0; i < field_count_; ++i) {
+        column_decimals_[c++] = kFieldDecimals;
     }
 
-    // Below the motion code's priority (default), and the writer below everything that does real work.
-    pros::Task sampler([this] { sampleLoop(); }, TASK_PRIORITY_DEFAULT - 1, TASK_STACK_DEPTH_DEFAULT, "Log sample");
-    pros::Task writer([this] { writeLoop(); }, TASK_PRIORITY_MIN + 1, TASK_STACK_DEPTH_DEFAULT, "Log write");
+    pros::Task sampler([this] { sample_loop(); }, TASK_PRIORITY_DEFAULT - 1, TASK_STACK_DEPTH_DEFAULT, "Log sample");
+    pros::Task writer([this] { write_loop(); }, TASK_PRIORITY_MIN + 1, TASK_STACK_DEPTH_DEFAULT, "Log write");
 }
 
+/** Starts a new file from the next row on. autonomous: also restarts auton_ms and clears the PointWeaver mark. */
 void Logger::begin_run(const char* name, bool autonomous) {
     const std::uint32_t now = pros::millis();
-    runsMutex.take();
-    const std::uint32_t id = currentRun.load() + 1;
-    Run& run = runs[id % kMaxRuns];
+    runs_mutex_.take();
+    const std::uint32_t id = current_run_.load() + 1;
+    Run& run = runs_[id % kMaxRuns];
     run.id = id;
     run.autonomous = autonomous;
     run.start_ms = now;
     file_safe(run.name, sizeof(run.name), name);
-    runsMutex.give();
+    runs_mutex_.give();
     if (autonomous) {
-        autonStartMs = now;
-        autonStarted = true;
-        g_mark.store(kNoMark);
+        auton_start_ms_ = now;
+        auton_started_ = true;
+        pw_mark.store(kNoMark);
     }
-    currentRun = id; // rows from here on go to the new file
+    current_run_ = id;
 }
 
+/** Stores the route name for the current run's file, newlines flattened. */
 void Logger::route(const char* name) {
-    routeMutex.take();
-    std::snprintf(routeName, sizeof(routeName), "%s", name != nullptr ? name : "");
-    for (char* c = routeName; *c != '\0'; ++c) {
+    route_mutex_.take();
+    std::snprintf(route_name_, sizeof(route_name_), "%s", name != nullptr ? name : "");
+    for (char* c = route_name_; *c != '\0'; ++c) {
         if (*c == '\n' || *c == '\r') {
             *c = ' ';
         }
     }
-    routeRun = currentRun.load();
-    ++routeSeq;
-    routeMutex.give();
+    route_run_ = current_run_.load();
+    ++route_seq_;
+    route_mutex_.give();
 }
 
+/**
+ * Writes "# key,value" into the current run's log just before its next row, for things that aren't numbers, and
+ * prints LOG_NOTE,key,value on the terminal so it shows even without an SD card.
+ */
 void Logger::note(const char* key, const char* value) {
     if (key == nullptr || value == nullptr) {
         return;
     }
-    // Also on the terminal, so it shows up even without an SD card.
     std::printf("LOG_NOTE,%s,%s\n", key, value);
-    notesMutex.take();
-    if (noteCount < notes.size()) {
-        notes[noteCount].run = currentRun.load();
-        std::snprintf(notes[noteCount].key, sizeof(notes[noteCount].key), "%s", key);
-        std::snprintf(notes[noteCount].value, sizeof(notes[noteCount].value), "%s", value);
-        ++noteCount;
+    notes_mutex_.take();
+    if (note_count_ < notes_.size()) {
+        notes_[note_count_].run = current_run_.load();
+        std::snprintf(notes_[note_count_].key, sizeof(notes_[note_count_].key), "%s", key);
+        std::snprintf(notes_[note_count_].value, sizeof(notes_[note_count_].value), "%s", value);
+        ++note_count_;
     }
-    notesMutex.give();
+    notes_mutex_.give();
 }
 
 // ---- Sampler ----
 
-void Logger::sampleLoop() {
+/**
+ * The sampler task: a row every period (every kDisabledEvery periods while disabled, every other one while the ring
+ * is over kSlowFill full).
+ */
+void Logger::sample_loop() {
     std::uint32_t now = pros::millis();
     std::uint32_t tick = 0;
     bool behind = false;
     while (true) {
-        const std::size_t fill = (head.load() + capacity - tail.load()) % capacity;
-        if (fill > capacity * kSlowFill) {
+        const std::size_t fill = (head_.load() + capacity_ - tail_.load()) % capacity_;
+        if (fill > capacity_ * kSlowFill) {
             behind = true;
-        } else if (fill < capacity * kFastFill) {
+        } else if (fill < capacity_ * kFastFill) {
             behind = false;
         }
         const std::uint32_t every = pros::competition::is_disabled() ? kDisabledEvery : (behind ? 2 : 1);
-        const std::uint32_t run = currentRun.load();
+        const std::uint32_t run = current_run_.load();
         if (run != 0 && tick % every == 0) {
-            takeSample(run, pros::millis());
+            take_sample(run, pros::millis());
         }
         ++tick;
-        pros::Task::delay_until(&now, period);
+        pros::Task::delay_until(&now, period_);
     }
 }
 
-void Logger::takeSample(std::uint32_t run, std::uint32_t now) {
-    const std::size_t at = head.load(std::memory_order_relaxed);
-    const std::size_t next = (at + 1) % capacity;
-    if (next == tail.load(std::memory_order_acquire)) {
-        ++dropped; // full: the writer is far behind
+/**
+ * Takes one row into the ring (dropping it if the writer is far behind): the lead columns, every port, then the
+ * fields after the row hook. Motor positions are in degrees whatever the motor's encoder units: something after
+ * init_devices() (LemLib's calibrate(), most likely) leaves the right drive's ports in rotations, and changing them
+ * back could upset whatever set them.
+ */
+void Logger::take_sample(std::uint32_t run, std::uint32_t now) {
+    const std::size_t at = head_.load(std::memory_order_relaxed);
+    const std::size_t next = (at + 1) % capacity_;
+    if (next == tail_.load(std::memory_order_acquire)) {
+        ++dropped_;
         return;
     }
-    double* value = &slotValues[at * columns];
-    const std::uint64_t mark = g_mark.load();
-    const bool fieldControl = pros::competition::is_field_control();
-    const bool competitionSwitch = pros::competition::is_competition_switch();
+    double* value = &slot_values_[at * columns_];
+    const std::uint64_t mark = pw_mark.load();
+    const bool field_control = pros::competition::is_field_control();
+    const bool competition_switch = pros::competition::is_competition_switch();
 
     *value++ = now;
-    *value++ = autonStarted ? static_cast<double>(now - autonStartMs.load()) : -1.0;
+    *value++ = auton_started_ ? static_cast<double>(now - auton_start_ms_.load()) : -1.0;
     *value++ = mark == kNoMark ? -1.0 : static_cast<double>(static_cast<std::int32_t>(mark & 0xFFFFFFFFu));
     *value++ = mark == kNoMark ? -1.0 : static_cast<double>(mark >> 32);
     *value++ = chassis.isInMotion() ? 1.0 : 0.0;
     *value++ = pros::competition::is_connected() ? 1.0 : 0.0;
-    *value++ = fieldControl ? 1.0 : 0.0;
-    *value++ = competitionSwitch ? 1.0 : 0.0;
+    *value++ = field_control ? 1.0 : 0.0;
+    *value++ = competition_switch ? 1.0 : 0.0;
     *value++ = pros::competition::is_autonomous() ? 1.0 : 0.0;
     *value++ = pros::competition::is_disabled() ? 1.0 : 0.0;
-    *value++ = fieldControl || competitionSwitch ? 1.0 : 0.0;
+    *value++ = field_control || competition_switch ? 1.0 : 0.0;
     *value++ = int_or_nan(pros::battery::get_voltage());
     *value++ = pros::battery::get_capacity();
     *value++ = int_or_nan(pros::battery::get_current());
@@ -538,14 +378,11 @@ void Logger::takeSample(std::uint32_t run, std::uint32_t now) {
     *value++ = chassis.lastResetDx();
     *value++ = chassis.lastResetDy();
     *value++ = chassis.poseResetSkips();
-    *value++ = dropped.load();
+    *value++ = dropped_.load();
 
-    for (std::size_t i = 0; i < motorPortCount; ++i) {
-        pros::AbstractMotor* motor = motorPorts[i].motor;
-        const std::uint8_t index = motorPorts[i].index;
-        // In degrees whatever the motor's encoder units: something after apply_motor_config() (LemLib's calibrate(),
-        // most likely, using the right drive as a tracking wheel) leaves ports 19/20 in rotations, and changing them
-        // back could upset whatever set them.
+    for (std::size_t i = 0; i < motor_port_count_; ++i) {
+        pros::AbstractMotor* motor = motor_ports_[i].motor;
+        const std::uint8_t index = motor_ports_[i].index;
         const double to_deg = motor->get_encoder_units(index) == pros::MotorUnits::rotations ? 360.0 : 1.0;
         *value++ = motor->get_position(index) * to_deg;
         *value++ = motor->get_actual_velocity(index);
@@ -556,69 +393,76 @@ void Logger::takeSample(std::uint32_t run, std::uint32_t now) {
         *value++ = int_or_nan(motor->get_target_velocity(index));
     }
 
-    if (robotFields) {
-        refresh_robot_cache();
+    if (row_hook_ != nullptr) {
+        row_hook_();
     }
-    for (std::size_t i = 0; i < fieldCount; ++i) {
-        *value++ = fields[i].callback(fields[i].context);
+    for (std::size_t i = 0; i < field_count_; ++i) {
+        *value++ = fields_[i].callback(fields_[i].context);
     }
 
-    slotRun[at] = run;
-    head.store(next, std::memory_order_release);
+    slot_run_[at] = run;
+    head_.store(next, std::memory_order_release);
 }
 
 // ---- Writer ----
 
-std::size_t Logger::formatRow(char* out, const double* values) const {
+/** Formats one row of values as a CSV line. Returns its length. */
+std::size_t Logger::format_row(char* out, const double* values) const {
     std::size_t n = 0;
-    for (std::size_t c = 0; c < columns; ++c) {
+    for (std::size_t c = 0; c < columns_; ++c) {
         if (c > 0) {
             out[n++] = ',';
         }
-        n += put_value(out + n, values[c], columnDecimals[c]);
+        n += put_value(out + n, values[c], column_decimals_[c]);
     }
     out[n++] = '\n';
     return n;
 }
 
-std::size_t Logger::formatNotes(char* out, std::size_t room, std::uint32_t run) {
+/**
+ * Formats the notes waiting for `run` as "# key,value" lines while they fit; a later run's notes (its file isn't open
+ * yet), or ones with no room, wait for next time.
+ */
+std::size_t Logger::format_notes(char* out, std::size_t room, std::uint32_t run) {
     std::size_t n = 0;
-    notesMutex.take();
+    notes_mutex_.take();
     std::size_t kept = 0;
-    for (std::size_t i = 0; i < noteCount; ++i) {
-        if (notes[i].run <= run && room - n > kMaxNoteChars) {
-            const int length = std::snprintf(out + n, kMaxNoteChars, "# %s,%s\n", notes[i].key, notes[i].value);
+    for (std::size_t i = 0; i < note_count_; ++i) {
+        if (notes_[i].run <= run && room - n > kMaxNoteChars) {
+            const int length = std::snprintf(out + n, kMaxNoteChars, "# %s,%s\n", notes_[i].key, notes_[i].value);
             n += length > 0 ? std::min<std::size_t>(static_cast<std::size_t>(length), kMaxNoteChars - 1) : 0;
         } else {
-            notes[kept++] = notes[i]; // a later run's (its file isn't open yet), or no room: next time
+            notes_[kept++] = notes_[i];
         }
     }
-    noteCount = kept;
-    notesMutex.give();
+    note_count_ = kept;
+    notes_mutex_.give();
     return n;
 }
 
-std::size_t Logger::formatRoute(char* out, std::size_t room, std::uint32_t run, std::uint32_t& routeWritten) {
+/** Formats the route line for `run` if it hasn't been written yet and fits. Returns its length. */
+std::size_t Logger::format_route(char* out, std::size_t room, std::uint32_t run, std::uint32_t& route_written) {
     std::size_t n = 0;
-    routeMutex.take();
-    if (routeSeq != routeWritten && routeRun == run && room > kRouteLength + 16) {
-        const int length = std::snprintf(out, kRouteLength + 16, "# route,%s\n", routeName);
+    route_mutex_.take();
+    if (route_seq_ != route_written && route_run_ == run && room > kRouteLength + 16) {
+        const int length = std::snprintf(out, kRouteLength + 16, "# route,%s\n", route_name_);
         n = length > 0 ? std::min<std::size_t>(static_cast<std::size_t>(length), kRouteLength + 15) : 0;
-        routeWritten = routeSeq;
+        route_written = route_seq_;
     }
-    routeMutex.give();
+    route_mutex_.give();
     return n;
 }
 
-bool Logger::reserveSession(std::uint32_t& id) {
-    char counterPath[64] {};
-    const int pathLength = std::snprintf(counterPath, sizeof(counterPath), "%s/telemetry_session.txt", directory);
-    if (pathLength < 0 || static_cast<std::size_t>(pathLength) >= sizeof(counterPath)) {
+/** Takes the next session number from the counter file on the SD card. */
+bool Logger::reserve_session(std::uint32_t& id) {
+    char counter_path[64]{};
+    const int path_length = std::snprintf(counter_path, sizeof(counter_path), "%s/telemetry_session.txt", directory_);
+    if (path_length < 0 || static_cast<std::size_t>(path_length) >= sizeof(counter_path)) {
         return false;
     }
 
     unsigned long previous = 0;
-    std::FILE* counter = std::fopen(counterPath, "r");
+    std::FILE* counter = std::fopen(counter_path, "r");
     if (counter != nullptr) {
         const int result = std::fscanf(counter, "%lu", &previous);
         std::fclose(counter);
@@ -628,7 +472,7 @@ bool Logger::reserveSession(std::uint32_t& id) {
     }
 
     id = static_cast<std::uint32_t>(previous + 1);
-    counter = std::fopen(counterPath, "w");
+    counter = std::fopen(counter_path, "w");
     if (counter == nullptr) {
         return false;
     }
@@ -637,36 +481,39 @@ bool Logger::reserveSession(std::uint32_t& id) {
     return written;
 }
 
-bool Logger::writeHeader(std::FILE* file) {
+/** Writes the CSV header row. */
+bool Logger::write_header(std::FILE* file) {
     for (std::size_t i = 0; i < kLeadCount; ++i) {
         if (std::fprintf(file, i == 0 ? "%s" : ",%s", kLeadColumns[i].name) < 0) {
             return false;
         }
     }
-    for (std::size_t i = 0; i < motorPortCount; ++i) {
-        const int port = motorPorts[i].port < 0 ? -motorPorts[i].port : motorPorts[i].port;
+    for (std::size_t i = 0; i < motor_port_count_; ++i) {
+        const int port = motor_ports_[i].port < 0 ? -motor_ports_[i].port : motor_ports_[i].port;
         for (const Column& column : kPortColumns) {
             if (std::fprintf(file, ",port_%d_%s", port, column.name) < 0) {
                 return false;
             }
         }
     }
-    for (std::size_t i = 0; i < fieldCount; ++i) {
-        if (std::fprintf(file, ",%s", fields[i].name) < 0) {
+    for (std::size_t i = 0; i < field_count_; ++i) {
+        if (std::fprintf(file, ",%s", fields_[i].name) < 0) {
             return false;
         }
     }
     return std::fputc('\n', file) != EOF;
 }
 
-// The file for a run: /usd/telemetry_<NNNN>_<name>.csv, "# key,value" metadata (the route too, if route() came
-// first), then the header row.
-std::FILE* Logger::openRun(std::uint32_t run, std::uint32_t& routeWritten) {
+/**
+ * Opens the file for a run: /usd/telemetry_<NNNN>_<name>.csv with "# key,value" metadata (the route too, if route()
+ * came first), then the header row. A run overwritten by newer ones before the writer got here is named "run".
+ */
+std::FILE* Logger::open_run(std::uint32_t run, std::uint32_t& route_written) {
     Run info;
-    runsMutex.take();
-    info = runs[run % kMaxRuns];
-    runsMutex.give();
-    if (info.id != run) { // overwritten by newer runs before the writer got here
+    runs_mutex_.take();
+    info = runs_[run % kMaxRuns];
+    runs_mutex_.give();
+    if (info.id != run) {
         info = Run{};
         info.id = run;
         std::snprintf(info.name, sizeof(info.name), "run");
@@ -675,31 +522,31 @@ std::FILE* Logger::openRun(std::uint32_t run, std::uint32_t& routeWritten) {
     if (pros::usd::is_installed() == 0) {
         return nullptr;
     }
-    fileMutex.take();
+    file_mutex_.take();
     std::uint32_t session = 0;
     std::FILE* file = nullptr;
-    char path[96] {};
-    if (reserveSession(session)) {
-        std::snprintf(path, sizeof(path), "%s/telemetry_%04lu_%s.csv", directory, static_cast<unsigned long>(session),
+    char path[96]{};
+    if (reserve_session(session)) {
+        std::snprintf(path, sizeof(path), "%s/telemetry_%04lu_%s.csv", directory_, static_cast<unsigned long>(session),
                       info.name);
         file = std::fopen(path, "w");
     }
     if (file != nullptr) {
-        bool ok = std::fprintf(file,
-                               "# session_id,%lu\n"
-                               "# run,%s\n"
-                               "# mode,%s\n"
-                               "# run_start_ms,%lu\n"
-                               "# period_ms,%lu\n"
-                               "# disabled_period_ms,%lu\n",
-                               static_cast<unsigned long>(session), info.name,
-                               info.autonomous ? "autonomous" : "driver", static_cast<unsigned long>(info.start_ms),
-                               static_cast<unsigned long>(period),
-                               static_cast<unsigned long>(period * kDisabledEvery)) >= 0;
-        char routeLine[kRouteLength + 16];
-        const std::size_t routeLength = formatRoute(routeLine, sizeof(routeLine), run, routeWritten);
-        ok = ok && (routeLength == 0 || std::fwrite(routeLine, 1, routeLength, file) == routeLength);
-        ok = ok && writeHeader(file);
+        bool ok =
+            std::fprintf(file,
+                         "# session_id,%lu\n"
+                         "# run,%s\n"
+                         "# mode,%s\n"
+                         "# run_start_ms,%lu\n"
+                         "# period_ms,%lu\n"
+                         "# disabled_period_ms,%lu\n",
+                         static_cast<unsigned long>(session), info.name, info.autonomous ? "autonomous" : "driver",
+                         static_cast<unsigned long>(info.start_ms), static_cast<unsigned long>(period_),
+                         static_cast<unsigned long>(period_ * kDisabledEvery)) >= 0;
+        char route_line[kRouteLength + 16];
+        const std::size_t route_length = format_route(route_line, sizeof(route_line), run, route_written);
+        ok = ok && (route_length == 0 || std::fwrite(route_line, 1, route_length, file) == route_length);
+        ok = ok && write_header(file);
         if (ok) {
             std::fflush(file);
         } else {
@@ -707,7 +554,7 @@ std::FILE* Logger::openRun(std::uint32_t run, std::uint32_t& routeWritten) {
             file = nullptr;
         }
     }
-    fileMutex.give();
+    file_mutex_.give();
     if (file != nullptr) {
         std::printf("LOG_FILE,%s\n", path);
     } else {
@@ -716,34 +563,38 @@ std::FILE* Logger::openRun(std::uint32_t run, std::uint32_t& routeWritten) {
     return file;
 }
 
-void Logger::writeLoop() {
+/**
+ * The writer task: formats the ring's rows into a big buffer and hands it to the SD card once kWriteBytes wait,
+ * flushing (what survives a power-off) at least every kFlushMs; a new run finishes the old file and opens the next.
+ * fflush's result isn't trusted to mean a failed write; a failed fwrite ends the run's log.
+ */
+void Logger::write_loop() {
     std::unique_ptr<char[]> buffer(new (std::nothrow) char[kBufferBytes]);
     if (!buffer) {
         lemlib::infoSink()->warn("Telemetry: not enough memory for the write buffer");
         return;
     }
-    const std::size_t rowRoom = columns * kMaxValueChars + 2;
-    const std::size_t extraRoom = kMaxNotes * kMaxNoteChars + kRouteLength + 16;
+    const std::size_t row_room = columns_ * kMaxValueChars + 2;
+    const std::size_t extra_room = kMaxNotes * kMaxNoteChars + kRouteLength + 16;
     std::size_t length = 0;
     std::FILE* file = nullptr;
-    std::uint32_t fileRun = 0;
-    std::uint32_t routeWritten = 0;
-    std::uint32_t lastFlush = pros::millis();
+    std::uint32_t file_run = 0;
+    std::uint32_t route_written = 0;
+    std::uint32_t last_flush = pros::millis();
 
-    // Hands the buffer to the SD card; sync also flushes it there (what survives a power-off).
     const auto write = [&](bool sync) {
         if (file != nullptr) {
-            fileMutex.take();
+            file_mutex_.take();
             const bool ok = length == 0 || std::fwrite(buffer.get(), 1, length, file) == length;
             if (sync) {
-                std::fflush(file); // syncs the file on the card; its result isn't trusted to mean a failed write
+                std::fflush(file);
             }
-            fileMutex.give();
+            file_mutex_.give();
             if (!ok) {
                 lemlib::infoSink()->warn("Telemetry: write failed, this run's log stops here");
-                fileMutex.take();
+                file_mutex_.take();
                 std::fclose(file);
-                fileMutex.give();
+                file_mutex_.give();
                 file = nullptr;
             }
         }
@@ -751,85 +602,89 @@ void Logger::writeLoop() {
     };
 
     while (true) {
-        std::size_t at = tail.load(std::memory_order_relaxed);
-        while (at != head.load(std::memory_order_acquire)) {
-            const std::uint32_t run = slotRun[at];
-            if (run != fileRun) { // a new run: finish the old file, start the new one
+        std::size_t at = tail_.load(std::memory_order_relaxed);
+        while (at != head_.load(std::memory_order_acquire)) {
+            const std::uint32_t run = slot_run_[at];
+            if (run != file_run) {
                 write(true);
                 if (file != nullptr) {
-                    fileMutex.take();
+                    file_mutex_.take();
                     std::fclose(file);
-                    fileMutex.give();
+                    file_mutex_.give();
                 }
-                fileRun = run;
-                file = openRun(run, routeWritten);
-                lastFlush = pros::millis();
+                file_run = run;
+                file = open_run(run, route_written);
+                last_flush = pros::millis();
             }
             if (file != nullptr) {
-                if (kBufferBytes - length < rowRoom + extraRoom) {
+                if (kBufferBytes - length < row_room + extra_room) {
                     write(false);
                 }
-                length += formatRoute(buffer.get() + length, kBufferBytes - length, fileRun, routeWritten);
-                length += formatNotes(buffer.get() + length, kBufferBytes - length, fileRun);
-                length += formatRow(buffer.get() + length, &slotValues[at * columns]);
+                length += format_route(buffer.get() + length, kBufferBytes - length, file_run, route_written);
+                length += format_notes(buffer.get() + length, kBufferBytes - length, file_run);
+                length += format_row(buffer.get() + length, &slot_values_[at * columns_]);
             }
-            at = (at + 1) % capacity;
-            tail.store(at, std::memory_order_release);
+            at = (at + 1) % capacity_;
+            tail_.store(at, std::memory_order_release);
             if (length >= kWriteBytes) {
                 write(false);
             }
         }
         const std::uint32_t now = pros::millis();
-        if (now - lastFlush >= kFlushMs) {
+        if (now - last_flush >= kFlushMs) {
             write(true);
-            lastFlush = now;
+            last_flush = now;
         }
         pros::delay(kWriterPollMs);
     }
 }
 
+/**
+ * Prints every telemetry_*.csv on the SD card over the terminal between LOG_DUMP markers (tools/pull-logs.ps1
+ * collects them). Holds the SD card while it runs.
+ */
 void Logger::dump() {
     if (pros::usd::is_installed() == 0) {
         std::printf("LOG_DUMP_ERROR,sd_not_installed\n");
         return;
     }
 
-    char fileList[4096] {};
-    if (pros::usd::list_files("/", fileList, sizeof(fileList)) < 0) {
+    char file_list[4096]{};
+    if (pros::usd::list_files("/", file_list, sizeof(file_list)) < 0) {
         std::printf("LOG_DUMP_ERROR,list_files_failed\n");
         return;
     }
 
-    fileMutex.take();
-    char* fileName = fileList;
-    while (*fileName != '\0') {
-        char* lineEnd = std::strchr(fileName, '\n');
-        if (lineEnd != nullptr) {
-            *lineEnd = '\0';
+    file_mutex_.take();
+    char* file_name = file_list;
+    while (*file_name != '\0') {
+        char* line_end = std::strchr(file_name, '\n');
+        if (line_end != nullptr) {
+            *line_end = '\0';
         }
 
-        if (std::strncmp(fileName, "telemetry_", 10) == 0 && std::strstr(fileName, ".csv") != nullptr) {
-            char path[96] {};
-            std::snprintf(path, sizeof(path), "/usd/%s", fileName);
+        if (std::strncmp(file_name, "telemetry_", 10) == 0 && std::strstr(file_name, ".csv") != nullptr) {
+            char path[96]{};
+            std::snprintf(path, sizeof(path), "/usd/%s", file_name);
             std::FILE* file = std::fopen(path, "r");
             if (file != nullptr) {
-                std::printf("LOG_DUMP_BEGIN,%s\n", fileName);
+                std::printf("LOG_DUMP_BEGIN,%s\n", file_name);
                 char line[256];
                 while (std::fgets(line, sizeof(line), file) != nullptr) {
                     std::printf("%s", line);
                     pros::delay(2);
                 }
                 std::fclose(file);
-                std::printf("LOG_DUMP_END,%s\n", fileName);
+                std::printf("LOG_DUMP_END,%s\n", file_name);
             }
         }
 
-        if (lineEnd == nullptr) {
+        if (line_end == nullptr) {
             break;
         }
-        fileName = lineEnd + 1;
+        file_name = line_end + 1;
     }
-    fileMutex.give();
+    file_mutex_.give();
     std::printf("LOG_DUMP_COMPLETE\n");
 }
 

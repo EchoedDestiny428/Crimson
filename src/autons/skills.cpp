@@ -1,105 +1,8 @@
-#include "autons/mechanism.hpp"
-#include "autons/routine.hpp"
-#include <algorithm>
+#include "autons/skills_steps.hpp"
 
 namespace autons::skills {
 
 using namespace mech;
-
-namespace {
-
-namespace constants = subsystems::elevator::constants;
-
-constexpr std::uint32_t kLeaveLoaderMs = 450; // was 300 (2026-12-05)
-constexpr std::uint32_t kSlamSwingDelayMs = 350;
-constexpr std::uint32_t kLoaderGripMs = 150;
-constexpr std::uint32_t kSkillsDropMs = 200;
-constexpr double kHighArmBelowDeg = 270.0;
-constexpr double kLowerScoreCm = 2.54;
-constexpr double kParkArmDeg = 135.0;
-constexpr float kHomeBelowY = 30.0f;
-constexpr double kSkillsPreloadRaiseCm = 1.27;
-constexpr std::uint32_t kWallPinAimDelayMs = 500;
-constexpr double kSkillsWallPinArmDeg = 34.0;
-constexpr double kSkillsLoaderLiftCm = 2.54;
-constexpr double kSkillsL4ArmDeg = -3.0;
-constexpr double kSkillsL5ArmDeg = -2.0;
-constexpr double kSkillsL5RaiseCm = 2.54;
-constexpr double kSkillsCenterL2RaiseCm = 3.81;
-constexpr macros::Pose kSkillsL5Neutral{35.8, 227.0};
-constexpr std::uint32_t kSkillsSettleMs = 100;
-constexpr std::uint32_t kSkillsL3SettleMs = 200;
-constexpr Score kSkillsScore{.drop_ms = kSkillsDropMs, .raise_cm = constants::kOuttakeRaiseCm, .lower_below_arm_deg = 0.0,
-                             .settle_ms = kSkillsSettleMs};
-constexpr Score kSkillsL3Score{.drop_ms = kSkillsDropMs, .raise_cm = constants::kOuttakeRaiseCm, .lower_below_arm_deg = 0.0,
-                               .settle_ms = kSkillsL3SettleMs};
-constexpr Score kSkillsL5Score{.drop_ms = kSkillsDropMs, .raise_cm = constants::kOuttakeRaiseCm, .lower_below_arm_deg = 0.0,
-                               .wait_rocking = true, .settle_ms = kSkillsSettleMs};
-constexpr Score kSkillsParkScore{.drop_ms = kSkillsDropMs, .raise_cm = constants::kOuttakeRaiseCm, .park_arm_deg = kParkArmDeg,
-                                 .settle_ms = kSkillsSettleMs};
-constexpr Score kSkillsCupPin2Score{.drop_ms = kSkillsDropMs, .lower_below_arm_deg = 260.0, .wait_rocking = true,
-                                    .settle_ms = kSkillsL3SettleMs};
-constexpr Score kSkillsPreloadScore{.drop_ms = kPreloadScore.drop_ms, .push_down_cm = kPreloadLiftCm,
-                                    .lower_below_arm_deg = 0.0, .settle_ms = kSkillsSettleMs};
-int goal1a_level = 0;
-int goal2_level = 0;
-int goal0_level = 0;
-
-macros::Pose skills_stage(int level, int tier) {
-    if (level == 5 && tier == kNeutral) {
-        return kSkillsL5Neutral;
-    }
-    macros::Pose pose = macros::stage(level, tier);
-    pose.lift_cm = std::max(0.0, pose.lift_cm - kLowerScoreCm);
-    if (level == 3 && tier == kNeutral) {
-        pose.lift_cm = 0.0;
-    } else if (level == 4) {
-        pose.arm_deg += kSkillsL4ArmDeg;
-    } else if (level == 5) {
-        pose.arm_deg += kSkillsL5ArmDeg;
-        pose.lift_cm += kSkillsL5RaiseCm;
-    }
-    if (level == 2 && tier == kCenter) {
-        pose.lift_cm += kSkillsCenterL2RaiseCm;
-    }
-    return pose;
-}
-
-const Score& goal1a_score() {
-    if (goal1a_level == 3) {
-        return kSkillsL3Score;
-    }
-    return goal1a_level >= 5 ? kSkillsL5Score : kSkillsScore;
-}
-
-void aim_score(int level, int tier) {
-    const macros::Pose pose = skills_stage(level, tier);
-    if (level >= 3 && pose.arm_deg < kHighArmBelowDeg) {
-        aim_two_move(pose);
-    } else {
-        macros::aim(pose);
-    }
-}
-
-void aim_score_after(int level, int tier, std::uint32_t delay_ms) {
-    after(delay_ms, [level, tier] { aim_score(level, tier); });
-}
-
-// The wall pins (goal 1a's in the start, goal 2's in the transition) score kSkillsWallPinLowerCm under their stage
-// (2026-12-05).
-constexpr double kSkillsWallPinLowerCm = 5.0;
-
-void aim_wall_pin_after(int level, int tier, std::uint32_t delay_ms) {
-    macros::Pose pose = skills_stage(level, tier);
-    pose.lift_cm = std::max(0.0, pose.lift_cm - kSkillsWallPinLowerCm);
-    after(delay_ms, [pose] { macros::aim(pose); });
-}
-
-void swing_slam_after(std::uint32_t delay_ms) {
-    after(delay_ms, [] { swing_onto_back_stop(preload_lift_cm(kCenter), kPreloadSwingDegPerS); });
-}
-
-}
 
 void setup() {
     chassis.setBrakeMode(pros::E_MOTOR_BRAKE_BRAKE);
@@ -119,7 +22,7 @@ void skills_loop_test_start() {
     pros::delay(800);
     telemetry::mark(1001);
     goal1a_level = 1;
-    swing_preload(preload_lift_cm(kNeutral) + kSkillsPreloadRaiseCm, kPreloadSwingDegPerS);
+    swing_preload(preload_lift_cm(Goal::Neutral) + kSkillsPreloadRaiseCm);
     chassis.moveToPoint(120, 48, 550, {.forwards = false, .maxSpeed = 100}); // goal 1, note: Donut 127/25 (the robot default) with min inner 25 = the slow speed, so it holds the full split to its exit: run 110 with no floor ran to its timeout parked ~7 deg out. Donut 1200 ms (was 900): with the arm scoring during it, run 148 turned only 49 deg/s and timed out 11 deg short, so the re-anchor was skipped (runs 117/146/147 exited in 0.63-0.88 s). Exit 10 (was 6, 2026-12-04, run 170): it exited at -5.4 deg and coasted on to +5.0, so the wall-pin drive started 0.7 in right at +4.5 deg; exiting 10 out lets the coast end near 0. Donut PD kP 40 / kD 240, exit 2, hold 80 (2026-12-04, the user: "both wall donuts are overshooting"), replacing the exit 10 that let it coast in; it runs during the preload score.
     telemetry::mark(1002);
     chassis.waitUntil(5.66);
@@ -147,7 +50,7 @@ void skills_loop_test_start() {
     grab_wait(false);
     chassis.moveToPoint(120, 48, 250, {.forwards = false}); // goal 1, note: Donut 127/25 (the robot default) with min inner 25 = the slow speed, so it holds the full split to the 6 deg exit: run 110 with no floor ran to its timeout parked ~7 deg out. Donut 1200 ms (was 800): with the arm scoring during it, run 148 turned only 30 deg/s and timed out 34 deg short, so the re-anchor was skipped (runs 117/146/147 exited in 0.63-0.88 s).
     telemetry::mark(1012);
-    aim_wall_pin_after(++goal1a_level, kNeutral, kWallPinAimDelayMs);
+    aim_wall_pin_after(++goal1a_level, Goal::Neutral, kWallPinAimDelayMs);
     chassis.waitUntil(0.78);
     telemetry::mark(1013);
     chassis.cancelMotion();
@@ -195,7 +98,7 @@ void skills_loop_test_start() {
 void skills_loop_test_left_loop() {
     chassis.moveToPoint(120, 48, 1600, {.forwards = false}); // goal 1, note: Slowdown 0.5 at 30/127 (was 0.4 at 40): in runs 149/150 the robot reached goal 1a ~1.3 s after leaving the loader at 13-19 in/s with the arm still swinging, and wobbled (the user: "we hit the goal a bit too fast"); this arrives ~0.4 s later and gentler, after the arm has settled. Timeout 1600 (was 1200) so the slower slow part (~1.2 s) isn't cut short. No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
     telemetry::mark(2001);
-    aim_score_after(++goal1a_level, kNeutral, kLeaveLoaderMs);
+    aim_score_after(++goal1a_level, Goal::Neutral, kLeaveLoaderMs);
     chassis.waitUntil(18.76);
     telemetry::mark(2002);
     chassis.cancelMotion();
@@ -239,7 +142,7 @@ void skills_loop_test_transition() {
     chassis.moveToPoint(129.5, 77, 1550, {.forwards = false, .minSpeed = 20, .earlyExitRange = 2}); // note: (129.5, 77), another 1 in from the wall (the user, after run 155: its swing into red goal 2 hit the y 88 wall cup at 2.6 g, knocked odometry ~3 in off, and the goal-2 reset was skipped). Was (131.5, 77), then 1 in toward the goals (2026-12-01; the user: it was hitting the wall-pin cups). In the ghost the pass then clears goal 1a by 0.76 in (was 1.09) and the cups at y 40 / 56 / 88 by 0.99 / 0.99 / 2.18 in (were 0.84 / 0.49 / 1.08). The robot has run 0.3-1.2 in toward goal 1a of the ghost (runs 117, 110), so watch for a jolt there. Was (130, 71). Odd spot on purpose: it makes the swing into red goal 2 steeper (line 58.8 deg, was 68.2; in the ghost the robot backs in at ~45 deg instead of ~61). Odometry reads ~3 in low in x by here (goal-2 resets moved x +2.2 to +3.1 in, runs 28-34), so the old line backed in 10-16 deg under-turned and ~2.5 in off-centre, leaning on the back aligner. Put it back if that x drift gets fixed.
     telemetry::mark(3004);
     goal2_level = 1;
-    swing_preload(kPreloadLiftCm + kSkillsPreloadRaiseCm, kPreloadSwingDegPerS);
+    swing_preload(kPreloadLiftCm + kSkillsPreloadRaiseCm);
     chassis.moveToPoint(115, 96, 350, {.forwards = false, .maxSpeed = 100, .earlyExitRange = 11.5}); // red goal 2, note: Aim -5 in x (5 in away from the wall; the user, after run 155): drive at (115, 96) while the reset, re-seat and donut stay on the goal. The ghost has goal 2 meeting the robot ~2.5 in off its centreline with it (0.5 without) so watch the seat. Exit 11.5 (not the goal exit 8): with the aim 5 in past the goal the robot touches it ~10.9 in from the aim point, so at 8 the slow part would push on its 2 s timeout (~1.4 s lost); at 11.5 it ends ~0.5 in before the touch and the reset's push seats it, as the match does at goal 1a. Donut timeout 850 as a backstop (it stalled against the goal to 1.2 s when odometry had drifted); the 6 deg donut exit should end it before that. Min inner 25 = the slow speed (run 110: it crept from 8.4 to 7 deg and ran to its timeout). Donut PD kP 40 / kD 240, exit 2, hold 80, 1200 ms (was 850 with exit 6; 2026-12-04, the user: "both wall donuts are overshooting"); it runs during the preload score.
     telemetry::mark(3005);
     chassis.waitUntil(5.26);
@@ -267,7 +170,7 @@ void skills_loop_test_transition() {
     grab_wait(false);
     chassis.moveToPoint(120, 96, 400, {.forwards = false}); // red goal 2, note: Min inner 25 = the slow speed, so it holds the full split to the 6 deg exit (run 110: all six skills donuts ran to their timeouts, parked 6.6-7 deg out). Donut 1450 ms (was 1200: at 127/25 it needs ~1.35 s to reach 6 deg; run 110 ended 14 deg short and skipped its re-anchor). Donut PD kP 40 / kD 240, exit 2, hold 80 (2026-12-04): before the cup pin it ended at -85.6 / -96.1 / -92.6 in runs 182 / 184 / 185 (target -90), as the goal-0 donut did before its PD. It runs during the score.
     telemetry::mark(3015);
-    aim_wall_pin_after(++goal2_level, kAlliance, kWallPinAimDelayMs);
+    aim_wall_pin_after(++goal2_level, Goal::Alliance, kWallPinAimDelayMs);
     chassis.waitUntil(2.17);
     telemetry::mark(3016);
     chassis.cancelMotion();
@@ -287,7 +190,7 @@ void skills_loop_test_transition() {
     grab_near(119.5, 113.7);
     chassis.moveToPoint(120, 96, 700, {.forwards = false, .maxSpeed = 65}); // red goal 2, note: No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
     telemetry::mark(3023);
-    aim_score(++goal2_level, kAlliance);
+    aim_score(++goal2_level, Goal::Alliance);
     chassis.waitUntil(4.6);
     telemetry::mark(3024);
     chassis.cancelMotion();
@@ -324,7 +227,7 @@ void skills_loop_test_transition() {
 void skills_loop_test_right_loop() {
     chassis.moveToPoint(120, 96, 1600, {.forwards = false}); // red goal 2, note: Slowdown 0.5 at 30/127 (was 0.4 at 40), timeout 1600, as the left loops (run 152): in run 159 the robot reached goal 2 ~1.1-1.3 s after leaving the loader with the arm still swinging (56 rpm), and the claw opened 810 / 470 ms after the reset (the user: "large delay on the first right-loop pin"); this arrives ~0.4 s later, after the arm has settled. No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
     telemetry::mark(4001);
-    aim_score_after(++goal2_level, kAlliance, kLeaveLoaderMs);
+    aim_score_after(++goal2_level, Goal::Alliance, kLeaveLoaderMs);
     chassis.waitUntil(19.79);
     telemetry::mark(4002);
     chassis.cancelMotion();
@@ -397,7 +300,7 @@ void skills_loop_test_ending() {
     telemetry::mark(5015);
     chassis.moveToPoint(72, 72, 650, {.forwards = false, .maxSpeed = 80}); // goal 0, note: Min inner 25 = the slow speed (run 110: parked 6.6 deg out from 2.34 s and ran to its 2400 ms timeout).
     telemetry::mark(5016);
-    aim_score(++goal0_level, kCenter);
+    aim_score(++goal0_level, Goal::Center);
     chassis.waitUntil(8.29);
     telemetry::mark(5017);
     chassis.cancelMotion();

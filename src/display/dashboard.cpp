@@ -1,7 +1,8 @@
 #include "display/dashboard.hpp"
-#include "constants/field_constants.hpp"
+#include "constants/field.hpp"
 #include "pros/screen.hpp"
 #include "util/angle.hpp"
+#include "util/units.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -78,6 +79,7 @@ struct Rect {
     int y1;
 };
 
+/** The screen rectangle of auton button `index` of `count`, in a grid of kAutonColumns. */
 Rect auton_button(std::size_t index, std::size_t count) {
     const int rows = static_cast<int>((count + kAutonColumns - 1) / kAutonColumns);
     const int width = (kScreenWidth - 2 * kAutonMargin - (kAutonColumns - 1) * kAutonGap) / kAutonColumns;
@@ -87,6 +89,7 @@ Rect auton_button(std::size_t index, std::size_t count) {
     return {x, y, x + width, y + height};
 }
 
+/** Draws the header bar with a title. */
 void draw_header(const char* title) {
     pros::screen::set_pen(kHeaderBackground);
     pros::screen::fill_rect(0, 0, kScreenWidth, kHeaderHeight);
@@ -94,6 +97,7 @@ void draw_header(const char* title) {
     pros::screen::print(pros::E_TEXT_MEDIUM, kTitleX, kTitleY, "%s", title);
 }
 
+/** Draws one auton button, filled when selected. */
 void draw_auton_button(const Rect& rect, const char* name, bool selected) {
     const std::uint32_t fill = selected ? kOdomColor : kFieldBackground;
     pros::screen::set_pen(fill);
@@ -108,15 +112,18 @@ void draw_auton_button(const Rect& rect, const char* name, bool selected) {
     pros::screen::set_eraser(kBackground);
 }
 
+/** Fills a square marker centred on a point. */
 void draw_box(int center_x, int center_y, std::uint32_t color) {
     pros::screen::set_pen(color);
     pros::screen::fill_rect(center_x - kBoxHalf, center_y - kBoxHalf, center_x + kBoxHalf, center_y + kBoxHalf);
 }
 
+/** Whether every part of a pose is a number. */
 bool pose_valid(const lemlib::Pose& pose) {
     return std::isfinite(pose.x) && std::isfinite(pose.y) && std::isfinite(pose.theta);
 }
 
+/** A goal's colour on the map. */
 std::uint32_t goal_color(field::GoalType type) {
     switch (type) {
     case field::GoalType::Red:
@@ -128,13 +135,14 @@ std::uint32_t goal_color(field::GoalType type) {
     }
 }
 
+/** The camera status's colour. */
 std::uint32_t status_color(Status status) {
     switch (status) {
     case Status::Locked:
         return kCameraColor;
     case Status::Ambiguous:
         return kGoalNeutral;
-    case Status::NoImu:
+    case Status::NoOdometry:
     case Status::NoSensor:
         return kGoalRed;
     default:
@@ -142,6 +150,7 @@ std::uint32_t status_color(Status status) {
     }
 }
 
+/** The camera status as text. */
 const char* status_text(Status status) {
     switch (status) {
     case Status::Locked:
@@ -150,8 +159,8 @@ const char* status_text(Status status) {
         return "SEARCHING";
     case Status::NoSensor:
         return "NO SENSOR";
-    case Status::NoImu:
-        return "NO IMU";
+    case Status::NoOdometry:
+        return "NO ODOM";
     default:
         return "CALIBRATING";
     }
@@ -159,6 +168,7 @@ const char* status_text(Status status) {
 
 }
 
+/** Clears the screen and draws the header, the tick labels and the field map. */
 void Dashboard::initialize() {
     pros::screen::set_pen(kBackground);
     pros::screen::set_eraser(kBackground);
@@ -169,13 +179,15 @@ void Dashboard::initialize() {
     draw_field();
 }
 
+/** Shows a status text in the header. */
 void Dashboard::show_status(const char* text) {
     draw_status(text, kTextAccent);
 }
 
+/** Redraws the pose dashboard: the camera status, both poses on the map, and the numbers beside it. */
 void Dashboard::update(const lemlib::Pose& odom, const Snapshot& camera) {
-    if (showing_autons) {
-        showing_autons = false;
+    if (showing_autons_) {
+        showing_autons_ = false;
         initialize();
     }
 
@@ -195,33 +207,38 @@ void Dashboard::update(const lemlib::Pose& odom, const Snapshot& camera) {
     print_stats(robot, camera, camera_color);
 }
 
+/**
+ * Draws the auton selector: one button per routine, the selected one filled, and the pose below; redraws only what
+ * changed.
+ */
 void Dashboard::show_autons(std::span<const char* const> names, std::size_t selected, const lemlib::Pose& odom) {
-    const bool first = !showing_autons;
+    const bool first = !showing_autons_;
     if (first) {
         pros::screen::set_eraser(kBackground);
         pros::screen::erase();
         draw_header("CRIMSON | AUTON");
     }
-    if (first || selected != shown_auton) {
+    if (first || selected != shown_auton_) {
         for (std::size_t i = 0; i < names.size(); ++i) {
             draw_auton_button(auton_button(i, names.size()), names[i], i == selected);
         }
     }
 
-    char pose[sizeof(shown_pose)];
+    char pose[sizeof(shown_pose_)];
     std::snprintf(pose, sizeof(pose), "X %6.1f  Y %6.1f  H %6.1f", odom.x, odom.y, util::wrap_degrees(odom.theta));
-    if (first || std::strcmp(pose, shown_pose) != 0) {
+    if (first || std::strcmp(pose, shown_pose_) != 0) {
         pros::screen::set_pen(kBackground);
         pros::screen::fill_rect(0, kAutonBottom + 1, kScreenWidth, kScreenHeight);
         pros::screen::set_pen(pose_valid(odom) ? kOdomColor : kGoalRed);
         pros::screen::print(pros::E_TEXT_MEDIUM, kAutonMargin, kPoseTextY, "%s", pose);
-        std::strcpy(shown_pose, pose);
+        std::strcpy(shown_pose_, pose);
     }
 
-    showing_autons = true;
-    shown_auton = selected;
+    showing_autons_ = true;
+    shown_auton_ = selected;
 }
 
+/** The auton button at a screen point, if any. */
 std::optional<std::size_t> Dashboard::auton_at(int x, int y, std::size_t count) {
     for (std::size_t i = 0; i < count; ++i) {
         const Rect rect = auton_button(i, count);
@@ -232,16 +249,19 @@ std::optional<std::size_t> Dashboard::auton_at(int x, int y, std::size_t count) 
     return std::nullopt;
 }
 
+/** A field x (in) as a map column. */
 int Dashboard::to_screen_x(double x_in) {
     const double fraction = std::clamp(x_in / field::kFieldSizeIn, 0.0, 1.0);
     return kMapOffsetX + static_cast<int>(fraction * kMapSize);
 }
 
+/** A field y (in) as a map row (up the screen). */
 int Dashboard::to_screen_y(double y_in) {
     const double fraction = std::clamp(y_in / field::kFieldSizeIn, 0.0, 1.0);
     return kMapOffsetY + kMapSize - static_cast<int>(fraction * kMapSize);
 }
 
+/** Draws a status text in the header's right side. */
 void Dashboard::draw_status(const char* text, std::uint32_t color) {
     pros::screen::set_pen(kHeaderBackground);
     pros::screen::fill_rect(kStatusPanelX, 0, kScreenWidth, kHeaderHeight);
@@ -249,6 +269,7 @@ void Dashboard::draw_status(const char* text, std::uint32_t color) {
     pros::screen::print(pros::E_TEXT_MEDIUM, kStatusTextX, kTitleY, "%s", text);
 }
 
+/** Draws the field map: the grid ticks, both alliance stations and every goal. */
 void Dashboard::draw_field() {
     pros::screen::set_pen(kFieldBackground);
     pros::screen::fill_rect(kMapOffsetX, kMapOffsetY, kMapOffsetX + kMapSize, kMapOffsetY + kMapSize);
@@ -275,11 +296,12 @@ void Dashboard::draw_field() {
 
     for (const field::Goal& goal : field::kGoals) {
         pros::screen::set_pen(goal_color(goal.type));
-        pros::screen::fill_circle(to_screen_x(goal.pos.x / field::kMmPerInch),
-                                  to_screen_y(goal.pos.y / field::kMmPerInch), kGoalRadius);
+        pros::screen::fill_circle(to_screen_x(goal.pos.x / util::kMmPerIn), to_screen_y(goal.pos.y / util::kMmPerIn),
+                                  kGoalRadius);
     }
 }
 
+/** Draws the map's tick labels and axis letters. */
 void Dashboard::draw_tick_labels() {
     const int y_labels_right = kMapOffsetX - kStationGap - kStationThickness - kTickLabelGap;
     const int x_labels_top = kMapOffsetY + kMapSize + kTickLabelGap;
@@ -298,6 +320,7 @@ void Dashboard::draw_tick_labels() {
     pros::screen::print(pros::E_TEXT_SMALL, y_labels_right - kSmallCharWidth, kMapOffsetY, "Y");
 }
 
+/** Draws a pose on the map: a box and a heading line, kept inside the map. */
 void Dashboard::draw_pose(const FieldPose& pose, std::uint32_t color) {
     const int x = std::clamp(to_screen_x(pose.x_in), kMapOffsetX + kBoxHalf, kMapOffsetX + kMapSize - kBoxHalf);
     const int y = std::clamp(to_screen_y(pose.y_in), kMapOffsetY + kBoxHalf, kMapOffsetY + kMapSize - kBoxHalf);
@@ -311,11 +334,16 @@ void Dashboard::draw_pose(const FieldPose& pose, std::uint32_t color) {
     pros::screen::draw_line(x, y, tip_x, tip_y);
 }
 
+/** Draws a legend entry: a coloured box and its label. */
 void Dashboard::draw_legend(int y, const char* label, std::uint32_t color) {
     draw_box(kPanelX + kBoxHalf, y + kLegendBoxOffsetY, color);
     pros::screen::print(pros::E_TEXT_MEDIUM, kLegendTextX, y, "%s", label);
 }
 
+/**
+ * Prints the numbers beside the map: both poses, the tag and fit counts, the fit error and range, the tallest tag's
+ * raw size and centre, and the build time.
+ */
 void Dashboard::print_stats(const FieldPose& odom, const Snapshot& camera, std::uint32_t camera_color) {
     pros::screen::set_pen(kBackground);
     pros::screen::fill_rect(kPanelX, kHeaderHeight + 1, kScreenWidth, kScreenHeight);
@@ -331,8 +359,8 @@ void Dashboard::print_stats(const FieldPose& odom, const Snapshot& camera, std::
                         camera.pose.y_in, camera.pose.heading_deg);
 
     pros::screen::set_pen(kTextAccent);
-    pros::screen::print(pros::E_TEXT_MEDIUM, kPanelX, kCountsY, "TAGS %d  GOALS %d  FITS %d", camera.tags,
-                        camera.goals, camera.candidates);
+    pros::screen::print(pros::E_TEXT_MEDIUM, kPanelX, kCountsY, "TAGS %d  GOALS %d  FITS %d", camera.tags, camera.goals,
+                        camera.candidates);
     if (camera.candidates > 0) {
         pros::screen::print(pros::E_TEXT_MEDIUM, kPanelX, kFitY, "ERR %.1f px  R %.1f in", camera.error_px,
                             camera.range_in);

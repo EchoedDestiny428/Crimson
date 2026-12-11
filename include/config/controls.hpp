@@ -2,7 +2,8 @@
 
 #include "pros/misc.hpp"
 
-namespace controls {
+// Every controller binding, named after what it does.
+namespace config::controls {
 
 using Axis = pros::controller_analog_e_t;
 using Button = pros::controller_digital_e_t;
@@ -10,22 +11,28 @@ using Button = pros::controller_digital_e_t;
 inline constexpr Axis kThrottle = pros::E_CONTROLLER_ANALOG_LEFT_Y;
 inline constexpr Axis kTurn = pros::E_CONTROLLER_ANALOG_RIGHT_X;
 
-inline constexpr Button kStageSelectUp = pros::E_CONTROLLER_DIGITAL_R1;     // select the next stage up (max L7)
-inline constexpr Button kStageSelectDown = pros::E_CONTROLLER_DIGITAL_R2; // select the next stage down (min L1)
-inline constexpr Button kScore = pros::E_CONTROLLER_DIGITAL_L1; // hold: go to the selected stage; release: score
-
-
-inline constexpr Button kClawPiston = pros::E_CONTROLLER_DIGITAL_L2;
-
-inline constexpr Button kSideToggleForward = pros::E_CONTROLLER_DIGITAL_Y;  // hold: both side toggles spin forward
-inline constexpr Button kSideToggleAuto = pros::E_CONTROLLER_DIGITAL_LEFT; // press: auto side toggle on/off
-
-inline constexpr Button kHome = pros::E_CONTROLLER_DIGITAL_B; // home = intake pose
-// Home now, overriding L1 (a held L1 is ignored until let go, so it doesn't score), with the claw left as it is.
+// Select the next stage up (to L7) or down (to L1). Holding both tunes the selected preset instead.
+inline constexpr Button kStageUp = pros::E_CONTROLLER_DIGITAL_R1;
+inline constexpr Button kStageDown = pros::E_CONTROLLER_DIGITAL_R2;
+// Hold: go to the selected stage. Release: score.
+inline constexpr Button kScore = pros::E_CONTROLLER_DIGITAL_L1;
+// Cycle the goal: alliance, neutral, center.
+inline constexpr Button kGoalCycle = pros::E_CONTROLLER_DIGITAL_RIGHT;
+// Home, then open the claw once there.
+inline constexpr Button kHomeOpenClaw = pros::E_CONTROLLER_DIGITAL_B;
+// Home now with the claw left as it is, overriding a held L1 until it is let go.
 inline constexpr Button kHomeKeepClaw = pros::E_CONTROLLER_DIGITAL_A;
-inline constexpr Button kOuttake = pros::E_CONTROLLER_DIGITAL_X; // claw toggle, same as L2
-inline constexpr Button kLiftManualUp = pros::E_CONTROLLER_DIGITAL_UP;   // hold: lift only, 100% up
-inline constexpr Button kLiftManualDown = pros::E_CONTROLLER_DIGITAL_DOWN; // hold: lift only, 70% down
-inline constexpr Button kGoalOffset = pros::E_CONTROLLER_DIGITAL_RIGHT; // v1's offset button: cycles alliance/neutral/center
+// Toggle the claw.
+inline constexpr Button kClawToggle = pros::E_CONTROLLER_DIGITAL_L2;
+inline constexpr Button kClawToggleAlt = pros::E_CONTROLLER_DIGITAL_X;
+// Hold: the lift alone, by hand; it holds where it is let go. Also the lift steps while tuning.
+inline constexpr Button kLiftUp = pros::E_CONTROLLER_DIGITAL_UP;
+inline constexpr Button kLiftDown = pros::E_CONTROLLER_DIGITAL_DOWN;
+// While tuning: the arm steps.
+inline constexpr Axis kTuneArm = pros::E_CONTROLLER_ANALOG_RIGHT_Y;
+// Hold: both side toggles spin.
+inline constexpr Button kSideToggleSpin = pros::E_CONTROLLER_DIGITAL_Y;
+// Press: print every log file on the SD card over the terminal (tools/pull-logs.ps1 collects them).
+inline constexpr Button kLogDump = pros::E_CONTROLLER_DIGITAL_LEFT;
 
 }

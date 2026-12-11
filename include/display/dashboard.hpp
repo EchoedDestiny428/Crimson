@@ -9,6 +9,8 @@
 
 namespace display {
 
+// The brain screen: odometry and the camera's estimate on a field map with the camera's status, or the auton
+// selector's buttons.
 class Dashboard {
 public:
     void initialize();
@@ -19,6 +21,7 @@ public:
     static std::optional<std::size_t> auton_at(int x, int y, std::size_t count);
 
 private:
+    // The field map's size and top-left corner on the screen, in pixels.
     static constexpr int kMapSize = 180;
     static constexpr int kMapOffsetX = 34;
     static constexpr int kMapOffsetY = 35;
@@ -34,9 +37,9 @@ private:
     void print_stats(const vision::localizer::FieldPose& odom, const vision::localizer::Snapshot& camera,
                      std::uint32_t camera_color);
 
-    bool showing_autons = false;
-    std::size_t shown_auton = 0;
-    char shown_pose[48]{};
+    bool showing_autons_ = false;
+    std::size_t shown_auton_ = 0;
+    char shown_pose_[48]{};
 };
 
 }

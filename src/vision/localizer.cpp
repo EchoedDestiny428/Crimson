@@ -1,11 +1,13 @@
 #include "vision/localizer.hpp"
-#include "config/camera.hpp"
 #include "config/ports.hpp"
-#include "constants/field_constants.hpp"
+#include "config/vision.hpp"
+#include "constants/field.hpp"
+#include "devices.hpp"
 #include "pros/ai_vision.hpp"
 #include "pros/error.h"
 #include "pros/rtos.hpp"
-#include "robotconfig.hpp"
+#include "util/history.hpp"
+#include "util/units.hpp"
 #include "vision/pose_filter.hpp"
 #include <algorithm>
 #include <array>
@@ -18,48 +20,67 @@ namespace vision::localizer {
 
 namespace {
 
-// Odometry is followed every tick; the camera is read every kCameraEveryTicks ticks (30 ms).
-constexpr std::uint32_t kTickMs = 10;
-constexpr std::uint32_t kCameraEveryTicks = 3;
-constexpr std::uint32_t kLockHoldMs = 500;
-// How far off the estimate may be at boot, and after a setPose the code made on purpose.
-constexpr double kBootSigmaMm = 300.0;
-// After a setPose (the auton's start, a goal-contact reset) the estimate starts this sure of itself. Contact resets
-// land within about half an inch (2026-11-27 logs), so a camera reading only nudges the pose right after one; the
-// uncertainty grows again as the robot drives (pose_filter.cpp), and the camera gets more say the further it goes.
-// It was 100 mm (4 in): one reading from 27 in away then moved the pose 1.1 in, the wrong way.
-constexpr double kResetSigmaMm = 19.0;
-// A picture is only used if the robot was nearly still from kStillLeadMs before it was taken until now: slower than
-// kStillMaxInPerS and kStillMaxDegPerS (from odometry history at the picture time, not at read time). A picture of
-// a moving robot is only as good as the latency estimate and the tracking wheels' timing: in run 16 one taken at
-// 25-30 in/s and 55 deg/s slid the pose 0.6 in the wrong way.
-constexpr std::uint32_t kStillLeadMs = 50;
-constexpr double kStillMaxInPerS = 2.0;
-constexpr double kStillMaxDegPerS = 15.0;
-constexpr std::size_t kHistorySize = 128; // 1.28 s of odometry at kTickMs
+namespace cfg = config::vision;
 
-constexpr Camera kCamera{config::kCameraHeightMm,
-                         config::kFocalXPx,
-                         config::kFocalYPx,
-                         config::kCenterXPx,
-                         config::kCenterYPx,
-                         config::kCameraPitchDeg,
-                         config::kCameraForwardIn * field::kMmPerInch,
-                         config::kCameraRightIn * field::kMmPerInch,
-                         config::kCameraYawDeg};
+// The localizer follows odometry every tick and reads the camera every kCameraEveryTicks ticks. It keeps
+// kHistorySize ticks of odometry (1.28 s), longer than the camera's latency.
+constexpr std::uint32_t kTickMs = 10;
+constexpr std::uint32_t kCameraEveryTicks = cfg::kCameraReadMs / kTickMs;
+constexpr std::size_t kHistorySize = 128;
+constexpr std::uint32_t kResetPollMs = 10;
+
+constexpr Camera kCamera{cfg::kCameraHeightMm,
+                         cfg::kFocalXPx,
+                         cfg::kFocalYPx,
+                         cfg::kCenterXPx,
+                         cfg::kCenterYPx,
+                         cfg::kCameraPitchDeg,
+                         cfg::kCameraForwardIn * util::kMmPerIn,
+                         cfg::kCameraRightIn * util::kMmPerIn,
+                         cfg::kCameraYawDeg};
+
+using OdomHistory = util::History<Pose, kHistorySize>;
+
+// Raw odometry (without the camera feed's own nudges, so sliding odometry toward the estimate never reads back as
+// driving), the nudges since the last setPose, and how many setPoses there have been.
+struct OdomRead {
+    Pose raw;
+    double nudge_x_mm;
+    double nudge_y_mm;
+    std::uint32_t resets;
+};
+
+// The localizer task's state between ticks.
+struct State {
+    PoseFilter filter;
+    OdomHistory history;
+    Pose odom{};
+    std::uint32_t resets = 0;
+    std::array<Detection, kMaxDetections> tags{};
+    std::array<Detection, kMaxDetections> last_tags{};
+    std::size_t last_count = 0;
+    bool configured = false;
+    std::optional<std::uint32_t> last_fix_ms;
+    std::uint32_t accepted = 0;
+    std::uint32_t reads = 0;
+    Snapshot published;
+};
 
 pros::Mutex shared_mutex;
 Snapshot shared;
 
+/** A pose in mm as the field-frame inches the rest of the code uses. */
 FieldPose to_field_pose(const Pose& pose) {
-    return {pose.x_mm / field::kMmPerInch, pose.y_mm / field::kMmPerInch, pose.heading_deg};
+    return {pose.x_mm / util::kMmPerIn, pose.y_mm / util::kMmPerIn, pose.heading_deg};
 }
 
+/** Makes `next` the snapshot snapshot() returns. */
 void publish(const Snapshot& next) {
     const std::lock_guard lock(shared_mutex);
     shared = next;
 }
 
+/** Sets the sensor to detect the field's tags only. False if it isn't answering. */
 bool configure(pros::AIVision& sensor) {
     using pros::AivisionModeType;
     return sensor.enable_detection_types(AivisionModeType::tags) != PROS_ERR &&
@@ -67,13 +88,12 @@ bool configure(pros::AIVision& sensor) {
            sensor.set_tag_family(pros::AivisionTagFamily::tag_21H7, true) != PROS_ERR;
 }
 
-// Returns the number of tags read, or nothing if the sensor is not answering.
+/** Reads the tags in view into `tags`: how many, or nothing if the sensor is not answering. */
 std::optional<std::size_t> read_tags(pros::AIVision& sensor, std::array<Detection, kMaxDetections>& tags) {
     const std::int32_t objects = sensor.get_object_count();
     if (objects == PROS_ERR) {
         return std::nullopt;
     }
-
     std::size_t count = 0;
     for (std::int32_t i = 0; i < objects && count < tags.size(); ++i) {
         const pros::AIVision::Object object = sensor.get_object(static_cast<std::uint32_t>(i));
@@ -90,6 +110,7 @@ std::optional<std::size_t> read_tags(pros::AIVision& sensor, std::array<Detectio
     return count;
 }
 
+/** The tallest tag in view, unsolved, for calibrating against a tape measure or the log. */
 std::optional<RawTag> largest_tag(std::span<const Detection> tags) {
     std::optional<RawTag> largest;
     for (const Detection& tag : tags) {
@@ -107,104 +128,67 @@ std::optional<RawTag> largest_tag(std::span<const Detection> tags) {
     return largest;
 }
 
-// Odometry owns the IMU (chassis.calibrate() in main.cpp), so heading comes from the chassis instead of a second IMU
-// here. The filter follows raw odometry: the chassis pose minus this file's own nudges (config::kCameraFeedsOdometry),
-// so sliding odometry toward the estimate never reads back as the robot driving.
-struct OdomRead {
-    Pose raw;               // odometry without the camera's nudges, mm
-    double nudge_x_mm;      // the nudges since the last setPose, mm
-    double nudge_y_mm;
-    std::uint32_t resets;   // chassis.poseResets()
-};
-
+/** Odometry from the chassis (which owns the IMU), in mm, without the camera's own nudges. */
 OdomRead read_odometry() {
     const crimson::Chassis::OdomSample sample = chassis.sample();
-    return {{(sample.pose.x - sample.nudge_x) * field::kMmPerInch, (sample.pose.y - sample.nudge_y) * field::kMmPerInch,
+    return {{(sample.pose.x - sample.nudge_x) * util::kMmPerIn, (sample.pose.y - sample.nudge_y) * util::kMmPerIn,
              sample.pose.theta},
-            sample.nudge_x * field::kMmPerInch,
-            sample.nudge_y * field::kMmPerInch,
+            sample.nudge_x * util::kMmPerIn,
+            sample.nudge_y * util::kMmPerIn,
             sample.resets};
 }
 
-// One tick of the camera feed: slides odometry toward the filter's estimate (x and y), at most
-// config::kCameraFeedInPerS, only while the estimate is within config::kCameraFeedMaxIn of raw odometry.
+/**
+ * One tick of the camera feed: slides odometry toward the filter's estimate (x and y), at most cfg::kCameraFeedInPerS,
+ * only while the estimate is within cfg::kCameraFeedMaxIn of raw odometry, ignoring gaps under the deadband.
+ */
 void feed_odometry(const Pose& estimate, const OdomRead& odom) {
-    if (!config::kCameraFeedsOdometry) {
+    if (!cfg::kCameraFeedsOdometry) {
         return;
     }
-    const double want_x = estimate.x_mm - odom.raw.x_mm; // the nudge total that puts odometry on the estimate
+    const double want_x = estimate.x_mm - odom.raw.x_mm;
     const double want_y = estimate.y_mm - odom.raw.y_mm;
-    if (std::hypot(want_x, want_y) > config::kCameraFeedMaxIn * field::kMmPerInch) {
-        return; // too far to be drift: hold where it is
+    if (std::hypot(want_x, want_y) > cfg::kCameraFeedMaxIn * util::kMmPerIn) {
+        return;
     }
     const double gap_x = want_x - odom.nudge_x_mm;
     const double gap_y = want_y - odom.nudge_y_mm;
     const double gap = std::hypot(gap_x, gap_y);
-    if (gap < config::kCameraFeedDeadbandIn * field::kMmPerInch) {
+    if (gap < cfg::kCameraFeedDeadbandIn * util::kMmPerIn) {
         return;
     }
-    const double step = std::min(gap, config::kCameraFeedInPerS * field::kMmPerInch * kTickMs / 1000.0);
-    chassis.nudge(static_cast<float>(gap_x / gap * step / field::kMmPerInch),
-                  static_cast<float>(gap_y / gap * step / field::kMmPerInch));
+    const double step = std::min(gap, cfg::kCameraFeedInPerS * util::kMmPerIn * kTickMs / 1000.0);
+    chassis.nudge(static_cast<float>(gap_x / gap * step / util::kMmPerIn),
+                  static_cast<float>(gap_y / gap * step / util::kMmPerIn));
 }
 
+/** Whether every part of a pose is a number. */
 bool finite(const Pose& pose) {
     return std::isfinite(pose.x_mm) && std::isfinite(pose.y_mm) && std::isfinite(pose.heading_deg);
 }
 
-// Odometry poses since the last setPose, so a picture can be matched to where the robot was when it was taken.
-class History {
-public:
-    void clear() {
-        start_ = 0;
-        count_ = 0;
+/** Odometry at `ms`, straight-line between samples; nothing if `ms` is older than everything kept. */
+std::optional<Pose> odometry_at(const OdomHistory& history, std::uint32_t ms) {
+    if (history.size() == 0 || ms < history.oldest().ms) {
+        return std::nullopt;
     }
-
-    void add(std::uint32_t ms, const Pose& pose) {
-        entries_[(start_ + count_) % kHistorySize] = {ms, pose};
-        if (count_ < kHistorySize) {
-            ++count_;
-        } else {
-            start_ = (start_ + 1) % kHistorySize;
+    for (std::size_t i = history.size() - 1; i > 0; --i) {
+        const OdomHistory::Entry& before = history.oldest(i - 1);
+        const OdomHistory::Entry& after = history.oldest(i);
+        if (ms >= after.ms) {
+            return after.value;
+        }
+        if (ms >= before.ms) {
+            const double f = static_cast<double>(ms - before.ms) / static_cast<double>(after.ms - before.ms);
+            return Pose{before.value.x_mm + f * (after.value.x_mm - before.value.x_mm),
+                        before.value.y_mm + f * (after.value.y_mm - before.value.y_mm),
+                        before.value.heading_deg + f * (after.value.heading_deg - before.value.heading_deg)};
         }
     }
+    return history.oldest().value;
+}
 
-    // Odometry at `ms`, straight-line between samples. Nothing if `ms` is older than everything kept.
-    std::optional<Pose> at(std::uint32_t ms) const {
-        if (count_ == 0 || ms < get(0).ms) {
-            return std::nullopt;
-        }
-        for (std::size_t i = count_ - 1; i > 0; --i) {
-            const Stamped& before = get(i - 1);
-            const Stamped& after = get(i);
-            if (ms >= after.ms) {
-                return after.pose;
-            }
-            if (ms >= before.ms) {
-                const double f = static_cast<double>(ms - before.ms) / static_cast<double>(after.ms - before.ms);
-                return Pose{before.pose.x_mm + f * (after.pose.x_mm - before.pose.x_mm),
-                            before.pose.y_mm + f * (after.pose.y_mm - before.pose.y_mm),
-                            before.pose.heading_deg + f * (after.pose.heading_deg - before.pose.heading_deg)};
-            }
-        }
-        return get(0).pose;
-    }
-
-private:
-    struct Stamped {
-        std::uint32_t ms;
-        Pose pose;
-    };
-
-    const Stamped& get(std::size_t i) const {
-        return entries_[(start_ + i) % kHistorySize];
-    }
-
-    std::array<Stamped, kHistorySize> entries_{};
-    std::size_t start_ = 0;
-    std::size_t count_ = 0;
-};
-
+/** Whether two reads saw exactly the same corners: the sensor handing back the same picture. */
 bool same_view(std::span<const Detection> a, std::span<const Detection> b) {
     if (a.size() != b.size()) {
         return false;
@@ -222,7 +206,7 @@ bool same_view(std::span<const Detection> a, std::span<const Detection> b) {
     return true;
 }
 
-// Moves each candidate from where the robot was when the picture was taken to where odometry says it is now.
+/** Moves each candidate from where the robot was when the picture was taken to where odometry says it is now. */
 void move_forward(Solution& solution, const Pose& then, const Pose& now) {
     for (std::size_t i = 0; i < solution.count; ++i) {
         Pose& pose = solution.candidates[i].pose;
@@ -232,183 +216,181 @@ void move_forward(Solution& solution, const Pose& then, const Pose& now) {
     }
 }
 
+/**
+ * Follows odometry one tick. A setPose is a teleport, not driving: the estimate starts over at the new pose. Otherwise
+ * the filter moves by however far odometry did. Returns whether odometry teleported.
+ */
+bool follow_odometry(State& state, const OdomRead& read, std::uint32_t now_ms, double dt_s) {
+    const Pose& now = read.raw;
+    const bool odom_ok = finite(now);
+    const bool teleported = read.resets != state.resets;
+    if (teleported && odom_ok) {
+        state.resets = read.resets;
+        state.filter.reset(now, cfg::kResetSigmaMm);
+        state.history.clear();
+        state.last_fix_ms.reset();
+        state.last_count = 0;
+    } else if (odom_ok && finite(state.odom)) {
+        state.filter.predict(now.x_mm - state.odom.x_mm, now.y_mm - state.odom.y_mm,
+                             now.heading_deg - state.odom.heading_deg, dt_s);
+    } else {
+        state.filter.predict(0.0, 0.0, 0.0, dt_s);
+    }
+    if (odom_ok) {
+        state.odom = now;
+        state.history.push(now_ms, now);
+    }
+    return teleported;
+}
+
+/**
+ * Judges a new read and, if it is a fresh picture of a robot that was nearly still, solves it with the heading the
+ * robot had when it was taken, brings the answers up to now, and hands the ones close enough to trust to the filter.
+ * Sets next's outcome (and correction on an accepted fix) and `solution`; returns the filter's verdict.
+ */
+Fix judge_picture(State& state, std::span<const Detection> seen, std::uint32_t now_ms, Snapshot& next,
+                  Solution& solution) {
+    const bool repeat = same_view(seen, std::span<const Detection>(state.last_tags).first(state.last_count));
+    const std::optional<Pose> then = odometry_at(state.history, now_ms - cfg::kCameraLatencyMs);
+    const std::optional<Pose> lead = odometry_at(state.history, now_ms - cfg::kCameraLatencyMs - cfg::kStillLeadMs);
+    double speed_in_s = 0.0;
+    double turn_deg_s = 0.0;
+    if (then && lead) {
+        const auto rates = [&](const Pose& a, const Pose& b, double seconds) {
+            speed_in_s = std::max(speed_in_s, std::hypot(b.x_mm - a.x_mm, b.y_mm - a.y_mm) / util::kMmPerIn / seconds);
+            turn_deg_s = std::max(turn_deg_s, std::fabs(b.heading_deg - a.heading_deg) / seconds);
+        };
+        rates(*lead, *then, cfg::kStillLeadMs / 1000.0);
+        rates(*then, state.odom, cfg::kCameraLatencyMs / 1000.0);
+    }
+
+    if (seen.empty()) {
+        next.outcome = Outcome::NoTags;
+        return Fix::None;
+    }
+    if (repeat) {
+        next.outcome = Outcome::Stale;
+        return Fix::None;
+    }
+    if (!then || !lead) {
+        next.outcome = Outcome::NoHistory;
+        return Fix::None;
+    }
+    if (turn_deg_s > cfg::kStillMaxDegPerS) {
+        next.outcome = Outcome::Turning;
+        return Fix::None;
+    }
+    if (speed_in_s > cfg::kStillMaxInPerS) {
+        next.outcome = Outcome::Moving;
+        return Fix::None;
+    }
+
+    const Pose before = state.filter.pose();
+    const double heading_then = before.heading_deg - (state.odom.heading_deg - then->heading_deg);
+    solution = solve(seen, heading_then, kCamera);
+    move_forward(solution, *then, state.odom);
+    Solution usable;
+    for (std::size_t i = 0; i < solution.count; ++i) {
+        if (solution.candidates[i].range_mm <= cfg::kCameraMaxRangeIn * util::kMmPerIn) {
+            usable.candidates[usable.count++] = solution.candidates[i];
+        }
+    }
+    if (solution.count > 0 && usable.count == 0) {
+        next.outcome = Outcome::TooFar;
+        return Fix::None;
+    }
+    const Fix fix = state.filter.update(usable);
+    if (fix == Fix::Accepted) {
+        state.last_fix_ms = now_ms;
+        ++state.accepted;
+        const Pose after = state.filter.pose();
+        next.correction_in = std::hypot(after.x_mm - before.x_mm, after.y_mm - before.y_mm) / util::kMmPerIn;
+    }
+    next.outcome = fix == Fix::Accepted    ? Outcome::Accepted
+                   : fix == Fix::Ambiguous ? Outcome::Ambiguous
+                   : fix == Fix::Rejected  ? Outcome::Rejected
+                                           : Outcome::NoFit;
+    return fix;
+}
+
+/** Reads the camera and builds the snapshot for this read: status, counts, the best fit and the tallest tag. */
+Snapshot read_camera(State& state, pros::AIVision& sensor, std::uint32_t now_ms) {
+    state.configured = state.configured || configure(sensor);
+    const std::optional<std::size_t> count = state.configured ? read_tags(sensor, state.tags) : std::nullopt;
+    state.configured = count.has_value();
+
+    Snapshot next;
+    next.correction_in = state.published.correction_in;
+    if (!count) {
+        next.status = Status::NoSensor;
+        return next;
+    }
+    const auto seen = std::span<const Detection>(state.tags).first(*count);
+    Solution solution;
+    const Fix fix = judge_picture(state, seen, now_ms, next, solution);
+
+    const bool recent = state.last_fix_ms && now_ms - *state.last_fix_ms <= cfg::kLockHoldMs;
+    next.status = fix == Fix::Ambiguous ? Status::Ambiguous : recent ? Status::Locked : Status::Searching;
+    next.tags = static_cast<int>(*count);
+    next.candidates = static_cast<int>(solution.count);
+    next.raw = largest_tag(seen);
+    if (solution.count > 0) {
+        next.goals = solution.candidates[0].goals;
+        next.error_px = solution.candidates[0].error_px;
+        next.range_in = solution.candidates[0].range_mm / util::kMmPerIn;
+    }
+    std::copy(seen.begin(), seen.end(), state.last_tags.begin());
+    state.last_count = seen.size();
+    next.read_ms = now_ms;
+    next.reads = ++state.reads;
+    return next;
+}
+
+/**
+ * The localizer task: every tick it follows odometry and publishes the estimate; every kCameraEveryTicks it reads the
+ * camera; then the camera feed slides odometry toward the estimate (not on a tick that just saw a setPose). It starts
+ * from odometry, which main.cpp has already put at config::drivetrain::kStart*.
+ */
 void run() {
-    pros::AIVision sensor(ports::kVision);
-
-    // main.cpp has already put odometry at config::kStart*, so that is where the estimate starts too.
+    pros::AIVision sensor(config::ports::kVision);
+    State state;
     const OdomRead first = read_odometry();
-    Pose odom = first.raw;
-    std::uint32_t resets = first.resets;
-    PoseFilter filter;
-    filter.reset(odom, kBootSigmaMm);
+    state.odom = first.raw;
+    state.resets = first.resets;
+    state.filter.reset(state.odom, cfg::kBootSigmaMm);
+    state.published.pose = to_field_pose(state.odom);
+    publish(state.published);
 
-    Snapshot published;
-    published.pose = to_field_pose(odom);
-    publish(published);
-
-    History history;
-    std::array<Detection, kMaxDetections> tags{};
-    std::array<Detection, kMaxDetections> last_tags{};
-    std::size_t last_count = 0;
-    bool configured = false;
-    std::optional<std::uint32_t> last_fix_ms;
-    std::uint32_t accepted = 0;
-    std::uint32_t reads = 0;
     std::uint32_t tick = 0;
     std::uint32_t last_ms = pros::millis();
     std::uint32_t wake_ms = last_ms;
-
     while (true) {
         const std::uint32_t now_ms = pros::millis();
         const OdomRead read = read_odometry();
-        const Pose now = read.raw;
-        const bool odom_ok = finite(now);
+        const bool odom_ok = finite(read.raw);
         const double dt_s = static_cast<double>(now_ms - last_ms) / 1000.0;
         last_ms = now_ms;
-
-        // Follow odometry. A setPose is a teleport, not driving: start the estimate over at the new pose.
-        const std::uint32_t now_resets = read.resets;
-        const bool teleported = now_resets != resets;
-        if (teleported && odom_ok) {
-            resets = now_resets;
-            filter.reset(now, kResetSigmaMm);
-            history.clear();
-            last_fix_ms.reset();
-            last_count = 0;
-        } else if (odom_ok && finite(odom)) {
-            filter.predict(now.x_mm - odom.x_mm, now.y_mm - odom.y_mm, now.heading_deg - odom.heading_deg, dt_s);
-        } else {
-            filter.predict(0.0, 0.0, 0.0, dt_s);
-        }
-        if (odom_ok) {
-            odom = now;
-            history.add(now_ms, now);
-        }
+        const bool teleported = follow_odometry(state, read, now_ms, dt_s);
 
         if (++tick % kCameraEveryTicks == 0) {
-            configured = configured || configure(sensor);
-            const std::optional<std::size_t> count = configured ? read_tags(sensor, tags) : std::nullopt;
-            configured = count.has_value();
-
-            Snapshot next;
-            next.correction_in = published.correction_in;
-            if (count) {
-                const auto seen = std::span<const Detection>(tags).first(*count);
-                // The same corners as the last read: the sensor handed back the same picture. Each picture counts once.
-                const bool repeat = same_view(seen, std::span<const Detection>(last_tags).first(last_count));
-                const std::optional<Pose> then = history.at(now_ms - config::kCameraLatencyMs);
-                const std::optional<Pose> lead = history.at(now_ms - config::kCameraLatencyMs - kStillLeadMs);
-                // How fast the robot was moving and turning around the picture: just before it, and since.
-                double speed_in_s = 0.0;
-                double turn_deg_s = 0.0;
-                if (then && lead) {
-                    const auto rates = [&](const Pose& a, const Pose& b, double seconds) {
-                        speed_in_s = std::max(speed_in_s,
-                                              std::hypot(b.x_mm - a.x_mm, b.y_mm - a.y_mm) / field::kMmPerInch / seconds);
-                        turn_deg_s = std::max(turn_deg_s, std::fabs(b.heading_deg - a.heading_deg) / seconds);
-                    };
-                    rates(*lead, *then, kStillLeadMs / 1000.0);
-                    rates(*then, odom, config::kCameraLatencyMs / 1000.0);
-                }
-
-                Solution solution;
-                Fix fix = Fix::None;
-                if (*count == 0) {
-                    next.outcome = Outcome::NoTags;
-                } else if (repeat) {
-                    next.outcome = Outcome::Stale;
-                } else if (!then || !lead) {
-                    next.outcome = Outcome::NoHistory;
-                } else if (turn_deg_s > kStillMaxDegPerS) {
-                    next.outcome = Outcome::Turning;
-                } else if (speed_in_s > kStillMaxInPerS) {
-                    next.outcome = Outcome::Moving;
-                } else {
-                    // Solve with the heading the robot had when the picture was taken, then bring the answer up to now.
-                    const Pose before = filter.pose();
-                    const double heading_then = before.heading_deg - (odom.heading_deg - then->heading_deg);
-                    solution = solve(seen, heading_then, kCamera);
-                    move_forward(solution, *then, odom);
-                    // Only answers close enough to be trusted go to the filter (config::kCameraMaxRangeIn).
-                    Solution usable;
-                    for (std::size_t i = 0; i < solution.count; ++i) {
-                        if (solution.candidates[i].range_mm <= config::kCameraMaxRangeIn * field::kMmPerInch) {
-                            usable.candidates[usable.count++] = solution.candidates[i];
-                        }
-                    }
-                    if (solution.count > 0 && usable.count == 0) {
-                        next.outcome = Outcome::TooFar;
-                    } else {
-                        fix = filter.update(usable);
-                        if (fix == Fix::Accepted) {
-                            last_fix_ms = now_ms;
-                            ++accepted;
-                            const Pose after = filter.pose();
-                            next.correction_in =
-                                std::hypot(after.x_mm - before.x_mm, after.y_mm - before.y_mm) / field::kMmPerInch;
-                        }
-                        next.outcome = fix == Fix::Accepted    ? Outcome::Accepted
-                                       : fix == Fix::Ambiguous ? Outcome::Ambiguous
-                                       : fix == Fix::Rejected  ? Outcome::Rejected
-                                                               : Outcome::NoFit;
-                    }
-                }
-
-                const bool recent = last_fix_ms && now_ms - *last_fix_ms <= kLockHoldMs;
-                next.status = fix == Fix::Ambiguous ? Status::Ambiguous : recent ? Status::Locked : Status::Searching;
-                next.tags = static_cast<int>(*count);
-                next.candidates = static_cast<int>(solution.count);
-                next.raw = largest_tag(seen);
-                if (solution.count > 0) {
-                    next.goals = solution.candidates[0].goals;
-                    next.error_px = solution.candidates[0].error_px;
-                    next.range_in = solution.candidates[0].range_mm / field::kMmPerInch;
-                }
-
-                std::copy(seen.begin(), seen.end(), last_tags.begin());
-                last_count = seen.size();
-                next.read_ms = now_ms;
-                next.reads = ++reads;
-            } else {
-                next.status = Status::NoSensor;
-            }
+            Snapshot next = read_camera(state, sensor, now_ms);
             if (!odom_ok) {
-                next.status = Status::NoImu;
+                next.status = Status::NoOdometry;
             }
-            next.accepted = accepted;
-            published = next;
+            next.accepted = state.accepted;
+            state.published = next;
         }
 
-        // The pose moves with odometry every tick; the camera fields change on reads.
-        published.pose = to_field_pose(filter.pose());
-        publish(published);
-        // Then odometry slides toward it (skipped on a tick that just saw a setPose: the estimate restarted there).
+        state.published.pose = to_field_pose(state.filter.pose());
+        publish(state.published);
         if (odom_ok && !teleported) {
-            feed_odometry(filter.pose(), read);
+            feed_odometry(state.filter.pose(), read);
         }
-
         pros::Task::delay_until(&wake_ms, kTickMs);
     }
 }
 
-}
-
-void start() {
-    pros::Task task(run, "Localizer");
-}
-
-Snapshot snapshot() {
-    const std::lock_guard lock(shared_mutex);
-    return shared;
-}
-
-namespace {
-
-constexpr std::uint32_t kResetPollMs = 10;
-// Odometry moving more than this from where the robot stopped restarts the still clock.
-constexpr double kStillDriftIn = 0.25;
-constexpr double kStillTurnDeg = 1.0;
-
+/** The name an odometry reset's outcome is printed as. */
 const char* reset_name(ResetOutcome outcome) {
     switch (outcome) {
     case ResetOutcome::Applied:
@@ -425,6 +407,7 @@ const char* reset_name(ResetOutcome outcome) {
     return "?";
 }
 
+/** Prints an odometry reset's outcome on the terminal and returns it. */
 ResetResult report(ResetOutcome outcome, double difference_in) {
     std::printf("ODOM_RESET,%s,%.2f\n", reset_name(outcome), difference_in);
     return {outcome, difference_in};
@@ -432,6 +415,23 @@ ResetResult report(ResetOutcome outcome, double difference_in) {
 
 }
 
+/** Starts the localizer task. */
+void start() {
+    pros::Task task(run, "Localizer");
+}
+
+/** The latest estimate and camera status. */
+Snapshot snapshot() {
+    const std::lock_guard lock(shared_mutex);
+    return shared;
+}
+
+/**
+ * For autons: waits for the current motion, then for the robot to stand still for still_ms with `fixes` new accepted
+ * camera pictures, then moves odometry's x and y to the camera's (keeping the IMU heading: the camera only measures
+ * heading with two goals in view). Leaves odometry alone if they disagree by less than min_correction_in or more than
+ * max_correction_in, or after timeout_ms.
+ */
 ResetResult reset_odometry(const ResetParams& params) {
     chassis.waitUntilDone();
     const std::uint32_t start = pros::millis();
@@ -443,8 +443,8 @@ ResetResult reset_odometry(const ResetParams& params) {
     while (pros::millis() - start <= params.timeout_ms) {
         const std::uint32_t now = pros::millis();
         const lemlib::Pose odom = chassis.getPose();
-        if (std::hypot(odom.x - anchor.x, odom.y - anchor.y) > kStillDriftIn ||
-            std::fabs(odom.theta - anchor.theta) > kStillTurnDeg) {
+        if (std::hypot(odom.x - anchor.x, odom.y - anchor.y) > cfg::kResetStillDriftIn ||
+            std::fabs(odom.theta - anchor.theta) > cfg::kResetStillTurnDeg) {
             anchor = odom;
             still_since = now;
             fixes_at_still = snapshot().accepted;
@@ -462,7 +462,6 @@ ResetResult reset_odometry(const ResetParams& params) {
             if (difference < params.min_correction_in) {
                 return report(ResetOutcome::Agreed, difference);
             }
-            // Keep the IMU heading: the camera only measures heading when it sees two goals at once.
             chassis.setPose(static_cast<float>(camera.pose.x_in), static_cast<float>(camera.pose.y_in), odom.theta);
             return report(ResetOutcome::Applied, difference);
         }

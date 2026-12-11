@@ -1,53 +1,68 @@
 #pragma once
 
 #include "autons/routine.hpp"
-#include "pros/rtos.hpp"
+#include "subsystems/elevator/elevator.hpp"
+#include "util/wait.hpp"
 #include <cstdint>
 #include <functional>
 
-// Elevator, claw and side-toggle steps shared by the autons (the match auton and skills). Each function is documented
-// in mechanism.cpp.
+// Elevator, claw and side-toggle steps shared by the autons (the match auton and skills). Every pose here is what the
+// lift and arm are told; each function is documented in mechanism.cpp.
 namespace autons::mech {
 
-inline constexpr int kAlliance = 0;
-inline constexpr int kNeutral = 1;
-inline constexpr int kCenter = 2;
+using subsystems::elevator::Aim;
+using subsystems::elevator::Goal;
+using subsystems::elevator::Pose;
+using util::wait_until;
 
-inline constexpr std::uint32_t kMatchAutonMs = 15000;
+// Skills runs 60 s; drop_at_deadline() drops the last pin before then.
 inline constexpr std::uint32_t kSkillsRunMs = 60000;
 
+// score(): the claw stays open this long before the arm moves.
 inline constexpr std::uint32_t kDropMs = 100;
+// grab_now() / grab_wait(): how long the claw takes to bite.
 inline constexpr std::uint32_t kGripMs = 150;
 
-inline constexpr double kWallPinArmDeg = 29.0;
-inline constexpr double kWallPin2ArmDeg = 30.5;
+// The arm's angle for a wall pin: lifted off its front hard stop so the claw clears the pin's holder.
+inline constexpr double kWallPinArmDeg = 32.5;
 
+// The preload: its lift over an alliance goal, the extra over a neutral and a center goal, its arm angle, and its
+// swing.
 inline constexpr double kPreloadLiftCm = 7.5;
-inline constexpr float kPreloadSwingDegPerS = 280.0f;
 inline constexpr double kNeutralGoalExtraCm = 6.4;
-inline constexpr double kCenterGoalExtraCm = 2 * subsystems::elevator::constants::kGoalTierStepCm;
+inline constexpr double kCenterGoalExtraCm = 14.0;
+inline constexpr double kPreloadArmDeg = 311.0;
+inline constexpr float kPreloadSwingDegPerS = 280.0f;
+inline constexpr Aim kPreloadSwing{.steady_deg_per_s = kPreloadSwingDegPerS};
+inline constexpr Aim kBackStopSwing{.steady_deg_per_s = kPreloadSwingDegPerS, .onto_back_stop = true};
+// A high swing in two moves so it doesn't overshoot or jerk the robot: vertical first, then once the lift is 75% up
+// and 100 ms more, on at a steady 120 deg/s.
+inline constexpr Aim kTwoMoveSwing{.via_arm_deg = 180.0,
+                                   .via_lift_fraction = 0.75,
+                                   .via_hang_ms = 100,
+                                   .via_swing_deg_per_s = 120.0f,
+                                   .via_timeout_ms = 3000};
 
 // How score() scores: the claw opens once the arm is steady (or pressed on its back stop) and the lift has arrived.
 struct Score {
-    std::uint32_t drop_ms = kDropMs;    // claw open -> the arm moves
-    double push_down_cm = 0.0;          // first, the lift this much lower onto the post
-    double raise_cm = 0.0;              // after the drop, the lift this much up (skipped at the low angle, arm past 270)
-    double lower_below_arm_deg = 180.0; // the lift held up until the arm swings back past this; 0: lift and arm together
-    double park_arm_deg = 0.0;          // > 0: the arm parks here instead of homing
-    bool wait_rocking = false;          // also wait for the robot to stop rocking first (macros::wait_rocking_stopped)
-    std::uint32_t settle_ms = 0;        // then this much longer before the claw opens
+    // Claw open -> the arm moves.
+    std::uint32_t drop_ms = kDropMs;
+    // First, the lift this much lower onto the post.
+    double push_down_cm = 0.0;
+    // After the drop, the lift this much up (skipped at the low angle, arm past 270).
+    double raise_cm = 0.0;
+    // The lift is held up until the arm swings back past this; 0 moves the lift and arm together.
+    double lower_below_arm_deg = 180.0;
+    // > 0: the arm parks here instead of homing.
+    double park_arm_deg = 0.0;
+    // Also wait for the robot to stop rocking first.
+    bool wait_rocking = false;
+    // Then this much longer before the claw opens.
+    std::uint32_t settle_ms = 0;
 };
 inline constexpr Score kPreloadScore{.drop_ms = 350, .lower_below_arm_deg = 0.0};
 inline constexpr Score kCupPin1Score{.drop_ms = 75};
 inline constexpr Score kCupPin2Score{.drop_ms = 100, .lower_below_arm_deg = 260.0};
-inline constexpr Score kWallPin1Score{.push_down_cm = 5.0};
-
-template <typename Done> void wait_until(Done done, std::uint32_t timeout_ms) {
-    const std::uint32_t start = pros::millis();
-    while (!done() && pros::millis() - start < timeout_ms) {
-        pros::delay(10);
-    }
-}
 
 bool lift_arrived();
 bool arrived();
@@ -64,16 +79,12 @@ void home_when_below_y(float y);
 void score(const Score& how = {});
 void release_when_arrived();
 
-macros::Pose cup_pin_1_pose();
-macros::Pose cup_pin_2_pose();
-void aim_two_move(macros::Pose pose);
 void raise_for_wall_pin(double arm_deg = kWallPinArmDeg, double lift_cm = 0.0);
 void flick_side_toggles();
 void drop_at_deadline(std::uint32_t end_ms);
 
-double preload_lift_cm(int tier);
-void swing_preload(double lift_cm, float max_speed_deg_s = 0.0f);
-void swing_onto_back_stop(double lift_cm, float max_speed_deg_s = 0.0f);
+double preload_lift_cm(Goal goal);
+void swing_preload(double lift_cm);
 bool preload_ready();
 void slam_preload();
 

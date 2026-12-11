@@ -1,15 +1,11 @@
 #pragma once
 
-// Side toggle: a 5.5W motor on each side that just spin together (they don't take a piece);
-// brake when released.
+// The side toggles: a 5.5 W motor on each side, spun together; they brake when let go.
 namespace subsystems::side_toggle {
 
-inline constexpr int kForwardPower = 127; // negate a ports::kSideToggle* port to flip that side
-inline constexpr int kReversePower = -127;
-
 void init();
-void update(); // Y held spins forward, A held spins reverse, release brakes
+void update();
 void stop();
-void spin(int power);
+void flick();
 
 }

@@ -4,7 +4,7 @@
 #include <cmath>
 #include <cstdint>
 
-// Donut bench (plan of 2026-11-29, with PointWeaver): today's donut against DonutParams::kP / kD, before any path uses
+// Donut bench: the plain donut against DonutParams::kP / kD, before any path uses
 // them. Seat the robot backed onto the goal (the goal in the hole) at the start heading, elevator home; nothing here
 // moves the elevator. Each donut turns ~90 deg, alternating start heading -> +90 and back, the settings interleaved
 // (A B C D E A B C D E ...) so battery and tile wear spread over all of them.
@@ -43,13 +43,19 @@ constexpr std::array<crimson::DonutParams, 5> kGoal2Settings{{
     {.forwards = false, .earlyExitRange = 2, .stallInner = 100, .kP = 40, .kD = 240},
 }};
 
-// A, C and E (E won on goal 2, run 115), at 127/25 like every goal. Marks: setting 0 = A, 1 = C, 2 = E.
-constexpr std::array<crimson::DonutParams, 3> kGoal1aSettings{{kGoal2Settings[0], kGoal2Settings[2], kGoal2Settings[4]}};
+// A, C and E (E won on goal 2), at 127/25 like every goal. Marks: setting 0 = A, 1 = C, 2 = E.
+constexpr std::array<crimson::DonutParams, 3> kGoal1aSettings{
+    {kGoal2Settings[0], kGoal2Settings[2], kGoal2Settings[4]}};
 
+/**
+ * Seats the robot on the bench's goal, then runs every setting kRepeats times, interleaved, each donut turning ~90 deg
+ * (alternating start heading -> +90 and back), with marks before, after and 600 ms after each. Facing heading h points
+ * along (cos h, -sin h).
+ */
 template <std::size_t N>
 void run_bench(const Bench& bench, const std::array<crimson::DonutParams, N>& settings) {
     telemetry::route(bench.route);
-    const float h = lemlib::degToRad(bench.start_heading); // facing h points along (cos h, -sin h)
+    const float h = lemlib::degToRad(bench.start_heading);
     chassis.setPose(bench.goal_x + kSeatIn * std::cos(h), bench.goal_y - kSeatIn * std::sin(h), bench.start_heading);
 
     int index = 0;
@@ -70,14 +76,17 @@ void run_bench(const Bench& bench, const std::array<crimson::DonutParams, N>& se
 
 }
 
+/** Brakes the drive between motions. */
 void setup() {
     chassis.setBrakeMode(pros::E_MOTOR_BRAKE_BRAKE);
 }
 
+/** The bench on red goal 2, settings A-E. */
 void run() {
     run_bench(kGoal2, kGoal2Settings);
 }
 
+/** The bench on goal 1a, settings A, C and E. */
 void run_1a() {
     run_bench(kGoal1a, kGoal1aSettings);
 }
