@@ -69,10 +69,10 @@ void run() {
     telemetry::mark(2005);
     const lemlib::Pose backed_off = chassis.getPose();
 
-    // Wall pin beside red goal 2: arm 52 deg with the lift down, the robot's centre to (133.5, 92) (found driving it there
-    // in the pose check, 2026-12-12), clamp once it is within 0.5 in.
-    elevator::aim({0.0, 52.0});
-    chassis.moveToPoint(133.5, 92, 2000);
+    // Wall pin beside red goal 2: arm 54 deg with the lift down, the robot's centre to (133.5, 92) facing 330 (found
+    // driving it there in the pose check, 2026-12-12), clamp once it is within 0.5 in.
+    elevator::aim({0.0, 54.0});
+    chassis.moveToPose(133.5, 92, 330, 2000);
     grab_near(133.5, 92, 0.5);
     chassis.waitUntilDone();
     telemetry::mark(2006);
