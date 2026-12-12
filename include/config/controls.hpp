@@ -23,6 +23,8 @@ inline constexpr Button kClaw = pros::E_CONTROLLER_DIGITAL_A;
 // last inch at full power until it stalls, re-zeroing it there (as at power-on), then the lift goes to its home height.
 // The claw is left as it is.
 inline constexpr Button kHomeReset = pros::E_CONTROLLER_DIGITAL_B;
+// Test: the 15 s auton's preload score motion on its own (swing, slam, score), with the robot already at a goal.
+inline constexpr Button kPreloadTest = pros::E_CONTROLLER_DIGITAL_X;
 // Hold: both side toggles spin.
 inline constexpr Button kSideToggleSpin = pros::E_CONTROLLER_DIGITAL_Y;
 // Press: print every log file on the SD card over the terminal (tools/pull-logs.ps1 collects them).

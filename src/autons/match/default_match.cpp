@@ -18,6 +18,21 @@ void setup() {
 // default, made in PointWeaver.
 // Field frame: (0, 0) is the corner on blue's right, +X toward red, heading 0 faces red, clockwise. Inches.
 
+/**
+ * The preload's elevator motion exactly as red_snacky_main() runs it, without the drives: swing to the hover, wait
+ * until there, slam, score. Marks 9001-9004 in the log at each step. Driver control runs it on X (main.cpp).
+ */
+void preload_test() {
+    telemetry::mark(9001);
+    swing_preload(kMatchPreloadLiftCm);
+    wait_until(preload_ready, 800);
+    telemetry::mark(9002);
+    slam_preload();
+    telemetry::mark(9003);
+    score(kPreloadScore);
+    telemetry::mark(9004);
+}
+
 // red-snacky/main
 void red_snacky_main() {
     pros::delay(800);

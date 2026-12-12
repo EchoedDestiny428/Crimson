@@ -12,6 +12,8 @@ namespace match::default_match {
 void setup();
 void run();
 void run_mirror();
+// Driver test (X): the 15 s preload's elevator motion alone, at the goal, with no driving.
+void preload_test();
 
 }
 

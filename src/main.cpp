@@ -18,6 +18,7 @@
 #include "util/driver_task.hpp"
 #include "vision/localizer.hpp"
 #include <algorithm>
+#include <atomic>
 #include <cstdio>
 #include <cstdlib>
 
@@ -25,10 +26,24 @@ namespace elevator = subsystems::elevator;
 
 namespace {
 
+std::atomic<bool> preload_testing{false};
+
+/** X: the 15 s preload's score motion on its own (autons::match::default_match::preload_test), once at a time. */
+void preload_test_button() {
+    if (!controller.get_digital_new_press(config::controls::kPreloadTest) || preload_testing.exchange(true)) {
+        return;
+    }
+    pros::Task task([] {
+        autons::match::default_match::preload_test();
+        preload_testing = false;
+    });
+}
+
 /** One driver-control tick of the mechanisms: the elevator (with the claw) and the side toggles. */
 void update_mechanisms() {
     elevator::driver::update();
     subsystems::side_toggle::update();
+    preload_test_button();
 }
 
 /** Ends driver control of the mechanisms. */
