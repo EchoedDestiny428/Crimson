@@ -67,6 +67,7 @@ void run() {
     pros::delay(350);
     back_off(5.0, 600); // the arm left up (no home)
     telemetry::mark(2005);
+    const lemlib::Pose backed_off = chassis.getPose();
 
     // Wall pin beside red goal 2: arm 52 deg with the lift down, the robot's centre to (133.5, 92) (found driving it there
     // in the pose check, 2026-12-12), clamp once it is within 2.5 in.
@@ -75,7 +76,19 @@ void run() {
     grab_near(133.5, 92, 2.5);
     chassis.waitUntilDone();
     telemetry::mark(2006);
-    // Clamped; stops here for now (2026-12-12).
+
+    // Back out to where it backed off to, turn its back to red goal 2, and score the wall pin there on alliance L2 with
+    // the lift 5 in higher.
+    chassis.moveToPoint(backed_off.x, backed_off.y, 1500, {.forwards = false});
+    chassis.waitUntilDone();
+    chassis.turnToPoint(120, 96, 1000, {.forwards = false});
+    const Pose l2 = elevator::preset(2, elevator::Goal::Alliance);
+    elevator::aim({l2.lift_cm + util::in_to_cm(5.0), l2.arm_deg});
+    chassis.waitUntilDone();
+    telemetry::mark(2007);
+    score(Score{});
+    telemetry::mark(2008);
+    // Stops here for now (2026-12-12).
 }
 
 }
