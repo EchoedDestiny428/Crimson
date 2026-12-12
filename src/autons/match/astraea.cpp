@@ -68,9 +68,9 @@ void run() {
     back_off(5.0, 600); // the arm left up (no home)
     telemetry::mark(2005);
 
-    // Wall pin beside red goal 2: arm 50 deg with the lift down, the robot's centre to (133.5, 92) (found driving it there
+    // Wall pin beside red goal 2: arm 55 deg with the lift down, the robot's centre to (133.5, 92) (found driving it there
     // in the pose check, 2026-12-12), clamp once it is within 2.5 in.
-    elevator::aim({0.0, 50.0});
+    elevator::aim({0.0, 55.0});
     chassis.moveToPoint(133.5, 92, 2000);
     grab_near(133.5, 92, 2.5);
     chassis.waitUntilDone();
