@@ -9,11 +9,10 @@ namespace autons::match::astraea {
 using namespace mech;
 
 // Field frame: (0, 0) is the corner on blue's right, +X toward red, heading 0 faces red, clockwise. Inches.
-// Starts at the default's x, 1.5 in further up the wall, facing up the field (+Y) toward red goal 2: the preload scores
-// from the front. (The default starts at 90, its back to the goal, because it backs in.)
+// Starts at the default's x, 1.5 in further up the wall, facing 180 (toward blue); red goal 2 is ahead and to its right.
 constexpr float kStartX = 135.4f;
 constexpr float kStartY = 73.5f;
-constexpr float kStartHeading = -90.0f;
+constexpr float kStartHeading = 180.0f;
 
 // The side toggles: the left spins at once, the right kRightToggleDelayMs later, kTogglesMs in all, before the drive.
 constexpr std::uint32_t kTogglesMs = 400;
