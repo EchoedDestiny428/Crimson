@@ -1,6 +1,7 @@
 #include "main.h"
 #include "autons/autons.hpp"
 #include "bench/odom_check.hpp"
+#include "bench/pose_check.hpp"
 #include "bench/seat_test.hpp"
 #include "config/bench.hpp"
 #include "config/controls.hpp"
@@ -215,13 +216,16 @@ void autonomous() {
  */
 void opcontrol() {
     const bool odom_check = config::driver::kOdomCheckMode && !config::driver::kBenchMode;
-    logger.begin_run(odom_check ? "odomcheck" : "driver", false);
+    const bool pose_check = config::driver::kPoseCheckMode && !config::driver::kBenchMode && !odom_check;
+    logger.begin_run(odom_check ? "odomcheck" : (pose_check ? "posecheck" : "driver"), false);
     chassis.cancelAllMotions();
     elevator::enable();
     if (config::driver::kBenchMode) {
         controller.clear();
     } else if (odom_check) {
         bench::odom_check::start();
+    } else if (pose_check) {
+        bench::pose_check::start();
     } else {
         util::start_driver_task("Mechanisms", update_mechanisms, stop_mechanisms);
         util::start_driver_task("HUD", display::controller_hud::update);
@@ -235,6 +239,9 @@ void opcontrol() {
             subsystems::drive::update();
             if (odom_check) {
                 bench::odom_check::tick();
+            }
+            if (pose_check) {
+                bench::pose_check::tick();
             }
         }
         pros::Task::delay_until(&now, config::driver::kLoopMs);
