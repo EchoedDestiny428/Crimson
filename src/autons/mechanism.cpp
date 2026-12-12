@@ -182,16 +182,16 @@ float claw_reach_at_arm() {
 }
 
 /**
- * grab_near() for a moveClawTo drive: the same, but measured from the claw (claw_reach() ahead of the robot's centre
- * along its facing) to the pin at (x, y), not from the robot's centre.
+ * grab_near() for a moveClawTo drive: the same, but measured from the claw (reach() ahead of the robot's centre along
+ * its facing; claw_reach() by default, claw_reach_at_arm() with the arm off its stop) to the pin at (x, y).
  */
-void grab_claw_near(float x, float y) {
+void grab_claw_near(float x, float y, float (*reach)()) {
     bool lowered = false;
     while (chassis.isInMotion()) {
         const lemlib::Pose pose = chassis.getPose();
         const float h = static_cast<float>(util::deg_to_rad(pose.theta)); // facing h in the field frame points along (cos h, -sin h)
-        const float reach = claw_reach();
-        const float distance = std::hypot(pose.x + reach * std::cos(h) - x, pose.y - reach * std::sin(h) - y);
+        const float claw_in = reach();
+        const float distance = std::hypot(pose.x + claw_in * std::cos(h) - x, pose.y - claw_in * std::sin(h) - y);
         if (!lowered && distance <= kLowerWithinIn) {
             lift_to(0.0);
             lowered = true;

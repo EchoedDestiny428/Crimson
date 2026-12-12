@@ -76,7 +76,7 @@ void grab_wait(bool carry = true);
 void grab_near(float x, float y);
 float claw_reach();
 float claw_reach_at_arm();
-void grab_claw_near(float x, float y);
+void grab_claw_near(float x, float y, float (*reach)() = claw_reach);
 void wait_claw_low();
 void wait_arm_forward();
 void home_when_below_y(float y);

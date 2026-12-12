@@ -29,7 +29,13 @@ constexpr Pose kPreloadFrontPose{util::in_to_cm(3.0), 48.0};
 // The drive in stops kStopShortIn further from the goal than the claw's reach (the claw 1.5 cm short of its centre).
 constexpr float kStopShortIn = util::cm_to_in(1.5f);
 constexpr std::uint32_t kDropMs = 350;
-constexpr float kBackOffIn = 2.5f;
+constexpr float kBackOffIn = 5.0f; // was 2.5
+
+// Then the wall pin on the red wall beside red goal 2: the arm to kWallPinArmDeg (lift still down), moveClawTo by the
+// claw's reach at that angle, clamp, stop.
+constexpr float kWallPinX = 141.8f;
+constexpr float kWallPinY = 96.0f;
+constexpr double kWallPinArmDeg = 60.0;
 
 void setup() {
     chassis.setBrakeMode(pros::E_MOTOR_BRAKE_BRAKE);
@@ -57,7 +63,12 @@ void run() {
     chassis.moveToPoint(at.x - kBackOffIn * std::cos(h), at.y + kBackOffIn * std::sin(h), 600, {.forwards = false});
     chassis.waitUntilDone();
     telemetry::mark(2005);
-    // Stops here for now (2026-12-12).
+    elevator::aim({0.0, kWallPinArmDeg});
+    chassis.moveClawTo(kWallPinX, kWallPinY, claw_reach_at_arm, 2000, {.earlyExitRange = 0.5}); // claw onto the wall pin
+    grab_claw_near(kWallPinX, kWallPinY, claw_reach_at_arm);
+    chassis.waitUntilDone();
+    telemetry::mark(2006);
+    // Clamped; stops here for now (2026-12-12).
 }
 
 }
