@@ -19,6 +19,14 @@ void preload_test_score();
 
 }
 
+// Astraea: the 15 s match auton being built (2026-12-12), starting beside the default's start.
+namespace match::astraea {
+
+void setup();
+void run();
+
+}
+
 namespace skills {
 
 void setup();

@@ -3,6 +3,7 @@
 #include "pros/rtos.hpp"
 #include "subsystems/side_toggle.hpp"
 #include "util/angle.hpp"
+#include "util/units.hpp"
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -165,6 +166,19 @@ void grab_wait(bool carry) {
 /** The claw's reach ahead of the robot's centre (in), for chassis.moveClawTo. */
 float claw_reach() {
     return static_cast<float>(config::elevator::kClawReachIn);
+}
+
+/**
+ * The claw's reach (in) with the arm where it is now: kClawReachIn (measured on the hard stop) plus how much further the
+ * arm's end is out, kArmLengthCm * (sin(now) - sin(on the stop)). For moveClawTo with the arm off the stop, e.g. a
+ * front score.
+ */
+float claw_reach_at_arm() {
+    namespace cfg = config::elevator;
+    const double on_stop = util::deg_to_rad(cfg::kArmAtHardstopDeg);
+    const double now = util::deg_to_rad(elevator::pose().arm_deg - cfg::kArmHardstopDeg + cfg::kArmAtHardstopDeg);
+    return static_cast<float>(cfg::kClawReachIn + util::cm_to_in(static_cast<float>(
+                                                       cfg::kArmLengthCm * (std::sin(now) - std::sin(on_stop)))));
 }
 
 /**

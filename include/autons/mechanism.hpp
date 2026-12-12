@@ -31,6 +31,8 @@ inline constexpr double kWallPinArmDeg = 32.5;
 inline constexpr double kPreloadLiftCm = 7.5;
 inline constexpr double kNeutralGoalExtraCm = 6.4;
 inline constexpr double kCenterGoalExtraCm = 14.0;
+// 2026-12-12 (X test in driver): the preload doesn't go down all the way onto the post; the chainbar needs to go down
+// lower. Not retuned yet.
 inline constexpr double kPreloadArmDeg = 311.0;
 inline constexpr float kPreloadSwingDegPerS = 280.0f;
 inline constexpr Aim kPreloadSwing{.steady_deg_per_s = kPreloadSwingDegPerS};
@@ -73,6 +75,7 @@ void grab_now();
 void grab_wait(bool carry = true);
 void grab_near(float x, float y);
 float claw_reach();
+float claw_reach_at_arm();
 void grab_claw_near(float x, float y);
 void wait_claw_low();
 void wait_arm_forward();

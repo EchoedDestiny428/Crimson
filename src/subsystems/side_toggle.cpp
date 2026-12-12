@@ -89,6 +89,20 @@ void stop() {
     side_toggle_motors.brake();
 }
 
+/**
+ * Blocks total_ms: the left toggle spins at power (out of 127) at once, the right one right_delay_ms later, then both
+ * brake.
+ */
+void spin_staggered(int power, std::uint32_t right_delay_ms, std::uint32_t total_ms) {
+    pros::Motor left(config::ports::kSideToggleLeft);
+    pros::Motor right(config::ports::kSideToggleRight);
+    left.move(power);
+    pros::delay(right_delay_ms);
+    right.move(power);
+    pros::delay(total_ms - right_delay_ms);
+    stop();
+}
+
 /** In the background: both toggles stroke up, down and up together, then brake. */
 void flick() {
     pros::Task task([] {
