@@ -26,6 +26,8 @@ constexpr std::uint32_t kRightToggleDelayMs = 200;
 constexpr float kGoalX = 120.0f;
 constexpr float kGoalY = 96.0f;
 constexpr Pose kPreloadFrontPose{util::in_to_cm(3.0), 48.0};
+// The drive in stops kStopShortIn further from the goal than the claw's reach (the claw 1.5 cm short of its centre).
+constexpr float kStopShortIn = util::cm_to_in(1.5f);
 constexpr std::uint32_t kDropMs = 350;
 constexpr float kBackOffIn = 2.5f;
 
@@ -41,7 +43,8 @@ void run() {
     subsystems::side_toggle::spin_staggered(config::driver::kSideTogglePower, kRightToggleDelayMs, kTogglesMs);
     telemetry::mark(2002);
     elevator::aim(kPreloadFrontPose);
-    chassis.moveClawTo(kGoalX, kGoalY, claw_reach_at_arm, 2000, {.earlyExitRange = 0.5}); // claw over red goal 2
+    chassis.moveClawTo(kGoalX, kGoalY, [] { return claw_reach_at_arm() + kStopShortIn; }, 2000,
+                       {.earlyExitRange = 0.5}); // claw over red goal 2, 1.5 cm short
     chassis.waitUntilDone();
     telemetry::mark(2003);
     lift_to(0.0); // down onto the goal
