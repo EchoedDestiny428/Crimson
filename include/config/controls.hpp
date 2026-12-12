@@ -19,6 +19,9 @@ inline constexpr Button kStageDown = pros::E_CONTROLLER_DIGITAL_L2;
 inline constexpr Button kScore = pros::E_CONTROLLER_DIGITAL_R1;
 // Toggle the claw: closing grabs (and carries the piece off the floor), opening drops it where it is.
 inline constexpr Button kClaw = pros::E_CONTROLLER_DIGITAL_A;
+// Home and reset: cancels any score, homes the arm (re-zeroing it on its hard stop), forces the lift down until it
+// stalls and re-zeros it there (as at power-on), then the lift goes to its home height. The claw is left as it is.
+inline constexpr Button kHomeReset = pros::E_CONTROLLER_DIGITAL_B;
 // Hold: both side toggles spin.
 inline constexpr Button kSideToggleSpin = pros::E_CONTROLLER_DIGITAL_Y;
 // Press: print every log file on the SD card over the terminal (tools/pull-logs.ps1 collects them).

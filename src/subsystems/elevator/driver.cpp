@@ -19,8 +19,8 @@ namespace controls = config::controls;
 namespace cfg = config::driver;
 
 // A score: to the level while R1 is held, then (once it's let go and the elevator is there) L1's slam, the claw
-// letting go, and the arm home with the lift held.
-enum class Step { Idle, ToLevel, Slam, Release, ArmHome };
+// letting go, and the arm home with the lift held. Rezero is B's home and reset (home_reset_button).
+enum class Step { Idle, ToLevel, Slam, Release, ArmHome, Rezero };
 
 constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
 constexpr double kCmPerLiftDeg = 1.0 / (360.0 * config::elevator::kLiftMotorTurnsPerCm);
@@ -59,22 +59,27 @@ bool at_level() {
     return settled() && std::fabs(target().arm_deg - want.arm_deg) < cfg::kScoreArmMatchDeg;
 }
 
-/** Whether the lift moved less than cfg::kSlamStallCm over the last cfg::kSlamStallMs. */
-bool lift_stalled() {
+/** Whether the lift moved less than `cm` over the last `window_ms`. */
+bool lift_stalled_by(double cm, std::uint32_t window_ms) {
     const std::uint32_t now = pros::millis();
-    const double cm = lift::height_cm();
+    const double height = lift::height_cm();
     if (std::isnan(stall_window_cm)) {
-        stall_window_cm = cm;
+        stall_window_cm = height;
         stall_window_ms = now;
         return false;
     }
-    if (now - stall_window_ms < cfg::kSlamStallMs) {
+    if (now - stall_window_ms < window_ms) {
         return false;
     }
-    const bool still = std::fabs(cm - stall_window_cm) < cfg::kSlamStallCm;
-    stall_window_cm = cm;
+    const bool still = std::fabs(height - stall_window_cm) < cm;
+    stall_window_cm = height;
     stall_window_ms = now;
     return still;
+}
+
+/** Whether the lift moved less than cfg::kSlamStallCm over the last cfg::kSlamStallMs. */
+bool lift_stalled() {
+    return lift_stalled_by(cfg::kSlamStallCm, cfg::kSlamStallMs);
 }
 
 /**
@@ -104,6 +109,21 @@ void update_carry() {
     if (step == Step::Idle && claw_closed() && !(lift::target_cm() >= cfg::kCarryLiftCm)) {
         set_lift_cm(cfg::kCarryLiftCm);
     }
+}
+
+/**
+ * B: home and reset. Cancels any score or carry, homes the arm (arm::home re-zeros it on the hard stop) and forces the
+ * lift down; advance_score's Rezero step re-zeros the lift once it stalls, as elevator::zero_lift() does at power-on.
+ */
+void home_reset_button() {
+    if (!pressed(controls::kHomeReset)) {
+        return;
+    }
+    drop_asked = false;
+    carry_at_ms = 0;
+    home(1.0f);
+    set_lift_power(-config::elevator::lift::kDownPower);
+    go(Step::Rezero);
 }
 
 /**
@@ -171,6 +191,17 @@ void advance_score() {
             go(Step::ArmHome);
         }
         break;
+    case Step::Rezero: {
+        // Stalled: moved less than the power-on zero's step over its window (lift_stalled's window, in cm).
+        const bool stalled = elapsed >= config::elevator::lift::kZeroStallMs && lift_stalled_by(
+            config::elevator::lift::kZeroStallDeg * kCmPerLiftDeg, config::elevator::lift::kZeroStallMs);
+        if (stalled || elapsed > config::elevator::lift::kZeroTimeoutMs) {
+            rezero_lift(config::elevator::lift::kZeroForcedDeg * kCmPerLiftDeg);
+            set_lift_cm(home_lift_cm());
+            go(Step::Idle);
+        }
+        break;
+    }
     case Step::ArmHome:
         if (std::fabs(pose().arm_deg - config::elevator::kHomeArmDeg) < cfg::kHomeArriveDeg ||
             elapsed > cfg::kScoreMoveTimeoutMs) {
@@ -194,6 +225,7 @@ void update() {
     if (step == Step::Idle) {
         claw_button();
     }
+    home_reset_button();
     score_button();
     advance_score();
     update_carry();
