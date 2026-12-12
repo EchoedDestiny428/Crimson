@@ -69,12 +69,12 @@ void run() {
     telemetry::mark(2005);
     const lemlib::Pose backed_off = chassis.getPose();
 
-    // Wall pin beside red goal 2: arm 54 deg with the lift down, the robot's centre to (133.5, 92) facing 330 (found
+    // Wall pin beside red goal 2: arm 51 deg with the lift down, the robot's centre to (133.5, 92) facing 330 (found
     // driving it there in the pose check, 2026-12-12), clamp once it is within 0.5 in. No moveToPose: it drives to
     // (130.9, 90.5), the point 3 in back from (133.5, 92) along heading 330 (facing 330 drives along (cos 30, sin 30) =
     // (0.866, 0.5)), turns to 330 there, and drives the last 3 in straight, so it arrives facing 330. 3 in, not 6: from
     // 6 in back the drive and the turn would clip red goal 2 (a 15 in robot, the goal 5 in across; checked every leg).
-    elevator::aim({0.0, 54.0});
+    elevator::aim({0.0, 51.0});
     chassis.moveToPoint(130.9, 90.5, 1000, {.minSpeed = 30, .earlyExitRange = 1});
     chassis.turnToHeading(330, 800);
     chassis.moveToPoint(133.5, 92, 1000);
