@@ -35,7 +35,7 @@ constexpr float kBackOffIn = 5.0f; // was 2.5
 // claw's reach at that angle, clamp, stop.
 constexpr float kWallPinX = 141.8f;
 constexpr float kWallPinY = 96.0f;
-constexpr double kWallPinArmDeg = 60.0;
+constexpr double kWallPinArmDeg = 50.0; // was 60
 
 void setup() {
     chassis.setBrakeMode(pros::E_MOTOR_BRAKE_BRAKE);
