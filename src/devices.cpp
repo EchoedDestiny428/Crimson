@@ -20,7 +20,7 @@ lemlib::ControllerSettings controller_settings(const drivetrain_cfg::ControllerT
 }
 
 pros::Controller controller(pros::E_CONTROLLER_MASTER);
-pros::Imu imu(ports::kImu);
+crimson::ScaledImu imu(ports::kImu, drivetrain_cfg::kImuScale);
 display::Dashboard dashboard;
 
 pros::MotorGroup left_motors({ports::kLeftDriveA, ports::kLeftDriveB}, ports::kDriveGears, pros::MotorUnits::degrees);

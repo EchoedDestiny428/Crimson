@@ -69,8 +69,9 @@ const Column kColumns[] = {
     {"odom_vertical_velocity_cdeg_s", [](const void*) { return int_or_nan(vertical_odom.get_velocity()); }},
     {"odom_horizontal_position_cdeg", [](const void*) { return int_or_nan(horizontal_odom.get_position()); }},
     {"odom_horizontal_velocity_cdeg_s", [](const void*) { return int_or_nan(horizontal_odom.get_velocity()); }},
-    {"imu_heading_deg", [](const void*) { return imu.get_heading(); }},
-    {"imu_rotation_deg", [](const void*) { return imu.get_rotation(); }},
+    // Raw (unscaled) IMU, so logs can be replayed with any scale; the pose columns use the scaled one.
+    {"imu_heading_deg", [](const void*) { return imu.rawHeading(); }},
+    {"imu_rotation_deg", [](const void*) { return imu.rawRotation(); }},
     {"imu_pitch_deg", [](const void*) { return imu.get_pitch(); }},
     {"imu_roll_deg", [](const void*) { return imu.get_roll(); }},
     {"imu_gyro_x_dps", [](const void*) { return imu.get_gyro_rate().x; }},

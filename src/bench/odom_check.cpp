@@ -23,7 +23,7 @@ void mark_checkpoint() {
     at_checkpoint = chassis.getPose();
     telemetry::mark(checkpoint);
     std::printf("ODOMCP,%d,%lu,%.2f,%.2f,%.2f,%.2f,%d,%d\n", checkpoint, static_cast<unsigned long>(pros::millis()),
-                at_checkpoint.x, at_checkpoint.y, at_checkpoint.theta, imu.get_rotation(),
+                at_checkpoint.x, at_checkpoint.y, at_checkpoint.theta, imu.rawRotation(),
                 vertical_odom.get_position(), horizontal_odom.get_position());
     controller.rumble(".");
 }

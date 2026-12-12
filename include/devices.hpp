@@ -4,12 +4,13 @@
 #include "display/dashboard.hpp"
 #include "lemlib/api.hpp"
 #include "motion/chassis.hpp"
+#include "motion/scaled_imu.hpp"
 #include "telemetry/logger.hpp"
 
 // Every device on the robot, built from config/ports.hpp and config/drivetrain.hpp. Outside its own subsystem, a
 // device is only read (the logger, the motor-temperature readout). PointWeaver's route code calls `chassis` by name.
 extern pros::Controller controller;
-extern pros::Imu imu;
+extern crimson::ScaledImu imu; // rotation scaled by config::drivetrain::kImuScale for odometry
 extern display::Dashboard dashboard;
 extern telemetry::Logger logger;
 
