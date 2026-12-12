@@ -232,6 +232,7 @@ void Chassis::moveOffsetTo(float x, float y, std::function<float()> offsetIn, bo
     const float travel = forwards ? 1.0f : -1.0f; // the point leads along the facing, or trails behind it
     const std::uint32_t start_time = pros::millis();
     distTraveled = 0;
+    bool was_ahead = false; // the point has been ahead of the offset point at some time (so a negative along is "passed")
 
     while (motionRunning && pros::millis() - start_time < static_cast<std::uint32_t>(timeout) &&
            !lateralSmallExit.getExit() && !lateralLargeExit.getExit()) {
@@ -249,27 +250,35 @@ void Chassis::moveOffsetTo(float x, float y, std::function<float()> offsetIn, bo
         const float along = dx * dir_x + dy * dir_y - offset;
         const float point_distance = std::hypot(x - (pose.x + offset * dir_x), y - (pose.y + offset * dir_y));
 
-        lateralSmallExit.update(along);
-        lateralLargeExit.update(along);
-        if (params.earlyExitRange > 0 && point_distance < params.earlyExitRange) {
-            break;
-        }
-        if (params.minSpeed > 0 && along < 0) {
-            break; // chaining: passed it
-        }
-
-        // Point the drive direction at (x, y). Once it is nearly under the robot's centre the bearing swings around,
-        // so stop steering.
-        float angular = 0;
+        // How far the drive direction is from pointing at (x, y), degrees. Once (x, y) is nearly under the robot's centre
+        // the bearing swings around, so stop steering.
+        float heading_error = 0;
         if (distance > 2.0f) {
             float heading = lemlib::radToDeg(std::atan2(-dy, dx)); // facing that points at (x, y)
             if (!forwards) {
                 heading += 180.0f; // the back points at it
             }
-            angular = std::clamp(angularPID.update(lemlib::angleError(heading, pose.theta, false)), -max_speed,
-                                 max_speed);
+            heading_error = lemlib::angleError(heading, pose.theta, false);
         }
-        float lateral = std::clamp(lateralPID.update(along), -max_speed, max_speed);
+
+        lateralSmallExit.update(along);
+        lateralLargeExit.update(along);
+        if (params.earlyExitRange > 0 && point_distance < params.earlyExitRange) {
+            break;
+        }
+        // Chaining: passed it. Only once it has been ahead: a point that starts behind or beside the robot (driving off
+        // a goal facing away from the next pin) reads negative here before the robot has turned to it.
+        if (along > 0) {
+            was_ahead = true;
+        } else if (params.minSpeed > 0 && was_ahead) {
+            break;
+        }
+
+        float angular = std::clamp(angularPID.update(heading_error), -max_speed, max_speed);
+        // Turn first: the drive is scaled by how well the robot faces the point (none while it faces 90 deg or more
+        // away), so a point behind it turns the robot in place instead of driving it backwards.
+        const float facing = std::max(0.0f, static_cast<float>(std::cos(lemlib::degToRad(heading_error))));
+        float lateral = std::clamp(lateralPID.update(along), -max_speed, max_speed) * facing;
         if (params.minSpeed > 0 && lateral > 0 && lateral < params.minSpeed) {
             lateral = static_cast<float>(params.minSpeed);
         }
