@@ -112,7 +112,7 @@ void red_snacky_main() {
     telemetry::mark(1037);
     score(Score{});
     telemetry::mark(1038);
-    chassis.donut(180, 2400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240}); // 180 around to face the other loader (2026-12-12, was 90)
+    chassis.donut(-90, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240}); // -90: the opposite of the old 90, facing the right red loader (2026-12-12)
 }
 
 void red_snacky_mirror_main() {
