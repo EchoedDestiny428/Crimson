@@ -40,7 +40,6 @@ constexpr std::uint32_t kLiftStillMs = 100;
 constexpr std::uint32_t kHomeBelowYMaxMs = 2000;
 constexpr std::uint32_t kHoldBeforeEndMs = 100;
 constexpr std::uint32_t kDropBeforeEndMs = 20;
-constexpr double kCupPin1LowerCm = 1.0;
 constexpr double kTwoMoveLiftFraction = 0.75;
 constexpr std::uint32_t kTwoMoveHangMs = 100;
 constexpr float kTwoMoveSwingDegPerS = 120.0f;
@@ -327,16 +326,15 @@ void release_when_arrived() {
     claw::release();
 }
 
-/** The first cup pin's pose on an alliance goal: alliance L2, kCupPin1LowerCm lower. */
+/** The first cup pin's nominal pose on an alliance goal: alliance L2. The auton adds its own trim (a PoseOffset). */
 macros::Pose cup_pin_1_pose() {
-    macros::Pose pose = macros::stage(2, kAlliance);
-    pose.lift_cm -= kCupPin1LowerCm;
-    return pose;
+    return macros::stage(2, kAlliance);
 }
 
-/** The second cup pin's pose on an alliance goal: the low arm angle with the lift up (34 cm at 312). */
+/** The second cup pin's nominal pose on an alliance goal: the low arm angle with the lift at 37 cm. The auton adds its
+ * own trim (a PoseOffset). */
 macros::Pose cup_pin_2_pose() {
-    return {37.0 - constants::kAllianceL3LowerCm, constants::kArmScoreLowDeg};
+    return {37.0, constants::kArmScoreLowDeg};
 }
 
 /**

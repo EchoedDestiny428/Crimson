@@ -12,6 +12,17 @@ struct Pose {
     double arm_deg;
 };
 
+// A hand trim on a Pose: lift cm (+ up) and arm degrees (+ further round from straight down). pose + offset, so an
+// auton names its trims (one place to change them) instead of editing heights inside the route.
+struct PoseOffset {
+    double lift_cm = 0.0;
+    double arm_deg = 0.0;
+};
+
+constexpr Pose operator+(Pose pose, PoseOffset offset) {
+    return {pose.lift_cm + offset.lift_cm, pose.arm_deg + offset.arm_deg};
+}
+
 // Driver control, always scoring behind. Up/Down select a stage (1-7, printed on the
 // controller). Hold L1 to send the lift and arm to it (hard setpoints,
 // constants::kStageSetpoints); release L1 to score: the claw opens, 300 ms later the lift

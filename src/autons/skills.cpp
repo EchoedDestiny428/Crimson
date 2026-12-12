@@ -15,17 +15,12 @@ constexpr std::uint32_t kSlamSwingDelayMs = 350;
 constexpr std::uint32_t kLoaderGripMs = 150;
 constexpr std::uint32_t kSkillsDropMs = 200;
 constexpr double kHighArmBelowDeg = 270.0;
-constexpr double kLowerScoreCm = 2.54;
 constexpr double kParkArmDeg = 135.0;
 constexpr float kHomeBelowY = 30.0f;
 constexpr double kSkillsPreloadRaiseCm = 1.27;
 constexpr std::uint32_t kWallPinAimDelayMs = 500;
 constexpr double kSkillsWallPinArmDeg = 34.0;
 constexpr double kSkillsLoaderLiftCm = 2.54;
-constexpr double kSkillsL4ArmDeg = -3.0;
-constexpr double kSkillsL5ArmDeg = -2.0;
-constexpr double kSkillsL5RaiseCm = 2.54;
-constexpr double kSkillsCenterL2RaiseCm = 3.81;
 constexpr macros::Pose kSkillsL5Neutral{35.8, 227.0};
 constexpr std::uint32_t kSkillsSettleMs = 100;
 constexpr std::uint32_t kSkillsL3SettleMs = 200;
@@ -50,17 +45,16 @@ macros::Pose skills_stage(int level, int tier) {
         return kSkillsL5Neutral;
     }
     macros::Pose pose = macros::stage(level, tier);
-    pose.lift_cm = std::max(0.0, pose.lift_cm - kLowerScoreCm);
+    pose.lift_cm = std::max(0.0, pose.lift_cm - 2.54); // every skills score 1 in lower
     if (level == 3 && tier == kNeutral) {
         pose.lift_cm = 0.0;
     } else if (level == 4) {
-        pose.arm_deg += kSkillsL4ArmDeg;
+        pose = pose + macros::PoseOffset{.arm_deg = -3.0};
     } else if (level == 5) {
-        pose.arm_deg += kSkillsL5ArmDeg;
-        pose.lift_cm += kSkillsL5RaiseCm;
+        pose = pose + macros::PoseOffset{.lift_cm = 2.54, .arm_deg = -2.0};
     }
     if (level == 2 && tier == kCenter) {
-        pose.lift_cm += kSkillsCenterL2RaiseCm;
+        pose = pose + macros::PoseOffset{.lift_cm = 3.81};
     }
     return pose;
 }
@@ -85,13 +79,12 @@ void aim_score_after(int level, int tier, std::uint32_t delay_ms) {
     after(delay_ms, [level, tier] { aim_score(level, tier); });
 }
 
-// The wall pins (goal 1a's in the start, goal 2's in the transition) score kSkillsWallPinLowerCm under their stage
-// (2026-12-05).
-constexpr double kSkillsWallPinLowerCm = 5.0;
+// The wall pins (goal 1a's in the start, goal 2's in the transition) score 5 cm under their stage (2026-12-05).
 
 void aim_wall_pin_after(int level, int tier, std::uint32_t delay_ms) {
     macros::Pose pose = skills_stage(level, tier);
-    pose.lift_cm = std::max(0.0, pose.lift_cm - kSkillsWallPinLowerCm);
+    pose = pose + macros::PoseOffset{.lift_cm = -5.0};
+    pose.lift_cm = std::max(0.0, pose.lift_cm);
     after(delay_ms, [pose] { macros::aim(pose); });
 }
 
@@ -131,7 +124,7 @@ void skills_loop_test_start() {
     score(kSkillsPreloadScore);
     wait_claw_low();
     raise_for_wall_pin(kSkillsWallPinArmDeg);
-    chassis.moveToPoint(135.5, 49, 700, {.minSpeed = 100, .earlyExitRange = 0.5}); // claw on yellow pin (141.8, 48), note: Into the wall at 80/127 (the user, for skills; the match uses 100): min speed 80 so the drive doesn't slow toward the pin, then push on at 80/127 until it stops against the wall (up to 400 ms), so the claw seats on the wall pin (match run 126). No slowdown (was 0.3) so it rams at speed. Aim right 0 (was -1, 2026-12-04): the -1 made up for the first donut overshooting (the drive started ~0.6 in right at +4-5 deg; run 170 still reached the wall right of the pin, twisted to 8.3 deg). With that donut exiting at 10 deg it should start straight, and on this ~8 in drive -1 would put the claw ~1.7 in left. If it still lands right, try -0.5. Ram 90/127 (min speed and push, was 80; 2026-12-04, run 174, the user: "go in a bit harder (+10)"). Back to 80/127 (2026-12-04, the user: "go in slower 80 instead"). Ram 90/127 again (2026-12-04, the user: "push wall pin ram back to 90/127"). Aim right -2 (2026-12-04, the user: "offset the wall pin 2 inches to the left"): in runs 194-196 the drive in stayed straight and the robot twisted to -10...-16 deg only as the claw met the pin (x ~134), so the pin was catching the claw's left side. Ram 100/127 (2026-12-04, the user). Aim right -1 (2026-12-04, run 200, the user: "move the left wall pin right by 1 inch").
+    chassis.moveToPoint(135.5, 48, 700, {.minSpeed = 100, .earlyExitRange = 0.5, .yOffset = 1}); // claw on yellow pin (141.8, 48), note: Into the wall at 80/127 (the user, for skills; the match uses 100): min speed 80 so the drive doesn't slow toward the pin, then push on at 80/127 until it stops against the wall (up to 400 ms), so the claw seats on the wall pin (match run 126). No slowdown (was 0.3) so it rams at speed. Aim right 0 (was -1, 2026-12-04): the -1 made up for the first donut overshooting (the drive started ~0.6 in right at +4-5 deg; run 170 still reached the wall right of the pin, twisted to 8.3 deg). With that donut exiting at 10 deg it should start straight, and on this ~8 in drive -1 would put the claw ~1.7 in left. If it still lands right, try -0.5. Ram 90/127 (min speed and push, was 80; 2026-12-04, run 174, the user: "go in a bit harder (+10)"). Back to 80/127 (2026-12-04, the user: "go in slower 80 instead"). Ram 90/127 again (2026-12-04, the user: "push wall pin ram back to 90/127"). Aim right -2 (2026-12-04, the user: "offset the wall pin 2 inches to the left"): in runs 194-196 the drive in stayed straight and the robot twisted to -10...-16 deg only as the claw met the pin (x ~134), so the pin was catching the claw's left side. Ram 100/127 (2026-12-04, the user). Aim right -1 (2026-12-04, run 200, the user: "move the left wall pin right by 1 inch").
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 100, 400);
     grab_wait(false);
@@ -206,7 +199,7 @@ void skills_loop_test_transition() {
     score(kSkillsPreloadScore);
     wait_claw_low();
     raise_for_wall_pin(kSkillsWallPinArmDeg);
-    chassis.moveToPoint(135.5, 97.5, 700, {.minSpeed = 100, .earlyExitRange = 0.5}); // claw on yellow pin (141.8, 96), note: Into the wall at 80/127 (the user, for skills; the match uses 100): min speed 80 so the drive doesn't slow toward the pin, then push on at 80/127 until it stops against the wall (up to 400 ms), so the claw seats on the wall pin (match run 126). Aim right -1.5 (1.5 in to the robot’s left; the user, 2026-12-04). Ram 90/127 (min speed and push, was 80; 2026-12-04, run 174, the user: "go in a bit harder (+10)"). Back to 80/127 (2026-12-04, the user: "go in slower 80 instead"). Ram 90/127 again (2026-12-04, the user: "push wall pin ram back to 90/127"). Ram 100/127 (2026-12-04, the user).
+    chassis.moveToPoint(135.5, 96, 700, {.minSpeed = 100, .earlyExitRange = 0.5, .yOffset = 1.5}); // claw on yellow pin (141.8, 96), note: Into the wall at 80/127 (the user, for skills; the match uses 100): min speed 80 so the drive doesn't slow toward the pin, then push on at 80/127 until it stops against the wall (up to 400 ms), so the claw seats on the wall pin (match run 126). Aim right -1.5 (1.5 in to the robot’s left; the user, 2026-12-04). Ram 90/127 (min speed and push, was 80; 2026-12-04, run 174, the user: "go in a bit harder (+10)"). Back to 80/127 (2026-12-04, the user: "go in slower 80 instead"). Ram 90/127 again (2026-12-04, the user: "push wall pin ram back to 90/127"). Ram 100/127 (2026-12-04, the user).
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 100, 400);
     grab_wait(false);
@@ -220,8 +213,8 @@ void skills_loop_test_transition() {
     chassis.donut(-90, 1450, {.forwards = false, .earlyExitRange = 2, .kP = 40, .kD = 240, .exitHold = 80});
     score(kSkillsScore);
     wait_arm_forward();
-    chassis.moveToPoint(119.5, 113.7, 1000, {.maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (120, 120), note: Exit 0.5 in with min speed 1, as the match's pin drives: done within half an inch instead of LemLib's 1 in / 200 ms settle (run 110: 0.17-0.21 s tails). Aim right -1.5 in (1.5 in to the robot's left as it drives in; the user, 2026-12-01: "we miss it (too right, offset it left by 1.5 inches)"). On a ~10 in drive the claw has moved ~1.6-2x the aim (match runs 120-121), so if it lands left next time, come back toward -1. Aim right -1.5 again (2026-12-04, the user: at aim 0 it missed ~1.5 in right). Aim right 0 again (2026-12-04, run 182, the user: now ~1.5 in too far left). Max speed 40 (2026-12-04, run 184, the user: "too fast. go in slower"): the 10 in drive peaked at 28 in/s and swung -96 to -83 deg; 40 caps it near 20 in/s. Aim right -0.5 (2026-12-04, run 185, the user: "add 0.5 left just in case").
-    grab_near(119.5, 113.7);
+    chassis.moveToPoint(120, 113.7, 1000, {.maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 0.5, .xOffset = -0.5}); // claw on yellow pin (120, 120), note: Exit 0.5 in with min speed 1, as the match's pin drives: done within half an inch instead of LemLib's 1 in / 200 ms settle (run 110: 0.17-0.21 s tails). Aim right -1.5 in (1.5 in to the robot's left as it drives in; the user, 2026-12-01: "we miss it (too right, offset it left by 1.5 inches)"). On a ~10 in drive the claw has moved ~1.6-2x the aim (match runs 120-121), so if it lands left next time, come back toward -1. Aim right -1.5 again (2026-12-04, the user: at aim 0 it missed ~1.5 in right). Aim right 0 again (2026-12-04, run 182, the user: now ~1.5 in too far left). Max speed 40 (2026-12-04, run 184, the user: "too fast. go in slower"): the 10 in drive peaked at 28 in/s and swung -96 to -83 deg; 40 caps it near 20 in/s. Aim right -0.5 (2026-12-04, run 185, the user: "add 0.5 left just in case").
+    grab_near(120 - 0.5, 113.7);
     chassis.moveToPoint(120, 96, 700, {.forwards = false, .maxSpeed = 65}); // red goal 2, note: No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
     aim_score(++goal2_level, kAlliance);
     chassis.waitUntil(4.6);
@@ -278,10 +271,10 @@ void skills_loop_test_ending() {
     chassis.turnToHeading(-26.3, 650, {.minSpeed = 1, .earlyExitRange = 3});
     goal0_level = 1;
     swing_slam_after(kSlamSwingDelayMs);
-    chassis.moveToPoint(72, 69, 850, {.forwards = false, .maxSpeed = 100, .earlyExitRange = 10}); // goal 0, note: Donut timeout 300: it ran to 500 when the slow part hit the goal early; the 6 deg donut exit ends it sooner when it's on time. Min inner 25, donut 350 ms. Exit 10 (not the robot-wide 8): goal 0 is touched 1.5-2.8 in early (runs 32/34/35/110; run 110 sat at 8.0-8.3 in for 0.25 s), so the slow part ends before the touch and the reset's push seats it, as the match does at goal 1a. Aim -5 in Y (2026-12-04, the user: "Y was way too high. decrease by 5 inches"): in runs 170 and 171 the robot met goal 0 off-centre and turned 12-16 deg CCW on the reset push (the goal on its right); run 170 reset by (-1.92, +2.59), so the real robot was ~2.6 in higher in Y (3.2 in to its left) than odometry. If it now lands low, try -3. Donut 800 ms, exit 3 (were 350 and 6; 2026-12-04): it runs during the score, and in run 173 it timed out still turning at ~50 deg/s, 6.5 deg short of -45. Aim -3 in Y (was -5; 2026-12-04, run 182, the user: "up 2 inches"; the reset push turned the robot ~10 deg CW, so it met the goal low). Donut PD kP 40 / kD 240, exit 2, hold 80, 1000 ms (2026-12-04): with exit 3 it reached its exit at ~80 deg/s and coasted to -48.5 (run 182); in run 175 it crawled at ~18 deg/s and timed out at -24. The PD (bench setting E) ends within ~0.6 deg; it runs during the score, so the time is free.
+    chassis.moveToPoint(72, 72, 850, {.forwards = false, .maxSpeed = 100, .earlyExitRange = 10, .yOffset = -3}); // goal 0, note: Donut timeout 300: it ran to 500 when the slow part hit the goal early; the 6 deg donut exit ends it sooner when it's on time. Min inner 25, donut 350 ms. Exit 10 (not the robot-wide 8): goal 0 is touched 1.5-2.8 in early (runs 32/34/35/110; run 110 sat at 8.0-8.3 in for 0.25 s), so the slow part ends before the touch and the reset's push seats it, as the match does at goal 1a. Aim -5 in Y (2026-12-04, the user: "Y was way too high. decrease by 5 inches"): in runs 170 and 171 the robot met goal 0 off-centre and turned 12-16 deg CCW on the reset push (the goal on its right); run 170 reset by (-1.92, +2.59), so the real robot was ~2.6 in higher in Y (3.2 in to its left) than odometry. If it now lands low, try -3. Donut 800 ms, exit 3 (were 350 and 6; 2026-12-04): it runs during the score, and in run 173 it timed out still turning at ~50 deg/s, 6.5 deg short of -45. Aim -3 in Y (was -5; 2026-12-04, run 182, the user: "up 2 inches"; the reset push turned the robot ~10 deg CW, so it met the goal low). Donut PD kP 40 / kD 240, exit 2, hold 80, 1000 ms (2026-12-04): with exit 3 it reached its exit at ~80 deg/s and coasted to -48.5 (run 182); in run 175 it crawled at ~18 deg/s and timed out at -24. The PD (bench setting E) ends within ~0.6 deg; it runs during the score, so the time is free.
     chassis.waitUntil(13.66);
     chassis.cancelMotion();
-    chassis.moveToPoint(72, 69, 850, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 10}); // last 65%
+    chassis.moveToPoint(72, 72, 850, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 10, .yOffset = -3}); // last 65%
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(72, 72, {.distance = 7.17});
     wait_until(preload_ready, 800);

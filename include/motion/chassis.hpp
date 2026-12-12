@@ -3,6 +3,7 @@
 #include "lemlib/api.hpp"
 #include <atomic>
 #include <cstdint>
+#include <functional>
 #include <utility>
 
 namespace crimson {
@@ -88,6 +89,40 @@ struct GoalPoseParams {
     int holdPower = 0;
 };
 
+// moveToPose/moveToPoint params: lemlib's own fields plus the aim offset as explicit fields, field-frame
+// inches added to the target before the drive (0: straight at the point). Same field order as lemlib's
+// structs with the offsets last, so generated code names them in this order. These shadow lemlib's:
+// crimson::Chassis's moveToPose/moveToPoint hide lemlib's, and a braced call site ({.forwards = false})
+// binds to these. The wrapper folds the offset into the point and rebuilds lemlib's params, so the
+// precompiled LemLib.a sees exactly the layout it was built against.
+struct MoveToPointParams {
+    bool forwards = true;
+    float maxSpeed = 127;
+    float minSpeed = 0;
+    float earlyExitRange = 0;
+    float xOffset = 0;
+    float yOffset = 0;
+};
+
+struct MoveToPoseParams {
+    bool forwards = true;
+    float horizontalDrift = 0;
+    float lead = 0.6;
+    float maxSpeed = 127;
+    float minSpeed = 0;
+    float earlyExitRange = 0;
+    float xOffset = 0;
+    float yOffset = 0;
+};
+
+// moveClawTo(): speeds out of 127; earlyExitRange ends the drive once the claw (or back point) is that
+// close to where it is going.
+struct ClawPointParams {
+    int maxSpeed = 127;
+    int minSpeed = 0;
+    float earlyExitRange = 0;
+};
+
 // Every pose in and out of this class is in the field frame of constants/field_constants.hpp, the one the camera and
 // PointWeaver use: (0, 0) is the corner on blue's right, +X runs from the blue wall to the red wall, and heading 0
 // faces red, turning clockwise. LemLib's own frame (heading 0 along its +Y) is kept inside: the overrides below turn
@@ -110,9 +145,14 @@ public:
     void turnToPoint(float x, float y, int timeout, lemlib::TurnToPointParams params = {}, bool async = true);
     void swingToPoint(float x, float y, lemlib::DriveSide lockedSide, int timeout,
                       lemlib::SwingToPointParams params = {}, bool async = true);
-    void moveToPose(float x, float y, float theta, int timeout, lemlib::MoveToPoseParams params = {},
-                    bool async = true);
-    void moveToPoint(float x, float y, int timeout, lemlib::MoveToPointParams params = {}, bool async = true);
+    void moveToPose(float x, float y, float theta, int timeout, MoveToPoseParams params = {}, bool async = true);
+    void moveToPoint(float x, float y, int timeout, MoveToPointParams params = {}, bool async = true);
+    // Drives to (x, y) so the claw -- the point clawOffsetIn() ahead of the robot's centre along the drive
+    // direction, read every cycle -- lands on it instead of the robot's centre: off line after a bad donut,
+    // it turns onto the pin rather than driving its centre to a fixed spot and knocking the pin away.
+    // distTraveled (waitUntil) counts the robot's centre.
+    void moveClawTo(float x, float y, std::function<float()> clawOffsetIn, int timeout,
+                    ClawPointParams params = {}, bool async = true);
     // LemLib's own, wrapped only to set a telemetry mark when they return (see StepScope).
     void turnToHeading(float theta, int timeout, lemlib::TurnToHeadingParams params = {}, bool async = true);
     void waitUntil(float dist);
@@ -173,6 +213,10 @@ private:
     };
     int step_depth_ = 0;
     void runDonut(float theta, int timeout, DonutParams params, bool async);
+    // moveClawTo()'s worker: drive (forwards, or backwards when false) until the point offsetIn() ahead of
+    // the centre along the drive direction is on (x, y).
+    void moveOffsetTo(float x, float y, std::function<float()> offsetIn, bool forwards, int timeout,
+                      ClawPointParams params, bool async);
     std::atomic<std::uint32_t> pose_resets_{0};
     std::atomic<float> reset_dx_{0.0f};
     std::atomic<float> reset_dy_{0.0f};
