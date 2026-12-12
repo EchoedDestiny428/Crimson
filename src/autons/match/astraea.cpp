@@ -37,6 +37,26 @@ constexpr float kWallPinX = 141.8f;
 constexpr float kWallPinY = 96.0f;
 constexpr double kWallPinArmDeg = 50.0; // was 60
 
+// Every claw target is kLeftIn to the robot's left of the spot (as it drives in), so the claw's edge scrapes it.
+constexpr float kLeftIn = 1.0f;
+
+struct Target {
+    float x;
+    float y;
+};
+
+/** (x, y) moved kLeftIn to the left of the robot's line to it, from where the robot is now. */
+Target left_of(float x, float y) {
+    const lemlib::Pose at = chassis.getPose();
+    const float dx = x - at.x;
+    const float dy = y - at.y;
+    const float length = std::hypot(dx, dy);
+    if (length < 1e-3f) {
+        return {x, y};
+    }
+    return {x - kLeftIn * dy / length, y + kLeftIn * dx / length}; // (-dy, dx) is to the left of (dx, dy)
+}
+
 void setup() {
     chassis.setBrakeMode(pros::E_MOTOR_BRAKE_BRAKE);
 }
@@ -49,8 +69,9 @@ void run() {
     subsystems::side_toggle::spin_staggered(config::driver::kSideTogglePower, kRightToggleDelayMs, kTogglesMs);
     telemetry::mark(2002);
     elevator::aim(kPreloadFrontPose);
-    chassis.moveClawTo(kGoalX, kGoalY, [] { return claw_reach_at_arm() + kStopShortIn; }, 2000,
-                       {.earlyExitRange = 0.5}); // claw over red goal 2, 1.5 cm short
+    const Target goal = left_of(kGoalX, kGoalY);
+    chassis.moveClawTo(goal.x, goal.y, [] { return claw_reach_at_arm() + kStopShortIn; }, 2000,
+                       {.earlyExitRange = 0.5}); // claw over red goal 2, 1.5 cm short, 1 in left
     chassis.waitUntilDone();
     telemetry::mark(2003);
     lift_to(0.0); // down onto the goal
@@ -64,8 +85,9 @@ void run() {
     chassis.waitUntilDone();
     telemetry::mark(2005);
     elevator::aim({0.0, kWallPinArmDeg});
-    chassis.moveClawTo(kWallPinX, kWallPinY, claw_reach_at_arm, 2000, {.earlyExitRange = 0.5}); // claw onto the wall pin
-    grab_claw_near(kWallPinX, kWallPinY, claw_reach_at_arm);
+    const Target pin = left_of(kWallPinX, kWallPinY);
+    chassis.moveClawTo(pin.x, pin.y, claw_reach_at_arm, 2000, {.earlyExitRange = 0.5}); // claw onto the wall pin, 1 in left
+    grab_claw_near(pin.x, pin.y, claw_reach_at_arm);
     chassis.waitUntilDone();
     telemetry::mark(2006);
     // Clamped; stops here for now (2026-12-12).
