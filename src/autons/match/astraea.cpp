@@ -2,7 +2,9 @@
 #include "autons/routine.hpp"
 #include "config/driver.hpp"
 #include "subsystems/side_toggle.hpp"
+#include "util/angle.hpp"
 #include "util/units.hpp"
+#include <cmath>
 
 namespace autons::match::astraea {
 
@@ -18,11 +20,14 @@ constexpr float kStartHeading = 180.0f;
 constexpr std::uint32_t kTogglesMs = 400;
 constexpr std::uint32_t kRightToggleDelayMs = 200;
 
-// The preload, scored from the front onto red goal 2: the arm at 50 deg with the lift 2 in up, the claw driven over the
-// goal's centre (moveClawTo by the claw's reach at that arm angle), then the lift down and the claw opens.
+// The preload, scored from the front onto red goal 2: the chainbar at 45 deg (was 50) with the lift 2 in up, the claw
+// driven over the goal's centre (moveClawTo by the claw's reach at that arm angle), then the lift down and the claw
+// opens. kDropMs later the robot backs straight off kBackOffIn with the arm left up.
 constexpr float kGoalX = 120.0f;
 constexpr float kGoalY = 96.0f;
-constexpr Pose kPreloadFrontPose{util::in_to_cm(2.0), 50.0};
+constexpr Pose kPreloadFrontPose{util::in_to_cm(2.0), 45.0};
+constexpr std::uint32_t kDropMs = 350;
+constexpr float kBackOffIn = 2.5f;
 
 void setup() {
     chassis.setBrakeMode(pros::E_MOTOR_BRAKE_BRAKE);
@@ -42,6 +47,13 @@ void run() {
     lift_to(0.0); // down onto the goal
     release_when_arrived();
     telemetry::mark(2004);
+    pros::delay(kDropMs);
+    // Straight back off the goal, the arm still up (no home).
+    const lemlib::Pose at = chassis.getPose();
+    const float h = static_cast<float>(util::deg_to_rad(at.theta)); // facing h points along (cos h, -sin h)
+    chassis.moveToPoint(at.x - kBackOffIn * std::cos(h), at.y + kBackOffIn * std::sin(h), 600, {.forwards = false});
+    chassis.waitUntilDone();
+    telemetry::mark(2005);
     // Stops here for now (2026-12-12).
 }
 
