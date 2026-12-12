@@ -26,17 +26,24 @@ namespace elevator = subsystems::elevator;
 
 namespace {
 
-std::atomic<bool> preload_testing{false};
+std::atomic<bool> preload_scoring{false};
+bool preload_held = false;
 
-/** X: the 15 s preload's score motion on its own (autons::match::default_match::preload_test), once at a time. */
+/**
+ * X, like R1: pressing swings the preload to the 15 s auton's hover; letting go slams and scores it in its own task
+ * (autons::match::default_match::preload_test_*). Ignored while that score is still running.
+ */
 void preload_test_button() {
-    if (!controller.get_digital_new_press(config::controls::kPreloadTest) || preload_testing.exchange(true)) {
-        return;
+    const bool held = controller.get_digital(config::controls::kPreloadTest);
+    if (held && !preload_held && !preload_scoring) {
+        autons::match::default_match::preload_test_aim();
+    } else if (!held && preload_held && !preload_scoring.exchange(true)) {
+        pros::Task task([] {
+            autons::match::default_match::preload_test_score();
+            preload_scoring = false;
+        });
     }
-    pros::Task task([] {
-        autons::match::default_match::preload_test();
-        preload_testing = false;
-    });
+    preload_held = held;
 }
 
 /** One driver-control tick of the mechanisms: the elevator (with the claw) and the side toggles. */

@@ -19,12 +19,15 @@ void setup() {
 // Field frame: (0, 0) is the corner on blue's right, +X toward red, heading 0 faces red, clockwise. Inches.
 
 /**
- * The preload's elevator motion exactly as red_snacky_main() runs it, without the drives: swing to the hover, wait
- * until there, slam, score. Marks 9001-9004 in the log at each step. Driver control runs it on X (main.cpp).
+ * The preload's elevator motion exactly as red_snacky_main() runs it, without the drives, split like R1: aim swings to
+ * the hover; score waits until there, slams and scores. Marks 9001-9004 in the log. Driver control runs it on X.
  */
-void preload_test() {
+void preload_test_aim() {
     telemetry::mark(9001);
     swing_preload(kMatchPreloadLiftCm);
+}
+
+void preload_test_score() {
     wait_until(preload_ready, 800);
     telemetry::mark(9002);
     slam_preload();

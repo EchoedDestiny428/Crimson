@@ -12,8 +12,10 @@ namespace match::default_match {
 void setup();
 void run();
 void run_mirror();
-// Driver test (X): the 15 s preload's elevator motion alone, at the goal, with no driving.
-void preload_test();
+// Driver test (X, like R1): holding swings the preload to its hover (preload_test_aim); letting go slams and scores it
+// (preload_test_score), the 15 s preload's elevator motion with no driving.
+void preload_test_aim();
+void preload_test_score();
 
 }
 
