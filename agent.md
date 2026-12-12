@@ -27,9 +27,10 @@ Every push is checked by `.github/workflows/kernel-check.yml`, which fails if th
 - The lift (`subsystems::elevator::lift`) is strung so its encoder (`lift_cm`, `lift::height_cm()`) counts how far
   the motors turned, not where the lift is. If something holds the lift up, such as a pin resting on a goal post,
   sending it to 0 only lets string out: the encoder reads 0 and the lift doesn't move.
-- A slam only happens because of slack: driving the lift down lets string out, and the lift drops into that slack
-  under its own weight. The elevator doesn't push it down, so higher speeds don't change anything (the driver's L1
-  slam runs at 60%, `config::driver::kSlamPower`). Drive the lift down until the motors stall, then hold. That's
+- Spinning the motors further down does move the lift down, up to a point. Past it, the lowest the lift goes isn't
+  controllable: the slam only happens because of slack, the lift dropping into the string let out under its own
+  weight. Higher speeds don't change anything (the driver's L1 slam runs at 60%, `config::driver::kSlamPower`). Drive
+  the lift down until the motors stall, then hold. That's
   `autons::mech::slam_preload()`:
   `elevator::set_lift_power(-config::elevator::lift::kDownPower)` until it moves under 0.1 cm for 100 ms (1 s at
   most), then `elevator::hold_lift()`.
