@@ -85,12 +85,12 @@ void red_snacky_main() {
     telemetry::mark(1026);
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .maxCorrection = 3, .pushPower = 0, .holdPower = 40}); // again, before the donut
     telemetry::mark(1027);
-    chassis.donut(0, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
+    chassis.donut(0, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 0.5, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80}); // exit 0.5 deg (was 10; 2026-12-12): aimed precisely at the wall pin
     telemetry::mark(1028);
     score(kCupPin2Score);
     wait_claw_low();
     raise_for_wall_pin();
-    chassis.moveClawTo(141.8, 97, claw_reach, 650, {.minSpeed = 80, .earlyExitRange = 0.5}); // moveClawTo (2026-12-12): claw onto wall pin (141.8, 96), 1 in left as the old aim // claw on yellow pin (141.8, 96), note: Claw on wall pin 5. Turns toward goal 1a right away: with its nose ~1 in from the wall, the turn runs a corner into the wall and the wall cups (on purpose: it levers the pin out of its holder). Mechanism: aim_lift({6 cm, 30 deg}) before the drive; claw grab on arrival; aim(stage(2, neutral)) during the turn and the drive to goal 1a. Into the wall at 100/127 (the user, after trying 127): min speed 100 so the drive doesn't slow toward the pin, then push on at 100/127 until it stops against the wall (up to 400 ms); the claw only seats on the wall pin when the robot rams the wall (run 126). Aim right -1 in, as the cup-pins (the user); on this ~8 in drive LemLib barely steers (it stops steering inside 7.5 in), so tune it from the log. Ram 80/127 (min speed 80, push 80) (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
+    chassis.moveClawTo(141.8, 96, claw_reach, 650, {.minSpeed = 80, .earlyExitRange = 0.5}); // moveClawTo (2026-12-12): claw straight onto wall pin (141.8, 96), no aim offset // claw on yellow pin (141.8, 96), note: Claw on wall pin 5. Turns toward goal 1a right away: with its nose ~1 in from the wall, the turn runs a corner into the wall and the wall cups (on purpose: it levers the pin out of its holder). Mechanism: aim_lift({6 cm, 30 deg}) before the drive; claw grab on arrival; aim(stage(2, neutral)) during the turn and the drive to goal 1a. Into the wall at 100/127 (the user, after trying 127): min speed 100 so the drive doesn't slow toward the pin, then push on at 100/127 until it stops against the wall (up to 400 ms); the claw only seats on the wall pin when the robot rams the wall (run 126). Aim right -1 in, as the cup-pins (the user); on this ~8 in drive LemLib barely steers (it stops steering inside 7.5 in), so tune it from the log. Ram 80/127 (min speed 80, push 80) (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
     telemetry::mark(1029);
     chassis.waitUntilDone();
     telemetry::mark(1030);
@@ -181,12 +181,12 @@ void red_snacky_mirror_main() {
     telemetry::mark(1026);
     chassis.setPoseFromGoal(96, 120, {.distance = 7.17, .maxCorrection = 3, .pushPower = 0, .holdPower = 40});
     telemetry::mark(1027);
-    chassis.donut(-90, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
+    chassis.donut(-90, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 0.5, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80}); // exit 0.5 deg (2026-12-12)
     telemetry::mark(1028);
     score(kCupPin2Score);
     wait_claw_low();
     raise_for_wall_pin();
-    chassis.moveClawTo(95, 141.8, claw_reach, 650, {.minSpeed = 80, .earlyExitRange = 0.5}); // moveClawTo (2026-12-12)
+    chassis.moveClawTo(96, 141.8, claw_reach, 650, {.minSpeed = 80, .earlyExitRange = 0.5}); // moveClawTo (2026-12-12): no aim offset
     telemetry::mark(1029);
     chassis.waitUntilDone();
     telemetry::mark(1030);
