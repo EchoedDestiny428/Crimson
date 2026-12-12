@@ -4,10 +4,11 @@
 #include "display/dashboard.hpp"
 #include "lemlib/api.hpp"
 #include "motion/chassis.hpp"
+#include "motion/scaled_imu.hpp"
 #include "telemetry/logger.hpp"
 
 extern pros::Controller controller;
-extern pros::Imu imu;
+extern crimson::ScaledImu imu; // rotation scaled by config::kImuScale for odometry
 extern display::Dashboard dashboard;
 
 extern pros::MotorGroup left_motors;

@@ -160,12 +160,13 @@ double rotation_velocity(const void* context) {
     return int_or_nan(static_cast<const pros::Rotation*>(context)->get_velocity());
 }
 
+// Raw (unscaled) IMU readings, so logs can be replayed with any scale; the pose columns use the scaled one.
 double imu_heading(const void* context) {
-    return static_cast<const pros::Imu*>(context)->get_heading();
+    return static_cast<const crimson::ScaledImu*>(context)->rawHeading();
 }
 
 double imu_rotation(const void* context) {
-    return static_cast<const pros::Imu*>(context)->get_rotation();
+    return static_cast<const crimson::ScaledImu*>(context)->rawRotation();
 }
 
 double imu_pitch(const void* context) {
