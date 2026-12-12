@@ -20,7 +20,8 @@ inline constexpr double kCameraMaxRangeIn = 20.0;
 // slow drift and never a jump; only while the estimate is within kCameraFeedMaxIn of odometry (further is more likely
 // the camera locked onto the twin goal); and leaves gaps under kCameraFeedDeadbandIn alone. The 2026-12-11 log analysis
 // found it changes odometry very little; it stays on. false: the camera keeps its own estimate only (the dashboard and
-// log still show it, and reset_odometry() can still apply it).
+// log still show it, and reset_odometry() can still apply it). The odometry check turns it off
+// (vision::localizer::detach_odometry()).
 inline constexpr bool kCameraFeedsOdometry = true;
 inline constexpr double kCameraFeedInPerS = 3.0;
 inline constexpr double kCameraFeedMaxIn = 6.0;

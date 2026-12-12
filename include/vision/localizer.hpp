@@ -61,6 +61,11 @@ struct Snapshot {
     double error_px = 0.0;
     double range_in = 0.0;
     std::optional<RawTag> raw;
+    // The next tallest tags after raw, unsolved; empty when fewer are in view.
+    std::array<std::optional<RawTag>, 2> more_raw;
+    // The best fit of the last solved picture on its own, before the filter blends it with odometry (moved forward to
+    // when it was read); empty when the picture wasn't solved or nothing fit.
+    std::optional<FieldPose> fix;
     Outcome outcome = Outcome::NoTags;
     // How far the last accepted picture moved the estimate.
     double correction_in = 0.0;
@@ -74,6 +79,7 @@ struct Snapshot {
 
 void start();
 Snapshot snapshot();
+void detach_odometry();
 
 // ---- Resetting odometry from the camera when the robot stops ----
 

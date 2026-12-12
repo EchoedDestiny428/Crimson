@@ -42,7 +42,7 @@ public:
 
 private:
     static constexpr std::size_t kMaxPorts = 21;
-    static constexpr std::size_t kMaxFields = 64;
+    static constexpr std::size_t kMaxFields = 96;
     // Waiting to be written; more than this are dropped.
     static constexpr std::size_t kMaxNotes = 8;
     // Run infos kept, for runs started faster than the writer catches up.

@@ -6,11 +6,13 @@
 #include "pros/ai_vision.hpp"
 #include "pros/error.h"
 #include "pros/rtos.hpp"
+#include "util/angle.hpp"
 #include "util/history.hpp"
 #include "util/units.hpp"
 #include "vision/pose_filter.hpp"
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -61,6 +63,9 @@ struct State {
     std::size_t last_count = 0;
     bool configured = false;
     std::optional<std::uint32_t> last_fix_ms;
+    // Detached (detach_odometry()): turns raw odometry into the localizer's frame, x_mm and y_mm a shift and
+    // heading_deg a turn (clockwise) applied before it. Zero otherwise.
+    Pose frame{};
     std::uint32_t accepted = 0;
     std::uint32_t reads = 0;
     Snapshot published;
@@ -68,6 +73,8 @@ struct State {
 
 pros::Mutex shared_mutex;
 Snapshot shared;
+// detach_odometry(): the camera feed stops, and the estimate keeps its own frame across setPoses.
+std::atomic<bool> detached{false};
 
 /** A pose in mm as the field-frame inches the rest of the code uses. */
 FieldPose to_field_pose(const Pose& pose) {
@@ -110,22 +117,30 @@ std::optional<std::size_t> read_tags(pros::AIVision& sensor, std::array<Detectio
     return count;
 }
 
-/** The tallest tag in view, unsolved, for calibrating against a tape measure or the log. */
-std::optional<RawTag> largest_tag(std::span<const Detection> tags) {
-    std::optional<RawTag> largest;
+/**
+ * The three tallest tags in view, tallest first, unsolved, for calibrating against a tape measure or the log; empty
+ * past the last one.
+ */
+std::array<std::optional<RawTag>, 3> tallest_tags(std::span<const Detection> tags) {
+    std::array<std::optional<RawTag>, 3> tallest;
     for (const Detection& tag : tags) {
         const auto [top_left, top_right, bottom_right, bottom_left] = order_corners(tag.corners);
-        const RawTag raw{tag.id,
-                         (top_left.u + top_right.u + bottom_right.u + bottom_left.u) / 4.0,
-                         (top_left.v + top_right.v + bottom_right.v + bottom_left.v) / 4.0,
-                         ((top_right.u - top_left.u) + (bottom_right.u - bottom_left.u)) / 2.0,
-                         ((bottom_left.v - top_left.v) + (bottom_right.v - top_right.v)) / 2.0,
-                         {top_left, top_right, bottom_right, bottom_left}};
-        if (!largest || raw.height_px > largest->height_px) {
-            largest = raw;
+        std::optional<RawTag> raw = RawTag{tag.id,
+                                           (top_left.u + top_right.u + bottom_right.u + bottom_left.u) / 4.0,
+                                           (top_left.v + top_right.v + bottom_right.v + bottom_left.v) / 4.0,
+                                           ((top_right.u - top_left.u) + (bottom_right.u - bottom_left.u)) / 2.0,
+                                           ((bottom_left.v - top_left.v) + (bottom_right.v - top_right.v)) / 2.0,
+                                           {top_left, top_right, bottom_right, bottom_left}};
+        for (std::optional<RawTag>& slot : tallest) {
+            if (!slot || raw->height_px > slot->height_px) {
+                std::swap(slot, raw);
+                if (!raw) {
+                    break;
+                }
+            }
         }
     }
-    return largest;
+    return tallest;
 }
 
 /** Odometry from the chassis (which owns the IMU), in mm, without the camera's own nudges. */
@@ -143,7 +158,7 @@ OdomRead read_odometry() {
  * only while the estimate is within cfg::kCameraFeedMaxIn of raw odometry, ignoring gaps under the deadband.
  */
 void feed_odometry(const Pose& estimate, const OdomRead& odom) {
-    if (!cfg::kCameraFeedsOdometry) {
+    if (!cfg::kCameraFeedsOdometry || detached) {
         return;
     }
     const double want_x = estimate.x_mm - odom.raw.x_mm;
@@ -216,15 +231,36 @@ void move_forward(Solution& solution, const Pose& then, const Pose& now) {
     }
 }
 
+/** `raw` turned by frame.heading_deg (clockwise) and then shifted by frame's x and y. */
+Pose in_frame(const Pose& raw, const Pose& frame) {
+    const double turn = util::deg_to_rad(frame.heading_deg);
+    const double c = std::cos(turn);
+    const double s = std::sin(turn);
+    return {raw.x_mm * c + raw.y_mm * s + frame.x_mm, -raw.x_mm * s + raw.y_mm * c + frame.y_mm,
+            raw.heading_deg + frame.heading_deg};
+}
+
 /**
  * Follows odometry one tick. A setPose is a teleport, not driving: the estimate starts over at the new pose. Otherwise
- * the filter moves by however far odometry did. Returns whether odometry teleported.
+ * the filter moves by however far odometry did. Detached, a setPose instead moves the localizer's frame so odometry
+ * carries on from where it was in it, and the estimate keeps going. Returns whether odometry teleported. Leaves
+ * read.raw in the localizer's frame.
  */
-bool follow_odometry(State& state, const OdomRead& read, std::uint32_t now_ms, double dt_s) {
+bool follow_odometry(State& state, OdomRead& read, std::uint32_t now_ms, double dt_s) {
+    const bool teleported = read.resets != state.resets;
+    const bool own_frame = detached;
+    if (own_frame && teleported && finite(read.raw) && finite(state.odom)) {
+        const double turn = state.odom.heading_deg - read.raw.heading_deg;
+        const Pose turned = in_frame(read.raw, {0.0, 0.0, turn});
+        state.frame = {state.odom.x_mm - turned.x_mm, state.odom.y_mm - turned.y_mm, turn};
+        state.resets = read.resets;
+    }
+    if (own_frame) {
+        read.raw = in_frame(read.raw, state.frame);
+    }
     const Pose& now = read.raw;
     const bool odom_ok = finite(now);
-    const bool teleported = read.resets != state.resets;
-    if (teleported && odom_ok) {
+    if (read.resets != state.resets && odom_ok) {
         state.resets = read.resets;
         state.filter.reset(now, cfg::kResetSigmaMm);
         state.history.clear();
@@ -333,8 +369,11 @@ Snapshot read_camera(State& state, pros::AIVision& sensor, std::uint32_t now_ms)
     next.status = fix == Fix::Ambiguous ? Status::Ambiguous : recent ? Status::Locked : Status::Searching;
     next.tags = static_cast<int>(*count);
     next.candidates = static_cast<int>(solution.count);
-    next.raw = largest_tag(seen);
+    const std::array<std::optional<RawTag>, 3> tallest = tallest_tags(seen);
+    next.raw = tallest[0];
+    next.more_raw = {tallest[1], tallest[2]};
     if (solution.count > 0) {
+        next.fix = to_field_pose(solution.candidates[0].pose);
         next.goals = solution.candidates[0].goals;
         next.error_px = solution.candidates[0].error_px;
         next.range_in = solution.candidates[0].range_mm / util::kMmPerIn;
@@ -366,7 +405,7 @@ void run() {
     std::uint32_t wake_ms = last_ms;
     while (true) {
         const std::uint32_t now_ms = pros::millis();
-        const OdomRead read = read_odometry();
+        OdomRead read = read_odometry();
         const bool odom_ok = finite(read.raw);
         const double dt_s = static_cast<double>(now_ms - last_ms) / 1000.0;
         last_ms = now_ms;
@@ -424,6 +463,16 @@ void start() {
 Snapshot snapshot() {
     const std::lock_guard lock(shared_mutex);
     return shared;
+}
+
+/**
+ * For the odometry check: from now on the camera feed leaves odometry alone, so odometry's own error isn't corrected,
+ * and a setPose no longer restarts the estimate: odometry's moves are turned into the frame the estimate was already
+ * in (the field, from config::drivetrain::kStart* at boot), so it keeps solving and logging in the field frame while
+ * odometry starts over at (0, 0, 0). Until the next program start.
+ */
+void detach_odometry() {
+    detached = true;
 }
 
 /**
