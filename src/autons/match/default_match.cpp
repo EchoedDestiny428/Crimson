@@ -43,9 +43,9 @@ void red_snacky_main() {
     telemetry::mark(1009);
     score(kPreloadScore);
     wait_claw_low();
-    chassis.moveToPoint(102.3, 95.5, 900, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (96, 96), note: Claw on yellow pin (96, 96). Snapped (robot at 102.3); RedSnacky stopped 0.75 in short, at 103.05, if the grab suffers. Exit 0.5 in: done within half an inch instead of LemLib's settle. Mechanism: wait_homed() before this drive; claw::grab() when within 1 in (clamp in the last inch); then aim(stage(2)) while backing onto the goal. Aim right -1 in (1 in to the robot's left as it drives in; -0.5 still landed a little right, run 126): at +1 the claw closed 1.5-2 in right of the pin (run 121; LemLib turns the robot toward the shifted spot, so the claw moves ~1.6-2x the aim), and the user saw it well right. Tune it on the field. Aim right 0 (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
+    chassis.moveClawTo(96, 95.5, claw_reach, 900, {.minSpeed = 1, .earlyExitRange = 0.5}); // moveClawTo (2026-12-12): claw onto pin (96, 96), 0.5 in left as the old aim // claw on yellow pin (96, 96), note: Claw on yellow pin (96, 96). Snapped (robot at 102.3); RedSnacky stopped 0.75 in short, at 103.05, if the grab suffers. Exit 0.5 in: done within half an inch instead of LemLib's settle. Mechanism: wait_homed() before this drive; claw::grab() when within 1 in (clamp in the last inch); then aim(stage(2)) while backing onto the goal. Aim right -1 in (1 in to the robot's left as it drives in; -0.5 still landed a little right, run 126): at +1 the claw closed 1.5-2 in right of the pin (run 121; LemLib turns the robot toward the shifted spot, so the claw moves ~1.6-2x the aim), and the user saw it well right. Tune it on the field. Aim right 0 (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
     telemetry::mark(1010);
-    grab_near(102.3, 95.5);
+    grab_claw_near(96, 95.5);
     chassis.moveToPoint(120, 96, 700, {.forwards = false}); // red goal 2, note: Red goal 2 again. Mechanism: wait until the chain bar arrives before the donut so it doesn't lever the goal off; score during the donut. Donut 127/25, the robot default since 2026-11-28 (at 127/35 the donuts slipped off their goals: runs 53, 55, 57; at 127/25 p3 stayed on). Min inner 25 = the slow speed (only if the PD is taken off). This one walked off goal 2 at 127/35 (run 53: 7.2 -> 11 in from its centre). Run 39 hung here after a crooked seat (p2 arrived 24 deg off). Faces pin (120, 120). Donut 1450 ms (was 1300: run 107 took 1.13 s, and the PD may wait on LemLib 3 deg / 150 ms exit). Donut PD kP 40 / kD 240, exit 2 (setting E of the run 115 bench: within 0.6 deg of the heading 0.5 s after the exit on every cw repeat, about as fast as exit 6 at full split, which ended 4-5 deg past). Min inner is left out of the code with kP set. Hold into the goal 40 (run 50: with the drive off after the reset, the arm finishing its swing on the goal rocked the robot forward off it and the donut never grabbed): keep pushing in until the donut takes over. Stall rescue 100: if the donut stops turning (a jammed or slipping seat: run 99 p7, run 98 p1), the inside wheels drive at 100 for a moment to break it free. Exit 4 (was 2): after the exit the PD donut keeps turning another 3.2-5 deg (runs 120, 121), so at exit 2 it ended 1-3 deg past; at 4 the coast should land on the heading. Donut exit: the robot-wide 6 (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
     telemetry::mark(1011);
     elevator::aim(kCupPin1Pose);
@@ -63,9 +63,9 @@ void red_snacky_main() {
     telemetry::mark(1017);
     score(kCupPin1Score);
     wait_claw_low();
-    chassis.moveToPoint(119.15, 113.7, 900, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (120, 120), note: Claw on yellow pin (120, 120). Snapped (robot at 113.7); RedSnacky stopped 0.75 in short, at 112.95, if the grab suffers. Mechanism: wait_homed() before the drive; claw::grab() within the last inch; the 100 ms lets the pneumatics bite before the arm whips back; then aim(stage(3)) while backing. Aim right -1 in (1 in to the robot's left as it drives in; -0.5 still landed a little right, run 126): at +1 the claw closed 1.5-2 in right of the pin (run 121; LemLib turns the robot toward the shifted spot, so the claw moves ~1.6-2x the aim), and the user saw it well right. Tune it on the field. Aim right 0 (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
+    chassis.moveClawTo(119.15, 120, claw_reach, 900, {.minSpeed = 1, .earlyExitRange = 0.5}); // moveClawTo (2026-12-12): claw onto pin (120, 120), 0.85 in left as the old aim // claw on yellow pin (120, 120), note: Claw on yellow pin (120, 120). Snapped (robot at 113.7); RedSnacky stopped 0.75 in short, at 112.95, if the grab suffers. Mechanism: wait_homed() before the drive; claw::grab() within the last inch; the 100 ms lets the pneumatics bite before the arm whips back; then aim(stage(3)) while backing. Aim right -1 in (1 in to the robot's left as it drives in; -0.5 still landed a little right, run 126): at +1 the claw closed 1.5-2 in right of the pin (run 121; LemLib turns the robot toward the shifted spot, so the claw moves ~1.6-2x the aim), and the user saw it well right. Tune it on the field. Aim right 0 (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
     telemetry::mark(1018);
-    grab_near(119.15, 113.7);
+    grab_claw_near(119.15, 120);
     chassis.waitUntilDone();
     telemetry::mark(1019);
     pros::delay(100);
@@ -90,7 +90,7 @@ void red_snacky_main() {
     score(kCupPin2Score);
     wait_claw_low();
     raise_for_wall_pin();
-    chassis.moveToPoint(135.5, 97, 650, {.minSpeed = 80, .earlyExitRange = 0.5}); // claw on yellow pin (141.8, 96), note: Claw on wall pin 5. Turns toward goal 1a right away: with its nose ~1 in from the wall, the turn runs a corner into the wall and the wall cups (on purpose: it levers the pin out of its holder). Mechanism: aim_lift({6 cm, 30 deg}) before the drive; claw grab on arrival; aim(stage(2, neutral)) during the turn and the drive to goal 1a. Into the wall at 100/127 (the user, after trying 127): min speed 100 so the drive doesn't slow toward the pin, then push on at 100/127 until it stops against the wall (up to 400 ms); the claw only seats on the wall pin when the robot rams the wall (run 126). Aim right -1 in, as the cup-pins (the user); on this ~8 in drive LemLib barely steers (it stops steering inside 7.5 in), so tune it from the log. Ram 80/127 (min speed 80, push 80) (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
+    chassis.moveClawTo(141.8, 97, claw_reach, 650, {.minSpeed = 80, .earlyExitRange = 0.5}); // moveClawTo (2026-12-12): claw onto wall pin (141.8, 96), 1 in left as the old aim // claw on yellow pin (141.8, 96), note: Claw on wall pin 5. Turns toward goal 1a right away: with its nose ~1 in from the wall, the turn runs a corner into the wall and the wall cups (on purpose: it levers the pin out of its holder). Mechanism: aim_lift({6 cm, 30 deg}) before the drive; claw grab on arrival; aim(stage(2, neutral)) during the turn and the drive to goal 1a. Into the wall at 100/127 (the user, after trying 127): min speed 100 so the drive doesn't slow toward the pin, then push on at 100/127 until it stops against the wall (up to 400 ms); the claw only seats on the wall pin when the robot rams the wall (run 126). Aim right -1 in, as the cup-pins (the user); on this ~8 in drive LemLib barely steers (it stops steering inside 7.5 in), so tune it from the log. Ram 80/127 (min speed 80, push 80) (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
     telemetry::mark(1029);
     chassis.waitUntilDone();
     telemetry::mark(1030);
@@ -112,7 +112,7 @@ void red_snacky_main() {
     telemetry::mark(1037);
     score(Score{});
     telemetry::mark(1038);
-    chassis.donut(90, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240});
+    chassis.donut(180, 2400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240}); // 180 around to face the other loader (2026-12-12, was 90)
 }
 
 void red_snacky_mirror_main() {
@@ -139,9 +139,9 @@ void red_snacky_mirror_main() {
     telemetry::mark(1009);
     score(kPreloadScore);
     wait_claw_low();
-    chassis.moveToPoint(96.5, 102.3, 900, {.minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.moveClawTo(96.5, 96, claw_reach, 900, {.minSpeed = 1, .earlyExitRange = 0.5}); // moveClawTo (2026-12-12)
     telemetry::mark(1010);
-    grab_near(96.5, 102.3);
+    grab_claw_near(96.5, 96);
     chassis.moveToPoint(96, 120, 700, {.forwards = false});
     telemetry::mark(1011);
     elevator::aim(kCupPin1Pose);
@@ -159,9 +159,9 @@ void red_snacky_mirror_main() {
     telemetry::mark(1017);
     score(kCupPin1Score);
     wait_claw_low();
-    chassis.moveToPoint(113.7, 120.85, 900, {.minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.moveClawTo(120, 120.85, claw_reach, 900, {.minSpeed = 1, .earlyExitRange = 0.5}); // moveClawTo (2026-12-12)
     telemetry::mark(1018);
-    grab_near(113.7, 120.85);
+    grab_claw_near(120, 120.85);
     chassis.waitUntilDone();
     telemetry::mark(1019);
     pros::delay(100);
@@ -186,7 +186,7 @@ void red_snacky_mirror_main() {
     score(kCupPin2Score);
     wait_claw_low();
     raise_for_wall_pin();
-    chassis.moveToPoint(95, 135.5, 650, {.minSpeed = 80, .earlyExitRange = 0.5});
+    chassis.moveClawTo(95, 141.8, claw_reach, 650, {.minSpeed = 80, .earlyExitRange = 0.5}); // moveClawTo (2026-12-12)
     telemetry::mark(1029);
     chassis.waitUntilDone();
     telemetry::mark(1030);
@@ -208,7 +208,7 @@ void red_snacky_mirror_main() {
     telemetry::mark(1037);
     score(Score{});
     telemetry::mark(1038);
-    chassis.donut(-90, 1800, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240});
+    chassis.donut(90, 2400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 10, .stallInner = 100, .kP = 40, .kD = 240}); // 180 around, mirrored (2026-12-12, was -90)
 }
 
 void run() {

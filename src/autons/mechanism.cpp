@@ -2,6 +2,7 @@
 #include "config/elevator.hpp"
 #include "pros/rtos.hpp"
 #include "subsystems/side_toggle.hpp"
+#include "util/angle.hpp"
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -159,6 +160,38 @@ void grab_wait(bool carry) {
     if (carry && elevator::target().lift_cm < carry_cm) {
         lift_to(carry_cm);
     }
+}
+
+/** The claw's reach ahead of the robot's centre (in), for chassis.moveClawTo. */
+float claw_reach() {
+    return static_cast<float>(config::elevator::kClawReachIn);
+}
+
+/**
+ * grab_near() for a moveClawTo drive: the same, but measured from the claw (claw_reach() ahead of the robot's centre
+ * along its facing) to the pin at (x, y), not from the robot's centre.
+ */
+void grab_claw_near(float x, float y) {
+    bool lowered = false;
+    while (chassis.isInMotion()) {
+        const lemlib::Pose pose = chassis.getPose();
+        const float h = static_cast<float>(util::deg_to_rad(pose.theta)); // facing h in the field frame points along (cos h, -sin h)
+        const float reach = claw_reach();
+        const float distance = std::hypot(pose.x + reach * std::cos(h) - x, pose.y - reach * std::sin(h) - y);
+        if (!lowered && distance <= kLowerWithinIn) {
+            lift_to(0.0);
+            lowered = true;
+        }
+        if (distance <= kGrabWithinIn) {
+            break;
+        }
+        pros::delay(kPollMs);
+    }
+    if (!lowered) {
+        lift_to(0.0);
+        wait_until(lift_arrived, kLowerFirstMaxMs);
+    }
+    grab_now();
 }
 
 /**

@@ -5,8 +5,8 @@
 // Elevator tuning: its geometry, the lift's and arm's control, and the moves both driver and autons use.
 namespace config::elevator {
 
-// Arm pivot axis to the claw.
-inline constexpr double kArmLengthCm = 29.0;
+// Arm pivot axis to the claw (measured 2026-12-12; was 29).
+inline constexpr double kArmLengthCm = 30.0;
 // Arm pivot height above the tiles with the lift down.
 inline constexpr double kPivotHeightCm = 39.6;
 // Lift gearing, measured: 1100 motor degrees raise it 33 cm (10.8 cm per motor turn).
@@ -22,6 +22,11 @@ inline constexpr double kArmMaxDeg = 315.0;
 inline constexpr double kArmVerticalDeg = 180.0;
 // Home: the arm swings to this angle, then is pushed onto the hard stop.
 inline constexpr double kHomeArmDeg = 30.0;
+
+// How far ahead of the robot's centre the claw grabs, with the arm on its hard stop (measured 2026-12-12 after the
+// rebuild): what moveClawTo steers by (autons::mech::claw_reach). With the arm raised for a wall pin it reaches about
+// 0.7 in further.
+inline constexpr double kClawReachIn = 5.75;
 
 // The lift counts as arrived within this of its target.
 inline constexpr double kLiftArrivedCm = 1.5;
