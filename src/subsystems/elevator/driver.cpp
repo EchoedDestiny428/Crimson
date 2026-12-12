@@ -19,8 +19,8 @@ namespace controls = config::controls;
 namespace cfg = config::driver;
 
 // A score: to the level while R1 is held, then (once it's let go and the elevator is there) L1's slam, the claw
-// letting go, and the arm home with the lift held. Rezero is B's home and reset (home_reset_button).
-enum class Step { Idle, ToLevel, Slam, Release, ArmHome, Rezero };
+// letting go, and the arm home with the lift held. ResetLower and Rezero are B's home and reset (home_reset_button).
+enum class Step { Idle, ToLevel, Slam, Release, ArmHome, ResetLower, Rezero };
 
 constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
 constexpr double kCmPerLiftDeg = 1.0 / (360.0 * config::elevator::kLiftMotorTurnsPerCm);
@@ -112,8 +112,9 @@ void update_carry() {
 }
 
 /**
- * B: home and reset. Cancels any score or carry, homes the arm (arm::home re-zeros it on the hard stop) and forces the
- * lift down; advance_score's Rezero step re-zeros the lift once it stalls, as elevator::zero_lift() does at power-on.
+ * B: home and reset. Cancels any score or carry, homes the arm (arm::home re-zeros it on the hard stop) and brings the
+ * lift down to 0 on its normal move; advance_score's ResetLower step forces the last cfg::kResetForceWithinCm at full
+ * power, and Rezero re-zeros the lift once it stalls, as elevator::zero_lift() does at power-on.
  */
 void home_reset_button() {
     if (!pressed(controls::kHomeReset)) {
@@ -122,8 +123,8 @@ void home_reset_button() {
     drop_asked = false;
     carry_at_ms = 0;
     home(1.0f);
-    set_lift_power(-config::elevator::lift::kDownPower);
-    go(Step::Rezero);
+    set_lift_cm(0.0); // to the bottom even with the claw closed; Rezero puts it at home_lift_cm() after
+    go(Step::ResetLower);
 }
 
 /**
@@ -189,6 +190,12 @@ void advance_score() {
         if (elapsed >= cfg::kReleaseMs) {
             swing_arm_paced(config::elevator::kHomeArmDeg);
             go(Step::ArmHome);
+        }
+        break;
+    case Step::ResetLower:
+        if (lift::height_cm() <= cfg::kResetForceWithinCm || elapsed > cfg::kResetLowerTimeoutMs) {
+            set_lift_power(-config::elevator::lift::kZeroPower);
+            go(Step::Rezero);
         }
         break;
     case Step::Rezero: {

@@ -109,7 +109,7 @@ void init() {
  */
 void zero_lift() {
     const double cm_per_deg = 1.0 / (360.0 * cfg::kLiftMotorTurnsPerCm);
-    lift::set_manual(-cfg::lift::kDownPower);
+    lift::set_manual(-cfg::lift::kZeroPower);
     const std::uint32_t start_ms = pros::millis();
     std::uint32_t window_ms = start_ms;
     double window_cm = lift::height_cm();

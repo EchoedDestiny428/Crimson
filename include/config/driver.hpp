@@ -26,6 +26,12 @@ inline constexpr int kTopStage = 6;
 inline constexpr double kCarryLiftCm = 5.0;
 inline constexpr std::uint32_t kCarryDelayMs = 500;
 
+// B, home and reset: the lift comes down on its normal move to 0 (at most config::elevator::lift::kDownPower) until it
+// is within kResetForceWithinCm of the bottom (or kResetLowerTimeoutMs passes), then is forced down the last inch at
+// config::elevator::lift::kZeroPower until it stalls, and is re-zeroed there.
+inline constexpr double kResetForceWithinCm = 2.54;
+inline constexpr std::uint32_t kResetLowerTimeoutMs = 3000;
+
 // Scoring (R1): held, the lift goes to the level's preset and then the arm swings there (the arm aimed within
 // kScoreArmMatchDeg of it counts as there). Let go, the drop waits until it is there, or kScoreMoveTimeoutMs. L1 then
 // slams down kL1SlamFraction of the way from there to the lift's hard stop, until it gets there, stalls (moving less

@@ -60,9 +60,12 @@ inline constexpr float kSettleRangeDeg = 20.0f;
 inline constexpr std::uint32_t kSettleTimeMs = 100;
 inline constexpr float kHoldRangeDeg = 50.0f;
 inline constexpr std::uint32_t kHoldTimeMs = 1000;
-// The lift never comes down faster than this (70% of 127), in every mode.
+// The lift never comes down faster than this (70% of 127), in every mode except the zero's force (kZeroPower).
 inline constexpr int kDownPower = 89;
-// The zero (elevator::zero_lift(), at power-on): forced down at kDownPower until it moves less than kZeroStallDeg in
+// The zero's force down, full power: the banding pulls the lift up, and at 70% it may not stall firmly on the bottom.
+// Only from rest: at power-on, and in B's home and reset for the last inch (config::driver::kResetForceWithinCm).
+inline constexpr int kZeroPower = 127;
+// The zero (elevator::zero_lift(), at power-on): forced down at kZeroPower until it moves less than kZeroStallDeg in
 // kZeroStallMs (at most kZeroTimeoutMs), the lift reads kZeroForcedDeg, which puts 0 where its string relaxes after
 // being forced down (13.2 motor degrees of spring, measured 2026-12-11). The presets are measured from there.
 inline constexpr double kZeroForcedDeg = -13.2;
