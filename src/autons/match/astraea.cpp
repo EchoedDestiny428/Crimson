@@ -67,7 +67,7 @@ void run() {
     elevator::aim({0.0, 50.0});
     const Target pin = left_of(141.8, 96, 2.0);
     chassis.moveClawTo(pin.x, pin.y, claw_reach_at_arm, 2000, {.earlyExitRange = 0.5});
-    grab_near(pin.x, pin.y);
+    grab_claw_near(pin.x, pin.y, claw_reach_at_arm); // closes once the claw is within 1 in of the target
     chassis.waitUntilDone();
     telemetry::mark(2006);
     // Clamped; stops here for now (2026-12-12).
