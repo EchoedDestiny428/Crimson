@@ -16,8 +16,11 @@ struct Target {
     float y;
 };
 
-/** (x, y) moved left_in to the left of the robot's line to it, from where the robot is now. */
-Target left_of(float x, float y, float left_in) {
+/**
+ * (x, y) moved left_in to the left of the robot's line to it and deeper_in further along that line, from where the
+ * robot is now.
+ */
+Target left_of(float x, float y, float left_in, float deeper_in = 0.0f) {
     const lemlib::Pose at = chassis.getPose();
     const float dx = x - at.x;
     const float dy = y - at.y;
@@ -25,7 +28,9 @@ Target left_of(float x, float y, float left_in) {
     if (length < 1e-3f) {
         return {x, y};
     }
-    return {x - left_in * dy / length, y + left_in * dx / length}; // (-dy, dx) is to the left of (dx, dy)
+    const float ux = dx / length;
+    const float uy = dy / length;
+    return {x + deeper_in * ux - left_in * uy, y + deeper_in * uy + left_in * ux}; // (-uy, ux) is to the left
 }
 
 /** Drives straight back `in` inches along the robot's heading (field frame: facing h points along (cos h, -sin h)). */
@@ -63,9 +68,9 @@ void run() {
     back_off(5.0, 600); // the arm left up (no home)
     telemetry::mark(2005);
 
-    // Wall pin beside red goal 2: arm 50 deg with the lift down, the claw onto it 2 in left, clamp.
+    // Wall pin beside red goal 2: arm 50 deg with the lift down, the claw onto it 2 in left and 2 in deeper, clamp.
     elevator::aim({0.0, 50.0});
-    const Target pin = left_of(141.8, 96, 2.0);
+    const Target pin = left_of(141.8, 96, 2.0, 2.0); // 2 in left, 2 in deeper along the line in
     chassis.moveClawTo(pin.x, pin.y, claw_reach_at_arm, 2000, {.earlyExitRange = 0.5});
     grab_claw_near(pin.x, pin.y, claw_reach_at_arm); // closes once the claw is within 1 in of the target
     chassis.waitUntilDone();
