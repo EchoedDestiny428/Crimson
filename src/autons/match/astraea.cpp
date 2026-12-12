@@ -68,11 +68,12 @@ void run() {
     back_off(5.0, 600); // the arm left up (no home)
     telemetry::mark(2005);
 
-    // Wall pin beside red goal 2: arm 50 deg with the lift down, the claw onto it 2 in left and 2 in deeper, clamp.
+    // Wall pin beside red goal 2: arm 50 deg with the lift down, the claw onto it 3 in left and 2 in deeper, clamp
+    // once the claw is within 2.5 in.
     elevator::aim({0.0, 50.0});
-    const Target pin = left_of(141.8, 96, 2.0, 2.0); // 2 in left, 2 in deeper along the line in
+    const Target pin = left_of(141.8, 96, 3.0, 2.0); // 3 in left, 2 in deeper along the line in
     chassis.moveClawTo(pin.x, pin.y, claw_reach_at_arm, 2000, {.earlyExitRange = 0.5});
-    grab_claw_near(pin.x, pin.y, claw_reach_at_arm); // closes once the claw is within 1 in of the target
+    grab_claw_near(pin.x, pin.y, claw_reach_at_arm, 2.5); // closes once the claw is within 2.5 in of the target
     chassis.waitUntilDone();
     telemetry::mark(2006);
     // Clamped; stops here for now (2026-12-12).

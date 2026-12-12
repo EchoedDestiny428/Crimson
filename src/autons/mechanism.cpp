@@ -183,9 +183,10 @@ float claw_reach_at_arm() {
 
 /**
  * grab_near() for a moveClawTo drive: the same, but measured from the claw (reach() ahead of the robot's centre along
- * its facing; claw_reach() by default, claw_reach_at_arm() with the arm off its stop) to the pin at (x, y).
+ * its facing; claw_reach() by default, claw_reach_at_arm() with the arm off its stop) to the pin at (x, y), grabbing
+ * within within_in (1 in by default) of it.
  */
-void grab_claw_near(float x, float y, float (*reach)()) {
+void grab_claw_near(float x, float y, float (*reach)(), float within_in) {
     bool lowered = false;
     while (chassis.isInMotion()) {
         const lemlib::Pose pose = chassis.getPose();
@@ -196,7 +197,7 @@ void grab_claw_near(float x, float y, float (*reach)()) {
             lift_to(0.0);
             lowered = true;
         }
-        if (distance <= kGrabWithinIn) {
+        if (distance <= within_in) {
             break;
         }
         pros::delay(kPollMs);
