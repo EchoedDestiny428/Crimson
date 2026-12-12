@@ -211,9 +211,9 @@ void grab_claw_near(float x, float y, float (*reach)(), float within_in) {
 
 /**
  * Runs alongside the drive to a free-standing pin at (x, y): the lift to 0 within kLowerWithinIn, then grab_now()
- * within kGrabWithinIn or when the drive ends.
+ * within within_in (1 in by default) or when the drive ends.
  */
-void grab_near(float x, float y) {
+void grab_near(float x, float y, float within_in) {
     bool lowered = false;
     while (chassis.isInMotion()) {
         const lemlib::Pose pose = chassis.getPose();
@@ -222,7 +222,7 @@ void grab_near(float x, float y) {
             lift_to(0.0);
             lowered = true;
         }
-        if (distance <= kGrabWithinIn) {
+        if (distance <= within_in) {
             break;
         }
         pros::delay(kPollMs);
