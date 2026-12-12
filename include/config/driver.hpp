@@ -41,7 +41,8 @@ inline constexpr std::uint32_t kResetLowerTimeoutMs = 3000;
 // arm is pushed onto its stop, as the bench run did.
 inline constexpr std::uint32_t kScoreMoveTimeoutMs = 3000;
 inline constexpr double kScoreArmMatchDeg = 1.0;
-inline constexpr int kSlamPower = 127; // full power (was 70%, stopping 75% of the way down; 2026-12-12)
+inline constexpr int kSlamPower = 76; // 60%: the slam is the lift falling into the string's slack, so more power doesn't
+                                      // slam it harder (agent.md, 2026-12-12)
 inline constexpr double kSlamStallCm = 0.1;
 inline constexpr std::uint32_t kSlamStallMs = 100;
 inline constexpr std::uint32_t kSlamTimeoutMs = 1500;
