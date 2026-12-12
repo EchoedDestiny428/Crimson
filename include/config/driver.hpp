@@ -34,14 +34,14 @@ inline constexpr std::uint32_t kResetLowerTimeoutMs = 3000;
 
 // Scoring (R1): held, the lift goes to the level's preset and then the arm swings there (the arm aimed within
 // kScoreArmMatchDeg of it counts as there). Let go, the drop waits until it is there, or kScoreMoveTimeoutMs. L1 then
-// slams down kL1SlamFraction of the way from there to the lift's hard stop, until it gets there, stalls (moving less
-// than kSlamStallCm in kSlamStallMs) or kSlamTimeoutMs passes, and brakes. The claw opens; kReleaseMs later (the claw
+// slams down at kSlamPower until it stalls on the bottom (moving less than kSlamStallCm in kSlamStallMs) or
+// kSlamTimeoutMs passes, and brakes. The claw opens; kReleaseMs later (the claw
 // drags as it opens) the arm swings home on a paced swing with the lift held (a piece dropped with 0.5 in to spare
 // lets the arm pull back without lifting), and once it is within kHomeArriveDeg of home the lift comes down and the
 // arm is pushed onto its stop, as the bench run did.
 inline constexpr std::uint32_t kScoreMoveTimeoutMs = 3000;
 inline constexpr double kScoreArmMatchDeg = 1.0;
-inline constexpr double kL1SlamFraction = 0.75;
+inline constexpr int kSlamPower = 127; // full power (was 70%, stopping 75% of the way down; 2026-12-12)
 inline constexpr double kSlamStallCm = 0.1;
 inline constexpr std::uint32_t kSlamStallMs = 100;
 inline constexpr std::uint32_t kSlamTimeoutMs = 1500;

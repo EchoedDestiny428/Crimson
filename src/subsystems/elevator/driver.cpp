@@ -31,7 +31,6 @@ Step step = Step::Idle;
 bool drop_asked = false;
 std::uint32_t step_ms = 0;
 std::uint32_t drop_asked_ms = 0;
-double slam_to_cm = 0.0;
 double stall_window_cm = kNaN;
 std::uint32_t stall_window_ms = 0;
 std::uint32_t carry_at_ms = 0;
@@ -154,17 +153,14 @@ void score_button() {
     }
 }
 
-/** The drop, at the level: L1 slams down cfg::kL1SlamFraction of the way to the lift's hard stop; the rest let go. */
+/** The drop, at the level: L1 slams down at cfg::kSlamPower until it stalls on the bottom; the rest let go. */
 void drop() {
     if (scoring_level != 1) {
         open_claw();
         go(Step::Release);
         return;
     }
-    const double hover_cm = lift::height_cm();
-    const double stop_cm = config::elevator::lift::kZeroForcedDeg * kCmPerLiftDeg;
-    slam_to_cm = hover_cm - cfg::kL1SlamFraction * (hover_cm - stop_cm);
-    set_lift_power(-config::elevator::lift::kDownPower);
+    set_lift_power(-cfg::kSlamPower);
     go(Step::Slam);
 }
 
@@ -180,7 +176,7 @@ void advance_score() {
         }
         break;
     case Step::Slam:
-        if (lift::height_cm() <= slam_to_cm || lift_stalled() || elapsed > cfg::kSlamTimeoutMs) {
+        if (lift_stalled() || elapsed > cfg::kSlamTimeoutMs) {
             set_lift_power(0);
             open_claw();
             go(Step::Release);
