@@ -20,12 +20,12 @@ constexpr float kStartHeading = 180.0f;
 constexpr std::uint32_t kTogglesMs = 400;
 constexpr std::uint32_t kRightToggleDelayMs = 200;
 
-// The preload, scored from the front onto red goal 2: the chainbar at 45 deg (was 50) with the lift 2 in up, the claw
+// The preload, scored from the front onto red goal 2: the chainbar at 48 deg (was 50, then 45) with the lift 3 in up to hover, the claw
 // driven over the goal's centre (moveClawTo by the claw's reach at that arm angle), then the lift down and the claw
 // opens. kDropMs later the robot backs straight off kBackOffIn with the arm left up.
 constexpr float kGoalX = 120.0f;
 constexpr float kGoalY = 96.0f;
-constexpr Pose kPreloadFrontPose{util::in_to_cm(2.0), 45.0};
+constexpr Pose kPreloadFrontPose{util::in_to_cm(3.0), 48.0};
 constexpr std::uint32_t kDropMs = 350;
 constexpr float kBackOffIn = 2.5f;
 
