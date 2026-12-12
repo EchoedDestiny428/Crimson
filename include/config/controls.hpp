@@ -27,6 +27,8 @@ inline constexpr Button kSideToggleSpin = pros::E_CONTROLLER_DIGITAL_Y;
 // Press: print every log file on the SD card over the terminal (tools/pull-logs.ps1 collects them).
 inline constexpr Button kLogDump = pros::E_CONTROLLER_DIGITAL_LEFT;
 
+// Odometry check (config::driver::kOdomCheckMode): A marks the next checkpoint.
+inline constexpr Button kOdomCheckpoint = pros::E_CONTROLLER_DIGITAL_A;
 // Bench tuning (main.cpp, with config::driver::kBenchMode): the left stick swings the arm, the right stick drives the
 // lift, A toggles the claw.
 inline constexpr Axis kBenchArm = pros::E_CONTROLLER_ANALOG_LEFT_Y;

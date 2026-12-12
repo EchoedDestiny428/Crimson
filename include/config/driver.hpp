@@ -10,6 +10,9 @@ inline constexpr std::uint32_t kLoopMs = 20;
 
 // true: driver control is bench tuning (main.cpp's bench mode and the stack run) instead of driving.
 inline constexpr bool kBenchMode = false;
+// true: driver control is the odometry check (bench/odom_check.hpp): drive, and A marks a checkpoint in the log. The
+// mechanisms aren't driven (the arm holds). Ignored with kBenchMode.
+inline constexpr bool kOdomCheckMode = false;
 
 // Side toggle power while Y is held (out of 127). Negative spins them the way Y has to.
 inline constexpr int kSideTogglePower = -127;

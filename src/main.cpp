@@ -1,5 +1,6 @@
 #include "main.h"
 #include "autons/autons.hpp"
+#include "bench/odom_check.hpp"
 #include "bench/seat_test.hpp"
 #include "config/bench.hpp"
 #include "config/controls.hpp"
@@ -187,14 +188,18 @@ void autonomous() {
 
 /**
  * Driver control: the mechanisms and the HUD in their own tasks, the drive here on the main task. With
- * config::driver::kBenchMode it is bench tuning instead, with no driving.
+ * config::driver::kBenchMode it is bench tuning instead, with no driving; with config::driver::kOdomCheckMode it drives
+ * and marks odometry checkpoints (bench/odom_check.hpp) instead of running the mechanisms.
  */
 void opcontrol() {
-    logger.begin_run("driver", false);
+    const bool odom_check = config::driver::kOdomCheckMode && !config::driver::kBenchMode;
+    logger.begin_run(odom_check ? "odomcheck" : "driver", false);
     chassis.cancelAllMotions();
     elevator::enable();
     if (config::driver::kBenchMode) {
         controller.clear();
+    } else if (odom_check) {
+        bench::odom_check::start();
     } else {
         util::start_driver_task("Mechanisms", update_mechanisms, stop_mechanisms);
         util::start_driver_task("HUD", display::controller_hud::update);
@@ -206,6 +211,9 @@ void opcontrol() {
             bench_tune();
         } else {
             subsystems::drive::update();
+            if (odom_check) {
+                bench::odom_check::tick();
+            }
         }
         pros::Task::delay_until(&now, config::driver::kLoopMs);
     }
