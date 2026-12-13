@@ -215,6 +215,27 @@ float claw_reach_at_arm() {
                                                        cfg::kArmLengthCm * (std::sin(now) - std::sin(on_stop)))));
 }
 
+/** How far the claw (reach() ahead of the robot's centre along its facing) is from (x, y), in. */
+float claw_distance(float x, float y, float (*reach)()) {
+    const lemlib::Pose pose = chassis.getPose();
+    const float h = static_cast<float>(util::deg_to_rad(pose.theta)); // facing h in the field frame points along (cos h, -sin h)
+    const float claw_in = reach();
+    return std::hypot(pose.x + claw_in * std::cos(h) - x, pose.y - claw_in * std::sin(h) - y);
+}
+
+/**
+ * moveClawTo (x, y) at full speed until the claw is within slow_within_in of it, then the rest at slow_speed (done
+ * within 0.5 in, as the pin drives). Returns as soon as the slow part starts, so grab_claw_near() can follow.
+ */
+void claw_to_slowing(float x, float y, float (*reach)(), int timeout, float slow_within_in, int slow_speed,
+                     int slow_timeout) {
+    chassis.moveClawTo(x, y, reach, timeout);
+    wait_until([x, y, reach, slow_within_in] { return !chassis.isInMotion() || claw_distance(x, y, reach) < slow_within_in; },
+               static_cast<std::uint32_t>(timeout));
+    chassis.cancelMotion();
+    chassis.moveClawTo(x, y, reach, slow_timeout, {.maxSpeed = slow_speed, .minSpeed = 1, .earlyExitRange = 0.5});
+}
+
 /**
  * grab_near() for a moveClawTo drive: the same, but measured from the claw (reach() ahead of the robot's centre along
  * its facing; claw_reach() by default, claw_reach_at_arm() with the arm off its stop) to the pin at (x, y), grabbing
