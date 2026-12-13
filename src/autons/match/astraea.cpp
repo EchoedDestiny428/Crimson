@@ -49,7 +49,7 @@ void run() {
     chassis.moveToPoint(132.55, 92.21, 900); // 19 in at full speed for the first 14
     chassis.waitUntil(14);
     chassis.cancelMotion();
-    chassis.moveToPoint(132.55, 92.21, 600, {.maxSpeed = 50}); // the last 5 in at max speed 50
+    chassis.moveToPoint(132.55, 92.21, 800, {.maxSpeed = 25}); // the last 5 in at max speed 25
     grab_near(132.55, 92.21, 0.5);
     chassis.waitUntilDone();
     telemetry::mark(2006);
