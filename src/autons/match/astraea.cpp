@@ -22,13 +22,13 @@ void run() {
     subsystems::side_toggle::spin_staggered(-127, 200, 400); // left now, right 200 ms later, 400 ms in all
     telemetry::mark(2002);
 
-    // Preload from the front onto red goal 2, square to it on the x = 118 line: to (118, 80), turn to face +Y (-90), straight in
-    // to (118, 88), where the claw (chainbar 48 deg, lift 3 in up to hover) is over the goal; then the lift down and the
+    // Preload from the front onto red goal 2, square to it on the x = 119 line: to (119, 80), turn to face +Y (-90), straight in
+    // to (119, 88), where the claw (chainbar 48 deg, lift 3 in up to hover) is over the goal; then the lift down and the
     // claw opens.
     elevator::aim({util::in_to_cm(3.0), 48.0});
-    chassis.moveToPoint(118, 80, 1000); // ~17 in, turning ~23 deg; stops there
+    chassis.moveToPoint(119, 80, 1000); // ~17 in, turning ~23 deg; stops there
     chassis.turnToHeading(-90, 600);                                           // ~67 deg
-    chassis.moveToPoint(118, 88, 700);                                          // 8 in straight in
+    chassis.moveToPoint(119, 88, 700);                                          // 8 in straight in
     chassis.waitUntilDone();
     telemetry::mark(2003);
     lift_to(0.0);
@@ -36,26 +36,26 @@ void run() {
     release_when_arrived();
     telemetry::mark(2004);
     pros::delay(350);
-    // Back to (117.3, 81.63), not the line start (118, 80): the robot pivots off-centre, so the turn to 320 slides it
-    // (+0.70, -1.63) on average (runs 83-85: 1.4-1.9 in to the right of the line), landing it on (118, 80).
-    chassis.moveToPoint(117.3, 81.63, 500, {.forwards = false}); // ~6.4 in back; stops there
+    // Back to (118.3, 81.63), not the line start (119, 80): the robot pivots off-centre, so the turn to 320 slides it
+    // (+0.70, -1.63) on average (runs 83-85: 1.4-1.9 in to the right of the line), landing it on (119, 80).
+    chassis.moveToPoint(118.3, 81.63, 500, {.forwards = false}); // ~6.4 in back; stops there
     chassis.waitUntilDone();
     telemetry::mark(2005);
 
-    // Wall pin: from (118, 80) straight along heading 320 (it drives along (cos 40, sin 40) = (0.766, 0.643)) for 19
-    // in, to (132.55, 92.21), arm 50.2 deg with the lift down; turn to 320 first, clamp within 0.5 in.
+    // Wall pin: from (119, 80) straight along heading 320 (it drives along (cos 40, sin 40) = (0.766, 0.643)) for 19
+    // in, to (133.55, 92.21), arm 50.2 deg with the lift down; turn to 320 first, clamp within 0.5 in.
     elevator::aim({0.0, 50.2});
     chassis.turnToHeading(320, 500);          // ~50 deg, sliding onto the line
-    chassis.moveToPoint(132.55, 92.21, 900); // 19 in at full speed for the first 14
-    chassis.waitUntil(14);
+    chassis.moveToPoint(133.55, 92.21, 900); // 19 in at full speed for the first 8
+    chassis.waitUntil(8);
     chassis.cancelMotion();
-    chassis.moveToPoint(132.55, 92.21, 800, {.maxSpeed = 25}); // the last 5 in at max speed 25
-    grab_near(132.55, 92.21, 0.5);
+    chassis.moveToPoint(133.55, 92.21, 1300, {.maxSpeed = 25}); // the last 11 in at max speed 25 (time to slow down)
+    grab_near(133.55, 92.21, 0.5);
     chassis.waitUntilDone();
     telemetry::mark(2006);
 
-    // Back straight up the same line to (118, 80), and stop.
-    chassis.moveToPoint(118, 80, 1150, {.forwards = false}); // 19 in back
+    // Back straight up the same line to (119, 80), and stop.
+    chassis.moveToPoint(119, 80, 1150, {.forwards = false}); // 19 in back
     chassis.waitUntilDone();
     telemetry::mark(2007);
     // Stops here for now (2026-12-13).
