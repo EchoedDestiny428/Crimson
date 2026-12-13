@@ -83,6 +83,11 @@ inline constexpr std::uint32_t kZeroTimeoutMs = 1500;
 // A move's power cap below 1 (driver control) applies above kHighSlowAboveCm, easing in over the kHighSlowRampCm below
 // it, so the lift slows gradually instead of stopping hard.
 inline constexpr double kHighSlowAboveCm = 33.8;
+// Resting at the bottom: with the target at 0 and the lift under kRestWithinCm, it is pushed down at kRestPower instead
+// of the PID, which hunted around 0 (+-1.5 cm, ~9 times a second, +-8 V) against the banding and the slack string and
+// shook the arm 2-4 deg (runs 82, 113, 128-134).
+inline constexpr double kRestWithinCm = 2.0;
+inline constexpr float kRestPower = 30.0f;
 inline constexpr double kHighSlowRampCm = 6.0;
 
 }
