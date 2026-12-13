@@ -51,7 +51,7 @@ void run() {
     chassis.moveToPoint(133.60, 92.26, 900); // 20 in at full speed for the first 4
     chassis.waitUntil(4);
     chassis.cancelMotion();
-    chassis.moveToPoint(133.60, 92.26, 1150, {.maxSpeed = 25}); // the last 16 in at max speed 25
+    chassis.moveToPoint(133.60, 91.76, 1150, {.maxSpeed = 25}); // the last 16 in at max speed 25, 0.5 in lower y: a slight curve
     grab_near_or_stopped(133.60, 92.26, 1.5); // grab within 1.5 in, once it stops, or when the drive ends
     chassis.waitUntilDone();
     telemetry::mark(2006);
