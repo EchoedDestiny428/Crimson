@@ -41,10 +41,10 @@ void skills_loop_test_start() {
     telemetry::mark(1008);
     score(kSkillsPreloadScore); // on goal 1 where it backed in, no donut (2026-12-13)
     // Wall pin, Astraea's moves (2026-12-13): 7 in straight off the goal (2026-12-13: no turn to reach a
-    // pre-offset point), the arm going to 60 deg with the lift down as it moves (it homes from the score on the way), turn to
+    // pre-offset point), the arm going to 55 deg with the lift down as it moves (it homes from the score on the way), turn to
     // face the pin, wait for the arm, then the claw onto the pin (moveClawTo by the arm's reach), slowing to 50 for its last 4 in;
     // grab within 1.5 in, once it stops, or when the drive ends.
-    elevator::aim({0.0, 60.0});
+    elevator::aim({0.0, 55.0});
     {
         // 7 in straight off the goal along the heading it backed in on (no turning), then the turn onto the line.
         const lemlib::Pose at = chassis.getPose();
@@ -54,7 +54,7 @@ void skills_loop_test_start() {
     chassis.waitUntilDone();
     chassis.turnToPoint(141.8, 48, 600); // one turn, aimed at the wall pin itself
     chassis.waitUntilDone();
-    wait_until([] { return std::fabs(elevator::pose().arm_deg - 60.0) < 1.5; }, 1200);
+    wait_until([] { return std::fabs(elevator::pose().arm_deg - 55.0) < 1.5; }, 1200);
     // The claw (its reach at the arm's real angle) straight onto the pin, not the robot onto a fixed spot and heading:
     // full speed until the claw is within 4 in, the rest at 50.
     claw_to_slowing(141.8, 48, [] { return claw_reach_at_arm() - 2.0f; }, 900, 4.0, 50, 1150); // 2 in deeper
@@ -180,10 +180,10 @@ void skills_loop_test_transition() {
     telemetry::mark(3011);
     score(kSkillsPreloadScore); // on red goal 2 where it backed in, no donut (2026-12-13)
     // Wall pin, Astraea's moves (2026-12-13): 7 in straight off the goal (2026-12-13: no turn to reach a
-    // pre-offset point), the arm going to 60 deg with the lift down as it moves (it homes from the score on the way), turn to
+    // pre-offset point), the arm going to 55 deg with the lift down as it moves (it homes from the score on the way), turn to
     // face the pin, wait for the arm, then the claw onto the pin (moveClawTo by the arm's reach), slowing to 50 for its last 4 in;
     // grab within 1.5 in, once it stops, or when the drive ends.
-    elevator::aim({0.0, 60.0});
+    elevator::aim({0.0, 55.0});
     {
         // 7 in straight off the goal along the heading it backed in on (no turning), then the turn onto the line.
         const lemlib::Pose at = chassis.getPose();
@@ -193,7 +193,7 @@ void skills_loop_test_transition() {
     chassis.waitUntilDone();
     chassis.turnToPoint(141.8, 96, 600); // one turn, aimed at the wall pin itself
     chassis.waitUntilDone();
-    wait_until([] { return std::fabs(elevator::pose().arm_deg - 60.0) < 1.5; }, 1200);
+    wait_until([] { return std::fabs(elevator::pose().arm_deg - 55.0) < 1.5; }, 1200);
     // The claw (its reach at the arm's real angle) straight onto the pin, not the robot onto a fixed spot and heading:
     // full speed until the claw is within 4 in, the rest at 50.
     claw_to_slowing(141.8, 96, [] { return claw_reach_at_arm() - 2.0f; }, 900, 4.0, 50, 1150); // 2 in deeper
