@@ -42,14 +42,14 @@ void skills_loop_test_start() {
     telemetry::mark(1008);
     score(kSkillsPreloadScore);
     wait_claw_low();
-    // Wall pin (141.8, 48), no ram into the wall (2026-12-13): arm to 60 deg and wait until it's there, then 6.5 in
-    // straight ahead at max speed 50, min speed 15; grab within 1 in of the end, once it stops, or when the drive ends.
+    // Wall pin (141.8, 48), no ram into the wall (2026-12-13): arm to 60 deg and wait until it's there, then 7 in
+    // straight ahead at max speed 50, min speed 20; grab within 1 in of the end, once it stops, or when the drive ends.
     raise_for_wall_pin(60.0);
     wait_until([] { return std::fabs(elevator::pose().arm_deg - 60.0) < 1.5; }, 1200);
     const lemlib::Pose at = chassis.getPose();
-    const float wall_pin_x = at.x + 6.5f * std::cos(util::deg_to_rad(at.theta));
-    const float wall_pin_y = at.y - 6.5f * std::sin(util::deg_to_rad(at.theta));
-    chassis.moveToPoint(wall_pin_x, wall_pin_y, 900, {.maxSpeed = 50, .minSpeed = 15}); // never under 15 near the pin
+    const float wall_pin_x = at.x + 7.0f * std::cos(util::deg_to_rad(at.theta));
+    const float wall_pin_y = at.y - 7.0f * std::sin(util::deg_to_rad(at.theta));
+    chassis.moveToPoint(wall_pin_x, wall_pin_y, 900, {.maxSpeed = 50, .minSpeed = 20}); // never under 20 near the pin
     telemetry::mark(1009);
     grab_near_or_stopped(wall_pin_x, wall_pin_y, 1.0, false); // no carry lift, as the old grab_wait(false)
     chassis.waitUntilDone();
@@ -169,14 +169,14 @@ void skills_loop_test_transition() {
     score(kSkillsPreloadScore);
     wait_claw_low();
     // Wall pin 5 (141.8, 96), as the first half's wall pin (2026-12-13): no ram; arm to 60 deg and wait until it's
-    // there, then 6.5 in straight ahead at max speed 50, min speed 15; grab within 1 in of the end, once it stops, or
+    // there, then 7 in straight ahead at max speed 50, min speed 20; grab within 1 in of the end, once it stops, or
     // when the drive ends.
     raise_for_wall_pin(60.0);
     wait_until([] { return std::fabs(elevator::pose().arm_deg - 60.0) < 1.5; }, 1200);
     const lemlib::Pose at = chassis.getPose();
-    const float wall_pin_x = at.x + 6.5f * std::cos(util::deg_to_rad(at.theta));
-    const float wall_pin_y = at.y - 6.5f * std::sin(util::deg_to_rad(at.theta));
-    chassis.moveToPoint(wall_pin_x, wall_pin_y, 900, {.maxSpeed = 50, .minSpeed = 15});
+    const float wall_pin_x = at.x + 7.0f * std::cos(util::deg_to_rad(at.theta));
+    const float wall_pin_y = at.y - 7.0f * std::sin(util::deg_to_rad(at.theta));
+    chassis.moveToPoint(wall_pin_x, wall_pin_y, 900, {.maxSpeed = 50, .minSpeed = 20});
     telemetry::mark(3012);
     grab_near_or_stopped(wall_pin_x, wall_pin_y, 1.0, false);
     chassis.waitUntilDone();
