@@ -47,8 +47,8 @@ void run() {
 
     // Wall pin on the driver line (run 188): from (120.8, 82.2) straight along heading 325 (-35) to (134.2, 91.6),
     // 16.4 in at full speed (the driver hit it at ~45 in/s and stopped dead); the line meets the pin's x 0.9 in left of
-    // it. Arm 58.2 with the lift down.
-    elevator::aim({0.0, 58.2}); // 3 deg lower than 61.2 (2026-12-13)
+    // it. Arm 56.2 with the lift down.
+    elevator::aim({0.0, 56.2}); // 5 deg lower than 61.2 (2026-12-13)
     chassis.turnToHeading(325, 500);        // ~55 deg, sliding onto the line
     chassis.moveToPoint(134.2, 91.6, 1000); // full speed, straight
     grab_near_or_stopped(134.2, 91.6, 1.5); // grab within 1.5 in, once it stops, or when the drive ends
@@ -79,7 +79,7 @@ void run() {
     chassis.moveToPoint(120.8, 61.8, 1100, {.forwards = false}); // ~26 in back from the front score, facing +Y
     chassis.waitUntilDone();
     telemetry::mark(2010);
-    elevator::aim({0.0, 58.2}); // 3 deg lower than 61.2 (2026-12-13)
+    elevator::aim({0.0, 56.2}); // 5 deg lower than 61.2 (2026-12-13)
     chassis.turnToHeading(35, 500); // ~45 deg
     chassis.moveToPoint(134.2, 52.4, 1000); // full speed, straight
     grab_near_or_stopped(134.2, 52.4, 1.5); // grab within 1.5 in, once it stops, or when the drive ends
