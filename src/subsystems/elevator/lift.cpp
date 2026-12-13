@@ -34,7 +34,10 @@ double to_cm(double motor_deg) {
 float high_slow_filter(float position, float output) {
     const double cm = to_cm(position);
     if (!manual && target_at_bottom && cm < cfg::kRestWithinCm) {
-        return -cfg::kRestPower; // resting on the bottom: a steady push down instead of hunting around 0
+        // Resting on the bottom: a push down instead of hunting around 0, easing off to nothing at kRestFloorCm so it
+        // doesn't haul the lift below its zero (a flat 30 held it at -4.8 cm, runs 189-190).
+        const double t = std::clamp((cm - cfg::kRestFloorCm) / (cfg::kRestWithinCm - cfg::kRestFloorCm), 0.0, 1.0);
+        return -cfg::kRestPower * static_cast<float>(t);
     }
     const float fraction = power_fraction_now;
     if (manual || fraction >= 1.0f) {

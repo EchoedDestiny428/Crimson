@@ -88,6 +88,8 @@ inline constexpr double kHighSlowAboveCm = 33.8;
 // shook the arm 2-4 deg (runs 82, 113, 128-134).
 inline constexpr double kRestWithinCm = 2.0;
 inline constexpr float kRestPower = 30.0f;
+// The rest push fades from kRestPower at kRestWithinCm to nothing here.
+inline constexpr double kRestFloorCm = -0.3;
 inline constexpr double kHighSlowRampCm = 6.0;
 
 }
