@@ -52,21 +52,23 @@ void run() {
     chassis.moveToPoint(133.47, 92.15, 900); // 20 in at full speed for the first 4
     chassis.waitUntil(4);
     chassis.cancelMotion();
-    chassis.moveToPoint(133.47, 91.65, 1150, {.maxSpeed = 25}); // the last 16 in at max speed 25, 0.5 in lower y: a slight curve
+    // The slow part on our own point drive (moveClawTo with no offset): LemLib's moveToPoint raises maxSpeed to 60
+    // once it is within 7.5 in, so it sped back up over the last stretch (run 115: 2.4 V, then 5.4 V near the end).
+    chassis.moveClawTo(133.47, 91.65, [] { return 0.0f; }, 1150, {.maxSpeed = 25}); // the last 16 in at max speed 25, 0.5 in lower y: a slight curve
     grab_near_or_stopped(133.47, 92.15, 1.5); // grab within 1.5 in, once it stops, or when the drive ends
     chassis.waitUntilDone();
     telemetry::mark(2006);
     pros::delay(100); // let the claw grip before backing out
 
     // Back 15 in straight up the same line (not all 20 to (119, 80)), to (122.33, 82.80); turn its back to red goal 2,
-    // back onto it (slow last part, then the goal reset holding it on), and score the wall pin on alliance L2 with the lift 3 in higher, as before
+    // back onto it (slow last part, then the goal reset holding it on), and score the wall pin on alliance L2 with the lift 2.25 in higher, as before
     // (285f236). From the goal it can line up the same drive for the wall pin at (141.8, 48).
     chassis.moveToPoint(122.33, 82.80, 950, {.forwards = false}); // 15 in back
     chassis.waitUntilDone();
     telemetry::mark(2007);
     chassis.turnToPoint(120, 96, 700, {.forwards = false}); // ~120 deg, 320 -> ~80
     const elevator::Pose l2 = elevator::preset(2, elevator::Goal::Alliance);
-    elevator::aim({l2.lift_cm + util::in_to_cm(3.0), l2.arm_deg}); // alliance L2, lift 3 in higher
+    elevator::aim({l2.lift_cm + util::in_to_cm(2.25), l2.arm_deg}); // alliance L2, lift 2.25 in higher
     chassis.waitUntilDone();
     chassis.moveToPoint(120, 96, 700, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // ~5 in at 40
     chassis.waitUntilDone();
@@ -87,7 +89,7 @@ void run() {
     chassis.moveToPoint(133.47, 51.85, 900); // 20 in at full speed for the first 4
     chassis.waitUntil(4);
     chassis.cancelMotion();
-    chassis.moveToPoint(133.47, 52.35, 1150, {.maxSpeed = 25}); // the last 16 in at max speed 25, 0.5 in higher y: a slight curve
+    chassis.moveClawTo(133.47, 52.35, [] { return 0.0f; }, 1150, {.maxSpeed = 25}); // the last 16 in at max speed 25 (no LemLib speed-up), 0.5 in higher y: a slight curve
     grab_near_or_stopped(133.47, 51.85, 1.5); // grab within 1.5 in, once it stops, or when the drive ends
     chassis.waitUntilDone();
     telemetry::mark(2011);
