@@ -32,6 +32,7 @@ void run() {
     chassis.waitUntilDone();
     telemetry::mark(2003);
     lift_to(0.0);
+    elevator::park_arm(45.0); // the chainbar 3 deg further down (48 -> 45, toward straight down in front) as the lift drops
     release_when_arrived();
     telemetry::mark(2004);
     pros::delay(350);
