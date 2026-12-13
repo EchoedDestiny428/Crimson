@@ -42,20 +42,20 @@ void run() {
     chassis.waitUntilDone();
     telemetry::mark(2005);
 
-    // Wall pin: from (119, 80) straight along heading 320 (it drives along (cos 40, sin 40) = (0.766, 0.643)) for 19
-    // in, to (133.55, 92.21), arm 50.2 deg with the lift down; turn to 320 first, clamp within 0.5 in.
+    // Wall pin: from (119, 80) straight along heading 320 (it drives along (cos 40, sin 40) = (0.766, 0.643)) for 20
+    // in, to (134.32, 92.86), arm 50.2 deg with the lift down; turn to 320 first, clamp within 0.5 in.
     elevator::aim({0.0, 50.2});
     chassis.turnToHeading(320, 500);          // ~50 deg, sliding onto the line
-    chassis.moveToPoint(133.55, 92.21, 900); // 19 in at full speed for the first 8
+    chassis.moveToPoint(134.32, 92.86, 900); // 20 in at full speed for the first 8
     chassis.waitUntil(8);
     chassis.cancelMotion();
-    chassis.moveToPoint(133.55, 92.21, 1300, {.maxSpeed = 25}); // the last 11 in at max speed 25 (time to slow down)
-    grab_near(133.55, 92.21, 0.5);
+    chassis.moveToPoint(134.32, 92.86, 1100, {.maxSpeed = 25}); // the last 12 in at max speed 25 (time to slow down)
+    grab_near(134.32, 92.86, 0.5);
     chassis.waitUntilDone();
     telemetry::mark(2006);
 
     // Back straight up the same line to (119, 80), and stop.
-    chassis.moveToPoint(119, 80, 1150, {.forwards = false}); // 19 in back
+    chassis.moveToPoint(119, 80, 1150, {.forwards = false}); // 20 in back
     chassis.waitUntilDone();
     telemetry::mark(2007);
     // Stops here for now (2026-12-13).
