@@ -115,7 +115,8 @@ inline constexpr float kFrontSlowPower = 30.0f;
 
 // Active hold (elevator::set_arm_active_hold, Astraea only): instead of braking anywhere within kHoldRangeDeg (which
 // left it 0.4-2.2 deg low and let the turn or a pin knock it 4-7 deg off, runs 100-115) the arm keeps being driven.
-// Gravity feedforward kHoldGravityPower * sin(real angle from straight down): ~1 V held it at ~60 deg (run 113).
+// Gravity feedforward kHoldGravityPower * sin(real angle from straight down), only while holding (on every swing it
+// sped the homes up): ~1 V held it at ~60 deg (run 113).
 // Within kHoldNearRangeDeg of a reached target, a spring of kHoldNearKp per deg, damped kHoldNearKd per deg/s,
 // replaces the minimum push, which bounced it across its gear slack on arrival.
 inline constexpr float kHoldGravityPower = 12.0f;

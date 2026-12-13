@@ -1,6 +1,7 @@
 #include "autons/mechanism.hpp"
 #include "autons/routine.hpp"
 #include "util/units.hpp"
+#include <cmath>
 
 namespace autons::match::astraea {
 
@@ -47,8 +48,10 @@ void run() {
     score(kPreloadScore);
     wait_claw_low();
 
-    // Wall pin 5: arm to 61.2 deg (the claw reaches ~10 in), straight ahead until the claw is on it (~4.5 in).
+    // Wall pin 5: arm to 61.2 deg (the claw reaches ~10 in) and wait until it's there, then straight ahead until the
+    // claw is on it (~4.5 in).
     raise_for_wall_pin(61.2);
+    wait_until([] { return std::fabs(elevator::pose().arm_deg - 61.2) < 1.5; }, 1200);
     chassis.moveClawTo(141.8, 96, claw_reach_at_arm, 700);
     grab_claw_near(141.8, 96, claw_reach_at_arm, 1.0); // within 1 in, or when the drive ends
     chassis.waitUntilDone();

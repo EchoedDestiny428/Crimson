@@ -325,7 +325,7 @@ void SmartMotor::run_pid(float goal, float position, bool new_target) {
                std::fabs(output) < floor_power) {
         output = std::copysign(floor_power, error);
     }
-    if (active_hold) {
+    if (active_hold && arrived) { // holding only: swings and homes run as before, without it speeding them up
         constexpr float kDegToRad = 3.14159265f / 180.0f;
         output += hold_gravity_power_ * std::sin((position + hold_gravity_offset_deg_) * kDegToRad);
     }
