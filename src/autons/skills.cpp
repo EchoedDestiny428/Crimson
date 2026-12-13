@@ -49,7 +49,7 @@ void skills_loop_test_start() {
     wait_until([] { return std::fabs(elevator::pose().arm_deg - 60.0) < 1.5; }, 1200);
     const lemlib::Pose at = chassis.getPose();
     const float wall_pin_x = at.x + 7.0f; // straight at the wall along heading 0, not along whatever heading it ended at
-    const float wall_pin_y = at.y + 0.85f; // 0.85 in to the left (+Y): the claw's right edge was catching on the pin
+    const float wall_pin_y = at.y + 1.0f; // 1 in to the left (+Y): the claw's right edge was catching on the pin
     chassis.moveToPoint(wall_pin_x, wall_pin_y, 900, {.maxSpeed = 50, .minSpeed = 20}); // never under 20 near the pin
     telemetry::mark(1009);
     grab_near_or_stopped(wall_pin_x, wall_pin_y, 1.0, false); // no carry lift, as the old grab_wait(false)
@@ -177,7 +177,7 @@ void skills_loop_test_transition() {
     wait_until([] { return std::fabs(elevator::pose().arm_deg - 60.0) < 1.5; }, 1200);
     const lemlib::Pose at = chassis.getPose();
     const float wall_pin_x = at.x + 7.0f; // straight at the wall along heading 0, not along whatever heading it ended at
-    const float wall_pin_y = at.y + 0.85f; // 0.85 in to the left (+Y): the claw's right edge was catching on the pin
+    const float wall_pin_y = at.y + 1.0f; // 1 in to the left (+Y): the claw's right edge was catching on the pin
     chassis.moveToPoint(wall_pin_x, wall_pin_y, 900, {.maxSpeed = 50, .minSpeed = 20});
     telemetry::mark(3012);
     grab_near_or_stopped(wall_pin_x, wall_pin_y, 1.0, false);
