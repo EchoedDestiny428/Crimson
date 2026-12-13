@@ -73,6 +73,24 @@ void run() {
     telemetry::mark(2008);
     score(Score{});
     telemetry::mark(2009);
+
+    // Wall pin 2, at (141.8, 48): the first wall pin's approach mirrored across y = 72 (its pin at (141.8, 96)). Off the
+    // goal ahead to (119, 64) (mirrors (119, 80)), turn to 40 (mirrors 320; drives along (0.766, -0.643)), full speed
+    // for 4 in, then the last 16 in at max speed 25 to (133.47, 51.85) (mirrors (133.47, 92.15)), curving 0.5 in toward
+    // +y (mirrors the first's 0.5 in lower y); same three-way grab.
+    chassis.moveToPoint(119, 64, 1000); // ~25 in ahead off the goal, facing ~80 already
+    chassis.waitUntilDone();
+    telemetry::mark(2010);
+    elevator::aim({0.0, 61.2});
+    chassis.turnToHeading(40, 500); // ~40 deg
+    chassis.moveToPoint(133.47, 51.85, 900); // 20 in at full speed for the first 4
+    chassis.waitUntil(4);
+    chassis.cancelMotion();
+    chassis.moveToPoint(133.47, 52.35, 1150, {.maxSpeed = 25}); // the last 16 in at max speed 25, 0.5 in higher y: a slight curve
+    grab_near_or_stopped(133.47, 51.85, 1.5); // grab within 1.5 in, once it stops, or when the drive ends
+    chassis.waitUntilDone();
+    telemetry::mark(2011);
+    pros::delay(100); // let the claw grip
     elevator::set_arm_min_power(-1); // back to the usual minimum push
     // Stops here for now (2026-12-13).
 }
