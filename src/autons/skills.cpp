@@ -71,7 +71,7 @@ void skills_loop_test_start() {
     wait_until(lift_arrived, 300);
     telemetry::mark(1011);
     chassis.turnToPoint(120, 48, 700, {.forwards = false});
-    aim_wall_pin_after(++goal1a_level, Goal::Neutral, kWallPinAimDelayMs, util::in_to_cm(7.0)); // 7 in higher: the claw grabs it lower now (2026-12-13)
+    aim_wall_pin_after(++goal1a_level, Goal::Neutral, kWallPinAimDelayMs, util::in_to_cm(5.5)); // 5.5 in higher: the claw grabs it lower now (2026-12-13)
     chassis.waitUntilDone();
     chassis.moveToPoint(120, 48, 700, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8});
     chassis.waitUntilDone();
@@ -213,7 +213,7 @@ void skills_loop_test_transition() {
     wait_until(lift_arrived, 300);
     telemetry::mark(3014);
     chassis.turnToPoint(120, 96, 700, {.forwards = false});
-    aim_wall_pin_after(++goal2_level, Goal::Alliance, kWallPinAimDelayMs, util::in_to_cm(7.0)); // 7 in higher: the claw grabs it lower now
+    aim_wall_pin_after(++goal2_level, Goal::Alliance, kWallPinAimDelayMs, util::in_to_cm(5.5)); // 5.5 in higher: the claw grabs it lower now
     chassis.waitUntilDone();
     chassis.moveToPoint(120, 96, 700, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8});
     chassis.waitUntilDone();
