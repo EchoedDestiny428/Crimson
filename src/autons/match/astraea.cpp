@@ -57,10 +57,21 @@ void run() {
     telemetry::mark(2006);
     pros::delay(100); // let the claw grip before backing out
 
-    // Back straight up the same line to (119, 80), and stop.
-    chassis.moveToPoint(119, 80, 1150, {.forwards = false}); // 20 in back
+    // Back 15 in straight up the same line (not all 20 to (119, 80)), to (122.33, 82.80); turn its back to red goal 2,
+    // back onto it (slow last part, then the goal reset holding it on), and score the wall pin on alliance L2, as before
+    // (285f236). From the goal it can line up the same drive for the wall pin at (141.8, 48).
+    chassis.moveToPoint(122.33, 82.80, 950, {.forwards = false}); // 15 in back
     chassis.waitUntilDone();
     telemetry::mark(2007);
+    chassis.turnToPoint(120, 96, 700, {.forwards = false}); // ~120 deg, 320 -> ~80
+    elevator::aim(elevator::preset(2, elevator::Goal::Alliance));
+    chassis.waitUntilDone();
+    chassis.moveToPoint(120, 96, 700, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // ~5 in at 40
+    chassis.waitUntilDone();
+    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .holdPower = 40});
+    telemetry::mark(2008);
+    score(Score{});
+    telemetry::mark(2009);
     elevator::set_arm_min_power(-1); // back to the usual minimum push
     // Stops here for now (2026-12-13).
 }
