@@ -375,10 +375,13 @@ bool preload_ready() {
 /**
  * Starts the preload slam in the background and returns at once: the lift driven down at its down power until it
  * stalls (moving under kSlamStillCm for kSlamStallMs, kSlamMaxMs at most), which with this stringing forces it down
- * onto the post, then held there. score() waits for it to finish before the claw opens.
+ * onto the post, then held there. The chainbar goes 3 deg further down with it (311 -> 314 at the back, toward straight
+ * down), so the preload goes all the way down onto the post (2026-12-13). score() waits for it to finish before the
+ * claw opens.
  */
 void slam_preload() {
     slamming = true;
+    elevator::park_arm(elevator::target().arm_deg + 3.0);
     elevator::set_lift_power(-config::elevator::lift::kDownPower);
     elevator::when(
         [still_cm = elevator::pose().lift_cm, still_since = pros::millis()]() mutable {
