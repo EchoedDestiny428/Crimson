@@ -40,27 +40,32 @@ void skills_loop_test_start() {
     wait_until(preload_ready, 800);
     telemetry::mark(1008);
     score(kSkillsPreloadScore); // on goal 1 where it backed in, no donut (2026-12-13)
-    // Wall pin, Astraea's moves (2026-12-13): straight off the goal to (118.3, 62.37) (pre-offset: the turn slides the robot onto
-    // the line), the arm going to 61.2 deg with the lift down as it moves (it homes from the score on the way), turn to
-    // 40, wait for the arm, then 20 in along the line: 4 in at full speed, the rest at max speed 50 (curving 0.5 in);
+    // Wall pin, Astraea's moves (2026-12-13): 5 in straight off the goal (2026-12-13: no turn to reach a
+    // pre-offset point), the arm going to 58 deg with the lift down as it moves (it homes from the score on the way), turn to
+    // 40, wait for the arm, then along the line to the pin (0.28 in further than at 61.2 for the shorter reach): 4 in at full speed, the rest at max speed 50 (curving 0.5 in);
     // grab within 1.5 in, once it stops, or when the drive ends.
-    elevator::aim({0.0, 61.2});
-    chassis.moveToPoint(118.3, 62.37, 500);
+    elevator::aim({0.0, 58.0});
+    {
+        // 5 in straight off the goal along the heading it backed in on (no turning), then the turn onto the line.
+        const lemlib::Pose at = chassis.getPose();
+        chassis.moveToPoint(at.x + 5.0f * std::cos(util::deg_to_rad(at.theta)),
+                            at.y - 5.0f * std::sin(util::deg_to_rad(at.theta)), 500);
+    }
     chassis.waitUntilDone();
     chassis.turnToHeading(40, 500);
     chassis.waitUntilDone();
-    wait_until([] { return std::fabs(elevator::pose().arm_deg - 61.2) < 1.5; }, 1200);
-    chassis.moveToPoint(133.47, 51.85, 900);
+    wait_until([] { return std::fabs(elevator::pose().arm_deg - 58.0) < 1.5; }, 1200);
+    chassis.moveToPoint(133.68, 51.67, 900);
     chassis.waitUntil(4);
     chassis.cancelMotion();
-    chassis.moveClawTo(133.47, 52.35, [] { return 0.0f; }, 1150, {.maxSpeed = 50});
+    chassis.moveClawTo(133.68, 52.17, [] { return 0.0f; }, 1150, {.maxSpeed = 50});
     telemetry::mark(1009);
-    grab_near_or_stopped(133.47, 51.85, 1.5, false); // no carry lift
+    grab_near_or_stopped(133.68, 51.67, 1.5, false); // no carry lift
     chassis.waitUntilDone();
     telemetry::mark(1010);
     pros::delay(100); // let the claw grip before backing out
-    // 15 in back up the line to (122.33, 61.2), turn its back to the goal, back on slowly.
-    chassis.moveToPoint(122.33, 61.2, 950, {.forwards = false});
+    // A short back-out to (128.4, 57.8) (as set in PointWeaver), turn its back to the goal, back on slowly.
+    chassis.moveToPoint(128.4, 57.8, 700, {.forwards = false});
     chassis.waitUntilDone();
     telemetry::mark(1011);
     chassis.turnToPoint(120, 48, 700, {.forwards = false});
@@ -167,27 +172,32 @@ void skills_loop_test_transition() {
     wait_until(preload_ready, 800);
     telemetry::mark(3011);
     score(kSkillsPreloadScore); // on red goal 2 where it backed in, no donut (2026-12-13)
-    // Wall pin, Astraea's moves (2026-12-13): straight off the goal to (118.3, 81.63) (pre-offset: the turn slides the robot onto
-    // the line), the arm going to 61.2 deg with the lift down as it moves (it homes from the score on the way), turn to
-    // 320, wait for the arm, then 20 in along the line: 4 in at full speed, the rest at max speed 50 (curving 0.5 in);
+    // Wall pin, Astraea's moves (2026-12-13): 5 in straight off the goal (2026-12-13: no turn to reach a
+    // pre-offset point), the arm going to 58 deg with the lift down as it moves (it homes from the score on the way), turn to
+    // 320, wait for the arm, then along the line to the pin (0.28 in further than at 61.2 for the shorter reach): 4 in at full speed, the rest at max speed 50 (curving 0.5 in);
     // grab within 1.5 in, once it stops, or when the drive ends.
-    elevator::aim({0.0, 61.2});
-    chassis.moveToPoint(118.3, 81.63, 500);
+    elevator::aim({0.0, 58.0});
+    {
+        // 5 in straight off the goal along the heading it backed in on (no turning), then the turn onto the line.
+        const lemlib::Pose at = chassis.getPose();
+        chassis.moveToPoint(at.x + 5.0f * std::cos(util::deg_to_rad(at.theta)),
+                            at.y - 5.0f * std::sin(util::deg_to_rad(at.theta)), 500);
+    }
     chassis.waitUntilDone();
     chassis.turnToHeading(320, 500);
     chassis.waitUntilDone();
-    wait_until([] { return std::fabs(elevator::pose().arm_deg - 61.2) < 1.5; }, 1200);
-    chassis.moveToPoint(133.47, 92.15, 900);
+    wait_until([] { return std::fabs(elevator::pose().arm_deg - 58.0) < 1.5; }, 1200);
+    chassis.moveToPoint(133.68, 92.33, 900);
     chassis.waitUntil(4);
     chassis.cancelMotion();
-    chassis.moveClawTo(133.47, 91.65, [] { return 0.0f; }, 1150, {.maxSpeed = 50});
+    chassis.moveClawTo(133.68, 91.83, [] { return 0.0f; }, 1150, {.maxSpeed = 50});
     telemetry::mark(3012);
-    grab_near_or_stopped(133.47, 92.15, 1.5, false); // no carry lift
+    grab_near_or_stopped(133.68, 92.33, 1.5, false); // no carry lift
     chassis.waitUntilDone();
     telemetry::mark(3013);
     pros::delay(100); // let the claw grip before backing out
-    // 15 in back up the line to (122.33, 82.8), turn its back to the goal, back on slowly.
-    chassis.moveToPoint(122.33, 82.8, 950, {.forwards = false});
+    // A short back-out to (128.4, 86.2) (goal 1's mirrored), turn its back to the goal, back on slowly.
+    chassis.moveToPoint(128.4, 86.2, 700, {.forwards = false});
     chassis.waitUntilDone();
     telemetry::mark(3014);
     chassis.turnToPoint(120, 96, 700, {.forwards = false});
