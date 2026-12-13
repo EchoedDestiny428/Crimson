@@ -77,7 +77,7 @@ void run() {
     elevator::aim({0.0, 51.0});
     chassis.moveToPoint(130.9, 90.5, 1000, {.minSpeed = 30, .earlyExitRange = 1});
     chassis.turnToHeading(330, 800);
-    chassis.moveToPoint(134.4, 92.5, 1000);
+    chassis.moveToPoint(134.4, 92.5, 1000, {.minSpeed = 50}); // at least 50/127 all the way in
     grab_near(134.4, 92.5, 0.5);
     chassis.waitUntilDone();
     telemetry::mark(2006);
