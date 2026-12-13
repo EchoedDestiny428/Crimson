@@ -40,32 +40,34 @@ void skills_loop_test_start() {
     wait_until(preload_ready, 800);
     telemetry::mark(1008);
     score(kSkillsPreloadScore); // on goal 1 where it backed in, no donut (2026-12-13)
-    wait_claw_low();
-    // Wall pin (141.8, 48) as Astraea takes wall pin 5, mirrored across y = 72 (2026-12-13): a little forward off the
-    // goal onto the heading-40 line through the pin, turn to 40, arm to 61.2 deg (waiting for it), then 10 in along
-    // the line, the first 3 in at full speed and the rest at max speed 50 (curving 0.5 in toward +Y); grab within
-    // 1.5 in of the end, once it stops, or when the drive ends.
-    chassis.moveToPoint(125.81, 58.28, 700);
-    chassis.turnToHeading(40, 700);
-    raise_for_wall_pin(61.2);
+    // Wall pin, Astraea's moves (2026-12-13): straight off the goal to (118.3, 62.37) (pre-offset: the turn slides the robot onto
+    // the line), the arm going to 61.2 deg with the lift down as it moves (it homes from the score on the way), turn to
+    // 40, wait for the arm, then 20 in along the line: 4 in at full speed, the rest at max speed 50 (curving 0.5 in);
+    // grab within 1.5 in, once it stops, or when the drive ends.
+    elevator::aim({0.0, 61.2});
+    chassis.moveToPoint(118.3, 62.37, 500);
+    chassis.waitUntilDone();
+    chassis.turnToHeading(40, 500);
+    chassis.waitUntilDone();
     wait_until([] { return std::fabs(elevator::pose().arm_deg - 61.2) < 1.5; }, 1200);
     chassis.moveToPoint(133.47, 51.85, 900);
-    chassis.waitUntil(3);
+    chassis.waitUntil(4);
     chassis.cancelMotion();
     chassis.moveClawTo(133.47, 52.35, [] { return 0.0f; }, 1150, {.maxSpeed = 50});
     telemetry::mark(1009);
     grab_near_or_stopped(133.47, 51.85, 1.5, false); // no carry lift
     chassis.waitUntilDone();
     telemetry::mark(1010);
-    pros::delay(100); // let the claw grip
-    telemetry::mark(1011);
-    // No back-out: turn its back to goal 1 and back straight on.
-    chassis.turnToPoint(120, 48, 700, {.forwards = false});
-    telemetry::mark(1012);
-    aim_wall_pin_after(++goal1a_level, Goal::Neutral, kWallPinAimDelayMs, util::in_to_cm(7.0)); // 7 in higher: the claw grabs it lower now (2026-12-13)
-    chassis.moveToPoint(120, 48, 800, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8});
+    pros::delay(100); // let the claw grip before backing out
+    // 15 in back up the line to (122.33, 61.2), turn its back to the goal, back on slowly.
+    chassis.moveToPoint(122.33, 61.2, 950, {.forwards = false});
     chassis.waitUntilDone();
-    telemetry::mark(1016);
+    telemetry::mark(1011);
+    chassis.turnToPoint(120, 48, 700, {.forwards = false});
+    aim_wall_pin_after(++goal1a_level, Goal::Neutral, kWallPinAimDelayMs, util::in_to_cm(7.0)); // 7 in higher: the claw grabs it lower now (2026-12-13)
+    chassis.waitUntilDone();
+    chassis.moveToPoint(120, 48, 700, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8});
+    chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 48, {.distance = 7.17});
     telemetry::mark(1017);
     chassis.donut(55, 1200, {.forwards = false, .earlyExitRange = 6, .minInner = 25});
@@ -165,31 +167,33 @@ void skills_loop_test_transition() {
     wait_until(preload_ready, 800);
     telemetry::mark(3011);
     score(kSkillsPreloadScore); // on red goal 2 where it backed in, no donut (2026-12-13)
-    wait_claw_low();
-    // Wall pin 5 (141.8, 96) as Astraea takes it (2026-12-13): a little forward off the goal onto the heading-320 line
-    // through the pin, turn to 320, arm to 61.2 deg (waiting for it), then 10 in along the line, the first 3 in at
-    // full speed and the rest at max speed 50 (curving 0.5 in toward -Y); grab within 1.5 in of the end, once it
-    // stops, or when the drive ends.
-    chassis.moveToPoint(125.81, 85.72, 700);
-    chassis.turnToHeading(320, 700);
-    raise_for_wall_pin(61.2);
+    // Wall pin, Astraea's moves (2026-12-13): straight off the goal to (118.3, 81.63) (pre-offset: the turn slides the robot onto
+    // the line), the arm going to 61.2 deg with the lift down as it moves (it homes from the score on the way), turn to
+    // 320, wait for the arm, then 20 in along the line: 4 in at full speed, the rest at max speed 50 (curving 0.5 in);
+    // grab within 1.5 in, once it stops, or when the drive ends.
+    elevator::aim({0.0, 61.2});
+    chassis.moveToPoint(118.3, 81.63, 500);
+    chassis.waitUntilDone();
+    chassis.turnToHeading(320, 500);
+    chassis.waitUntilDone();
     wait_until([] { return std::fabs(elevator::pose().arm_deg - 61.2) < 1.5; }, 1200);
     chassis.moveToPoint(133.47, 92.15, 900);
-    chassis.waitUntil(3);
+    chassis.waitUntil(4);
     chassis.cancelMotion();
     chassis.moveClawTo(133.47, 91.65, [] { return 0.0f; }, 1150, {.maxSpeed = 50});
     telemetry::mark(3012);
     grab_near_or_stopped(133.47, 92.15, 1.5, false); // no carry lift
     chassis.waitUntilDone();
     telemetry::mark(3013);
-    pros::delay(100); // let the claw grip
+    pros::delay(100); // let the claw grip before backing out
+    // 15 in back up the line to (122.33, 82.8), turn its back to the goal, back on slowly.
+    chassis.moveToPoint(122.33, 82.8, 950, {.forwards = false});
+    chassis.waitUntilDone();
     telemetry::mark(3014);
-
-    // No back-out: turn its back to red goal 2, back straight on, then a short donut to 0 (facing the wall, as the
-    // rest expects) and score the wall pin.
     chassis.turnToPoint(120, 96, 700, {.forwards = false});
     aim_wall_pin_after(++goal2_level, Goal::Alliance, kWallPinAimDelayMs, util::in_to_cm(7.0)); // 7 in higher: the claw grabs it lower now
-    chassis.moveToPoint(120, 96, 800, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(120, 96, 700, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8});
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
     chassis.donut(0, 800, {.forwards = false, .earlyExitRange = 0.5, .kP = 40, .kD = 240, .exitHold = 80});
