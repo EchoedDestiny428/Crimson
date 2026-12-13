@@ -44,14 +44,15 @@ void run() {
     telemetry::mark(2005);
 
     // Wall pin: from (119, 80) straight along heading 320 (it drives along (cos 40, sin 40) = (0.766, 0.643)) for 20
-    // in, to (134.32, 92.86), arm 50.2 deg with the lift down; turn to 320 first, clamp within 0.5 in.
-    elevator::aim({0.0, 50.2});
+    // in, to (134.32, 92.86) with the arm at 50.2 deg; now arm 53.2 and stopping 0.34 in short at (134.06, 92.64) for the
+    // extra reach, lift down; turn to 320 first.
+    elevator::aim({0.0, 53.2}); // 3 deg higher than 50.2: the claw reaches ~0.34 in further
     chassis.turnToHeading(320, 500);          // ~50 deg, sliding onto the line
-    chassis.moveToPoint(134.32, 92.86, 900); // 20 in at full speed for the first 5
+    chassis.moveToPoint(134.06, 92.64, 900); // 20 in at full speed for the first 5
     chassis.waitUntil(5);
     chassis.cancelMotion();
-    chassis.moveToPoint(134.32, 92.86, 1150, {.maxSpeed = 30}); // the last 15 in at max speed 30
-    grab_near_or_stopped(134.32, 92.86, 1.5); // grab within 1.5 in, once it stops, or when the drive ends
+    chassis.moveToPoint(134.06, 92.64, 1150, {.maxSpeed = 30}); // the last 15 in at max speed 30
+    grab_near_or_stopped(134.06, 92.64, 1.5); // grab within 1.5 in, once it stops, or when the drive ends
     chassis.waitUntilDone();
     telemetry::mark(2006);
     pros::delay(100); // let the claw grip before backing out
