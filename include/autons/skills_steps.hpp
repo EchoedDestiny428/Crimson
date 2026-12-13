@@ -79,7 +79,7 @@ inline int goal0_level = 0;
 const Score& goal1a_score();
 void aim_score(int level, Goal goal);
 void aim_score_after(int level, Goal goal, std::uint32_t delay_ms);
-void aim_wall_pin_after(int level, Goal goal, std::uint32_t delay_ms);
+void aim_wall_pin_after(int level, Goal goal, std::uint32_t delay_ms, double raise_cm = 0.0);
 void swing_slam_after(std::uint32_t delay_ms);
 
 }

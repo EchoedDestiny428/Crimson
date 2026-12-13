@@ -50,7 +50,7 @@ void skills_loop_test_start() {
     grab_wait(false);
     chassis.moveToPoint(120, 48, 250, {.forwards = false}); // goal 1, note: Donut 127/25 (the robot default) with min inner 25 = the slow speed, so it holds the full split to the 6 deg exit: run 110 with no floor ran to its timeout parked ~7 deg out. Donut 1200 ms (was 800): with the arm scoring during it, run 148 turned only 30 deg/s and timed out 34 deg short, so the re-anchor was skipped (runs 117/146/147 exited in 0.63-0.88 s).
     telemetry::mark(1012);
-    aim_wall_pin_after(++goal1a_level, Goal::Neutral, kWallPinAimDelayMs);
+    aim_wall_pin_after(++goal1a_level, Goal::Neutral, kWallPinAimDelayMs, util::in_to_cm(2.0)); // 2 in higher (2026-12-13)
     chassis.waitUntil(0.78);
     telemetry::mark(1013);
     chassis.cancelMotion();

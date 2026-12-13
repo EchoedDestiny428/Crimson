@@ -35,10 +35,10 @@ void aim_score_after(int level, Goal goal, std::uint32_t delay_ms) {
     mech::after(delay_ms, [level, goal] { aim_score(level, goal); });
 }
 
-/** Aims a wall pin kWallPinLowerCm under its level, delay_ms from now, in the background. */
-void aim_wall_pin_after(int level, Goal goal, std::uint32_t delay_ms) {
+/** Aims a wall pin kWallPinLowerCm under its level (plus raise_cm), delay_ms from now, in the background. */
+void aim_wall_pin_after(int level, Goal goal, std::uint32_t delay_ms, double raise_cm) {
     Pose pose = skills_pose(level, goal);
-    pose.lift_cm = std::max(0.0, pose.lift_cm - kWallPinLowerCm);
+    pose.lift_cm = std::max(0.0, pose.lift_cm - kWallPinLowerCm + raise_cm);
     mech::after(delay_ms, [pose] { elevator::aim(pose); });
 }
 
