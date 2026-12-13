@@ -45,15 +45,16 @@ void run() {
     // One donut, 90 -> 0, to face wall pin 5 (141.8, 96) across the goal; the preload scores once it ends.
     chassis.donut(0, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 0.5, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
     telemetry::mark(2004);
-    score(kPreloadScore);
+    score({.drop_ms = 350, .lower_below_arm_deg = 0.0, .park_arm_deg = 30.0}); // the preload score, parking at 30 instead of homing
     wait_claw_low();
 
     // Wall pin 5: arm to 61.2 deg (the claw reaches ~10 in) and wait until it's there, then straight ahead until the
-    // claw is on it (~4.5 in).
+    // claw is 1.5 in past it (~6 in).
     raise_for_wall_pin(61.2);
     wait_until([] { return std::fabs(elevator::pose().arm_deg - 61.2) < 1.5; }, 1200);
-    chassis.moveClawTo(141.8, 96, claw_reach_at_arm, 700);
-    grab_claw_near(141.8, 96, claw_reach_at_arm, 1.0); // within 1 in, or when the drive ends
+    // The claw 1.5 in past the pin's point, so it drives further onto it.
+    chassis.moveClawTo(141.8, 96, [] { return claw_reach_at_arm() - 1.5f; }, 700);
+    grab_claw_near(141.8, 96, [] { return claw_reach_at_arm() - 1.5f; }, 1.0); // within 1 in, or when the drive ends
     chassis.waitUntilDone();
     telemetry::mark(2005);
     pros::delay(100); // let the claw grip
@@ -64,7 +65,7 @@ void run() {
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(2006);
-    score(kCupPin1Score);
+    score({.drop_ms = 75, .park_arm_deg = 30.0}); // cup pin 1's score, parking at 30 instead of homing
     wait_claw_low();
 
     // Yellow pin (120, 120): 4 in straight off the goal toward the wall (flowing on), then moveClawTo turns onto it.
@@ -84,7 +85,7 @@ void run() {
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(2008);
-    score(kCupPin2Score);
+    score({.drop_ms = 100, .lower_below_arm_deg = 260.0, .park_arm_deg = 30.0}); // cup pin 2's score, parking at 30
     wait_claw_low();
 
     // Yellow pin (96, 96): 4 in straight off the goal along +Y (flowing on), then moveClawTo turns onto it.
@@ -104,7 +105,7 @@ void run() {
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(2010);
-    score(Score{});
+    score({.park_arm_deg = 30.0}); // parking at 30 instead of homing
     telemetry::mark(2011);
     elevator::set_arm_min_power(-1); // back to the usual minimum push
     elevator::set_arm_active_hold(false);
