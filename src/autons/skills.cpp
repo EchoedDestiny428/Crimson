@@ -1,4 +1,6 @@
 #include "autons/skills_steps.hpp"
+#include "util/angle.hpp"
+#include <cmath>
 
 namespace autons::skills {
 
@@ -40,14 +42,20 @@ void skills_loop_test_start() {
     telemetry::mark(1008);
     score(kSkillsPreloadScore);
     wait_claw_low();
-    raise_for_wall_pin(kSkillsWallPinArmDeg);
-    chassis.moveToPoint(135.5, 49, 700, {.minSpeed = 100, .earlyExitRange = 0.5}); // claw on yellow pin (141.8, 48), note: Into the wall at 80/127 (the user, for skills; the match uses 100): min speed 80 so the drive doesn't slow toward the pin, then push on at 80/127 until it stops against the wall (up to 400 ms), so the claw seats on the wall pin (match run 126). No slowdown (was 0.3) so it rams at speed. Aim right 0 (was -1, 2026-12-04): the -1 made up for the first donut overshooting (the drive started ~0.6 in right at +4-5 deg; run 170 still reached the wall right of the pin, twisted to 8.3 deg). With that donut exiting at 10 deg it should start straight, and on this ~8 in drive -1 would put the claw ~1.7 in left. If it still lands right, try -0.5. Ram 90/127 (min speed and push, was 80; 2026-12-04, run 174, the user: "go in a bit harder (+10)"). Back to 80/127 (2026-12-04, the user: "go in slower 80 instead"). Ram 90/127 again (2026-12-04, the user: "push wall pin ram back to 90/127"). Aim right -2 (2026-12-04, the user: "offset the wall pin 2 inches to the left"): in runs 194-196 the drive in stayed straight and the robot twisted to -10...-16 deg only as the claw met the pin (x ~134), so the pin was catching the claw's left side. Ram 100/127 (2026-12-04, the user). Aim right -1 (2026-12-04, run 200, the user: "move the left wall pin right by 1 inch").
+    // Wall pin (141.8, 48), no ram into the wall (2026-12-13): arm to 60 deg and wait until it's there, then 5.5 in
+    // straight ahead at max speed 50; grab within 1 in of the end, once it stops, or when the drive ends.
+    raise_for_wall_pin(60.0);
+    wait_until([] { return std::fabs(elevator::pose().arm_deg - 60.0) < 1.5; }, 1200);
+    const lemlib::Pose at = chassis.getPose();
+    const float wall_pin_x = at.x + 5.5f * std::cos(util::deg_to_rad(at.theta));
+    const float wall_pin_y = at.y - 5.5f * std::sin(util::deg_to_rad(at.theta));
+    chassis.moveToPoint(wall_pin_x, wall_pin_y, 900, {.maxSpeed = 50});
     telemetry::mark(1009);
+    grab_near_or_stopped(wall_pin_x, wall_pin_y, 1.0, false); // no carry lift, as the old grab_wait(false)
     chassis.waitUntilDone();
     telemetry::mark(1010);
-    chassis.pushUntilStopped(true, 100, 400);
+    pros::delay(100); // let the claw grip
     telemetry::mark(1011);
-    grab_wait(false);
     chassis.moveToPoint(120, 48, 250, {.forwards = false}); // goal 1, note: Donut 127/25 (the robot default) with min inner 25 = the slow speed, so it holds the full split to the 6 deg exit: run 110 with no floor ran to its timeout parked ~7 deg out. Donut 1200 ms (was 800): with the arm scoring during it, run 148 turned only 30 deg/s and timed out 34 deg short, so the re-anchor was skipped (runs 117/146/147 exited in 0.63-0.88 s).
     telemetry::mark(1012);
     aim_wall_pin_after(++goal1a_level, Goal::Neutral, kWallPinAimDelayMs, util::in_to_cm(2.0)); // 2 in higher (2026-12-13)

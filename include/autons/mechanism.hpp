@@ -74,7 +74,7 @@ void after(std::uint32_t delay_ms, std::function<void()> fn);
 void grab_now();
 void grab_wait(bool carry = true);
 void grab_near(float x, float y, float within_in = 1.0f);
-void grab_near_or_stopped(float x, float y, float within_in);
+void grab_near_or_stopped(float x, float y, float within_in, bool carry = true);
 float claw_reach();
 float claw_reach_at_arm();
 void grab_claw_near(float x, float y, float (*reach)() = claw_reach, float within_in = 1.0f);
