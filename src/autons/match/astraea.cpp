@@ -23,12 +23,12 @@ void run() {
     telemetry::mark(2002);
 
     // Preload from the front onto red goal 2, square to it: to (120, 80), turn to face +Y (-90), straight in to
-    // (120, 87), where the claw (chainbar 48 deg, lift 3 in up to hover) is over the goal; then the lift down and the
+    // (120, 88), where the claw (chainbar 48 deg, lift 3 in up to hover) is over the goal; then the lift down and the
     // claw opens.
     elevator::aim({util::in_to_cm(3.0), 48.0});
     chassis.moveToPoint(120, 80, 1000); // ~17 in, turning ~23 deg; stops there
     chassis.turnToHeading(-90, 600);                                           // ~67 deg
-    chassis.moveToPoint(120, 87, 700);                                          // 7 in straight in
+    chassis.moveToPoint(120, 88, 700);                                          // 8 in straight in
     chassis.waitUntilDone();
     telemetry::mark(2003);
     lift_to(0.0);
@@ -39,12 +39,12 @@ void run() {
     chassis.waitUntilDone();
     telemetry::mark(2005);
 
-    // Wall pin: from (120, 80) straight along heading 320 (it drives along (cos 40, sin 40) = (0.766, 0.643)) for 18 in,
-    // to (133.79, 91.57), arm 51 deg with the lift down; turn to 320 first, clamp within 0.5 in.
+    // Wall pin: from (120, 80) straight along heading 322 (it drives along (cos 38, sin 38) = (0.788, 0.616)) for 18 in,
+    // to (134.18, 91.08), arm 51 deg with the lift down; turn to 322 first, clamp within 0.5 in.
     elevator::aim({0.0, 51.0});
-    chassis.turnToHeading(320, 500);                            // ~50 deg
-    chassis.moveToPoint(133.79, 91.57, 1100, {.minSpeed = 50}); // 18 in, at least 50/127 all the way in
-    grab_near(133.79, 91.57, 0.5);
+    chassis.turnToHeading(322, 500);                            // ~52 deg
+    chassis.moveToPoint(134.18, 91.08, 1100, {.minSpeed = 50}); // 18 in, at least 50/127 all the way in
+    grab_near(134.18, 91.08, 0.5);
     chassis.waitUntilDone();
     telemetry::mark(2006);
 
