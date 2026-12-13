@@ -43,16 +43,17 @@ void run() {
     telemetry::mark(2005);
 
     // Wall pin, swung in: from (118, 80) straight along heading 320 (it drives along (cos 40, sin 40) = (0.766, 0.643))
-    // for 18.2 in, stopping short at (131.93, 91.69) (arm 50.2 deg, lift down); then a swing with the right side locked
+    // for 17.2 in, stopping short at (131.17, 91.05) (arm 50.2 deg, lift down; 1 in further back than the 18.2 in
+    // worked out from the arc, 2026-12-13); then a swing with the right side locked
     // (pivot on the right wheels, 5.61 in to its right, at (135.54, 87.39)) and the left side driving forward, clockwise
     // to 340. The claw (9.04 in ahead at 50.2 deg) sweeps an arc 10.6 in around the pivot that passes through the wall
     // pin (141.8, 96) at about 338, so it clamps once the claw is within 1 in of the pin. Back to (118, 80) after.
     elevator::aim({0.0, 50.2});
     chassis.turnToHeading(320, 500);          // ~50 deg, sliding onto the line
-    chassis.moveToPoint(131.93, 91.69, 900); // 18.2 in at full speed for the first 13.2
-    chassis.waitUntil(13.2);
+    chassis.moveToPoint(131.17, 91.05, 900); // 17.2 in at full speed for the first 12.2
+    chassis.waitUntil(12.2);
     chassis.cancelMotion();
-    chassis.moveToPoint(131.93, 91.69, 600, {.maxSpeed = 50}); // the last 5 in at max speed 50
+    chassis.moveToPoint(131.17, 91.05, 600, {.maxSpeed = 50}); // the last 5 in at max speed 50
     chassis.waitUntilDone();
     chassis.swingToHeading(340, lemlib::DriveSide::RIGHT, 500); // ~20 deg clockwise, the left side swinging in
     grab_claw_near(141.8, 96, claw_reach_at_arm, 1.0);
