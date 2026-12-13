@@ -75,12 +75,13 @@ void run() {
     telemetry::mark(2006);
 
     // Back out to the back-off point, turn its back to red goal 2, back onto it (as the 15 s auton seats: slow last
-    // part, then the goal reset holding it on), and score the wall pin on alliance L2.
+    // part, then the goal reset holding it on), and score the wall pin on alliance L2 with the lift 2 in higher.
     chassis.moveToPoint(127.7, 83.9, 650, {.forwards = false, .minSpeed = 40, .earlyExitRange = 1.5});
     // ~11 in back toward the back-off point; exits 1.5 in early at speed and flows into the turn
     chassis.waitUntilDone();
     chassis.turnToPoint(120, 96, 700, {.forwards = false}); // ~110 deg
-    elevator::aim(elevator::preset(2, elevator::Goal::Alliance));
+    const Pose l2 = elevator::preset(2, elevator::Goal::Alliance);
+    elevator::aim({l2.lift_cm + util::in_to_cm(2.0), l2.arm_deg}); // alliance L2, lift 2 in higher
     chassis.waitUntilDone();
     chassis.moveToPoint(120, 96, 700, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // ~6 in at 40
     chassis.waitUntilDone();
