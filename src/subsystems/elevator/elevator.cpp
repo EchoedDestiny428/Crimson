@@ -129,9 +129,10 @@ void zero_lift() {
     lift::set_target_cm(0.0);
 }
 
-/** Auton and driver control: the arm holds its position. */
+/** Auton and driver control: the arm holds its position, with its usual minimum push. */
 void enable() {
     arm::set_hold(true);
+    arm::set_min_power(-1.0f);
 }
 
 /** Disabled: the arm coasts and the lift holds where it is. */
@@ -335,6 +336,11 @@ void rezero_arm(double deg) {
 /** Swings the arm to `deg` without taking over from the elevator's current command (a park, a wall-pin raise). */
 void park_arm(double deg) {
     arm::move_to(deg);
+}
+
+/** The arm's minimum push toward its target for now (an auton's own); negative puts cfg::arm::kMinPower back. */
+void set_arm_min_power(float power) {
+    arm::set_min_power(power);
 }
 
 /** Whether the arm is pressing on its back hard stop. */

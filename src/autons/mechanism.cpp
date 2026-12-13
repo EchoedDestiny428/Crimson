@@ -163,6 +163,35 @@ void grab_wait(bool carry) {
     }
 }
 
+/**
+ * Runs alongside a drive at a pin and grabs on the first of three: the robot's centre within within_in of (x, y), the
+ * robot stopped (under 0.1 in over 150 ms, after its first 200 ms), or the drive ending (its timeout or settle). The
+ * lift goes to 0 first, as grab_near() does.
+ */
+void grab_near_or_stopped(float x, float y, float within_in) {
+    lift_to(0.0);
+    const std::uint32_t start = pros::millis();
+    lemlib::Pose window = chassis.getPose();
+    std::uint32_t window_ms = start;
+    while (chassis.isInMotion()) {
+        const lemlib::Pose pose = chassis.getPose();
+        if (std::hypot(pose.x - x, pose.y - y) <= within_in) {
+            break;
+        }
+        const std::uint32_t now = pros::millis();
+        if (now - window_ms >= 150) {
+            const bool stopped = std::hypot(pose.x - window.x, pose.y - window.y) < 0.1f;
+            if (stopped && now - start >= 200) {
+                break;
+            }
+            window = pose;
+            window_ms = now;
+        }
+        pros::delay(kPollMs);
+    }
+    grab_now();
+}
+
 /** The claw's reach ahead of the robot's centre (in), for chassis.moveClawTo. */
 float claw_reach() {
     return static_cast<float>(config::elevator::kClawReachIn);

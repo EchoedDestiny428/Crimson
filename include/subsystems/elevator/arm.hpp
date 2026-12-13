@@ -10,6 +10,7 @@ enum class Swing { Normal, Fast };
 void init();
 void tick();
 void set_hold(bool hold);
+void set_min_power(float power);
 void stop();
 void set_manual(int power);
 void set_angle_deg(double deg);

@@ -50,6 +50,7 @@ void swing_arm(double deg, float max_speed_deg_s);
 void rezero_lift(double cm);
 void rezero_arm(double deg);
 void park_arm(double deg);
+void set_arm_min_power(float power);
 bool on_back_stop();
 
 void open_claw();

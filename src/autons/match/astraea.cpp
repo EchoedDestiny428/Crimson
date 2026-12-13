@@ -18,6 +18,7 @@ void run() {
     telemetry::route("astraea");
     chassis.setPose(135.4, 73.5, 180); // the default's x, 1.5 in up the wall, facing blue
     grab_now();
+    elevator::set_arm_min_power(20); // every arm move here is out the front: a gentler minimum push than 45
     telemetry::mark(2001);
     subsystems::side_toggle::spin_staggered(-127, 200, 400); // left now, right 200 ms later, 400 ms in all
     telemetry::mark(2002);
@@ -46,18 +47,20 @@ void run() {
     // in, to (134.32, 92.86), arm 50.2 deg with the lift down; turn to 320 first, clamp within 0.5 in.
     elevator::aim({0.0, 50.2});
     chassis.turnToHeading(320, 500);          // ~50 deg, sliding onto the line
-    chassis.moveToPoint(134.32, 92.86, 900); // 20 in at full speed for the first 3
-    chassis.waitUntil(3);
+    chassis.moveToPoint(134.32, 92.86, 900); // 20 in at full speed for the first 5
+    chassis.waitUntil(5);
     chassis.cancelMotion();
-    chassis.moveToPoint(134.32, 92.86, 1300, {.maxSpeed = 30}); // the last 17 in at max speed 30
-    grab_near(134.32, 92.86, 0.5);
+    chassis.moveToPoint(134.32, 92.86, 1150, {.maxSpeed = 30}); // the last 15 in at max speed 30
+    grab_near_or_stopped(134.32, 92.86, 1.5); // grab within 1.5 in, once it stops, or when the drive ends
     chassis.waitUntilDone();
     telemetry::mark(2006);
+    pros::delay(100); // let the claw grip before backing out
 
     // Back straight up the same line to (119, 80), and stop.
     chassis.moveToPoint(119, 80, 1150, {.forwards = false}); // 20 in back
     chassis.waitUntilDone();
     telemetry::mark(2007);
+    elevator::set_arm_min_power(-1); // back to the usual minimum push
     // Stops here for now (2026-12-13).
 }
 

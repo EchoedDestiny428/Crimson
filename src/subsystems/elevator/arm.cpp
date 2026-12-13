@@ -274,6 +274,11 @@ void home(double deg) {
     home_state = Home::Approach;
 }
 
+/** The arm's minimum push toward its target (cfg::kMinPower by default); negative puts the default back. */
+void set_min_power(float power) {
+    motor.set_min_power(power);
+}
+
 /** Whether a home is still on its way to, or pushing onto, the hard stop. */
 bool homing() {
     return home_state != Home::Idle;

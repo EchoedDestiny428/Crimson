@@ -100,6 +100,10 @@ void SmartMotor::hold_current() {
 }
 
 /** Once a move is within `range` of its target, caps its output at `power` either way. Range 0 turns it off. */
+void SmartMotor::set_min_power(float power) {
+    min_power_override_ = power;
+}
+
 void SmartMotor::set_slow_zone(float range, float power) {
     slow_zone_range_ = std::max(0.0f, range);
     slow_zone_power_ = std::clamp(power, 0.0f, kMaxPower);
@@ -297,7 +301,8 @@ void SmartMotor::run_pid(float goal, float position, bool new_target) {
             ahead_brake = -direction * brake_gain * faster;
         }
     }
-    const float floor_power = config_.min_power;
+    const float override_power = min_power_override_;
+    const float floor_power = override_power >= 0.0f ? override_power : config_.min_power;
     if (arrived && floor_power > 0.0f && std::fabs(error) >= config_.settle_range && output * error >= 0.0f &&
         std::fabs(output) < floor_power) {
         output = std::copysign(floor_power, error);

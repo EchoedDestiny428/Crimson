@@ -50,6 +50,8 @@ public:
     void set_manual(int power);
     void hold_current();
     void set_slow_zone(float range, float power);
+    // Overrides Config::min_power (the floor a move is pushed at toward its target); negative puts the config's back.
+    void set_min_power(float power);
     void set_profile(float max_acceleration, float max_velocity, float kv, float max_lag, float ahead_fade,
                      float ahead_brake);
     void set_profile_finish(float fraction, float velocity);
@@ -73,6 +75,7 @@ private:
     std::atomic<float> braked_at_{std::numeric_limits<float>::quiet_NaN()};
     std::atomic<float> encoder_offset_{0.0f};
     std::atomic<float> raw_zero_{0.0f};
+    std::atomic<float> min_power_override_{-1.0f};
     std::atomic<float> slow_zone_range_{0.0f};
     std::atomic<float> slow_zone_power_{127.0f};
     std::atomic<float> profile_acceleration_{0.0f};
