@@ -321,10 +321,11 @@ void run() {
     skills_loop_test_left_loop();
     skills_loop_test_left_loop();
     skills_loop_test_left_loop();
-    skills_loop_test_transition();
-    skills_loop_test_right_loop();
-    skills_loop_test_right_loop();
-    skills_loop_test_ending();
+    // First half only for now (2026-12-13): the start and the three left loops.
+    // skills_loop_test_transition();
+    // skills_loop_test_right_loop();
+    // skills_loop_test_right_loop();
+    // skills_loop_test_ending();
 }
 
 }
