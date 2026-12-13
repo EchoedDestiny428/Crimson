@@ -77,7 +77,7 @@ void grab_near(float x, float y, float within_in = 1.0f);
 void grab_near_or_stopped(float x, float y, float within_in, bool carry = true);
 float claw_reach();
 float claw_reach_at_arm();
-void grab_claw_near(float x, float y, float (*reach)() = claw_reach, float within_in = 1.0f);
+void grab_claw_near(float x, float y, float (*reach)() = claw_reach, float within_in = 1.0f, bool carry = true);
 void claw_to_slowing(float x, float y, float (*reach)(), int timeout, float slow_within_in, int slow_speed,
                      int slow_timeout);
 void wait_claw_low();

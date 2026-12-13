@@ -239,9 +239,10 @@ void claw_to_slowing(float x, float y, float (*reach)(), int timeout, float slow
 /**
  * grab_near() for a moveClawTo drive: the same, but measured from the claw (reach() ahead of the robot's centre along
  * its facing; claw_reach() by default, claw_reach_at_arm() with the arm off its stop) to the pin at (x, y), grabbing
- * within within_in (1 in by default) of it.
+ * within within_in (1 in by default) of it. carry false: just close the claw, without grab_now()'s lift to the carry
+ * height.
  */
-void grab_claw_near(float x, float y, float (*reach)(), float within_in) {
+void grab_claw_near(float x, float y, float (*reach)(), float within_in, bool carry) {
     bool lowered = false;
     while (chassis.isInMotion()) {
         const lemlib::Pose pose = chassis.getPose();
@@ -261,7 +262,11 @@ void grab_claw_near(float x, float y, float (*reach)(), float within_in) {
         lift_to(0.0);
         wait_until(lift_arrived, kLowerFirstMaxMs);
     }
-    grab_now();
+    if (carry) {
+        grab_now();
+    } else {
+        elevator::close_claw();
+    }
 }
 
 /**

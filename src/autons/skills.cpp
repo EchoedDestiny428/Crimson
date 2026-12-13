@@ -42,7 +42,7 @@ void skills_loop_test_start() {
     score(kSkillsPreloadScore); // on goal 1 where it backed in, no donut (2026-12-13)
     // Wall pin, Astraea's moves (2026-12-13): 8 in straight off the goal (2026-12-13: no turn to reach a
     // pre-offset point), the arm going to 58 deg with the lift down as it moves (it homes from the score on the way), turn to
-    // face the grab point, wait for the arm, then along the line to the pin (0.28 in further than at 61.2 for the shorter reach): 4 in at full speed, the rest at max speed 50 (curving 0.5 in);
+    // face the pin, wait for the arm, then the claw onto the pin (moveClawTo by the arm's reach), slowing to 50 for its last 4 in;
     // grab within 1.5 in, once it stops, or when the drive ends.
     elevator::aim({0.0, 58.0});
     {
@@ -52,15 +52,14 @@ void skills_loop_test_start() {
                             at.y - 8.0f * std::sin(util::deg_to_rad(at.theta)), 650);
     }
     chassis.waitUntilDone();
-    chassis.turnToPoint(133.68, 51.67, 600); // one turn, aimed right at the grab point, so the drive needs no second one
+    chassis.turnToPoint(141.8, 48, 600); // one turn, aimed at the wall pin itself
     chassis.waitUntilDone();
     wait_until([] { return std::fabs(elevator::pose().arm_deg - 58.0) < 1.5; }, 1200);
-    chassis.moveToPoint(133.68, 51.67, 900);
-    chassis.waitUntil(4);
-    chassis.cancelMotion();
-    chassis.moveClawTo(133.68, 52.17, [] { return 0.0f; }, 1150, {.maxSpeed = 50});
+    // The claw (its reach at the arm's real angle) straight onto the pin, not the robot onto a fixed spot and heading:
+    // full speed until the claw is within 4 in, the rest at 50.
+    claw_to_slowing(141.8, 48, claw_reach_at_arm, 900, 4.0, 50, 1150);
     telemetry::mark(1009);
-    grab_near_or_stopped(133.68, 51.67, 1.5, false); // no carry lift
+    grab_claw_near(141.8, 48, claw_reach_at_arm, 1.5, false); // within 1.5 in or when the drive ends; no carry lift
     chassis.waitUntilDone();
     telemetry::mark(1010);
     pros::delay(100); // let the claw grip before backing out
@@ -178,7 +177,7 @@ void skills_loop_test_transition() {
     score(kSkillsPreloadScore); // on red goal 2 where it backed in, no donut (2026-12-13)
     // Wall pin, Astraea's moves (2026-12-13): 8 in straight off the goal (2026-12-13: no turn to reach a
     // pre-offset point), the arm going to 58 deg with the lift down as it moves (it homes from the score on the way), turn to
-    // face the grab point, wait for the arm, then along the line to the pin (0.28 in further than at 61.2 for the shorter reach): 4 in at full speed, the rest at max speed 50 (curving 0.5 in);
+    // face the pin, wait for the arm, then the claw onto the pin (moveClawTo by the arm's reach), slowing to 50 for its last 4 in;
     // grab within 1.5 in, once it stops, or when the drive ends.
     elevator::aim({0.0, 58.0});
     {
@@ -188,15 +187,14 @@ void skills_loop_test_transition() {
                             at.y - 8.0f * std::sin(util::deg_to_rad(at.theta)), 650);
     }
     chassis.waitUntilDone();
-    chassis.turnToPoint(133.68, 92.33, 600); // one turn, aimed right at the grab point, so the drive needs no second one
+    chassis.turnToPoint(141.8, 96, 600); // one turn, aimed at the wall pin itself
     chassis.waitUntilDone();
     wait_until([] { return std::fabs(elevator::pose().arm_deg - 58.0) < 1.5; }, 1200);
-    chassis.moveToPoint(133.68, 92.33, 900);
-    chassis.waitUntil(4);
-    chassis.cancelMotion();
-    chassis.moveClawTo(133.68, 91.83, [] { return 0.0f; }, 1150, {.maxSpeed = 50});
+    // The claw (its reach at the arm's real angle) straight onto the pin, not the robot onto a fixed spot and heading:
+    // full speed until the claw is within 4 in, the rest at 50.
+    claw_to_slowing(141.8, 96, claw_reach_at_arm, 900, 4.0, 50, 1150);
     telemetry::mark(3012);
-    grab_near_or_stopped(133.68, 92.33, 1.5, false); // no carry lift
+    grab_claw_near(141.8, 96, claw_reach_at_arm, 1.5, false); // within 1.5 in or when the drive ends; no carry lift
     chassis.waitUntilDone();
     telemetry::mark(3013);
     pros::delay(100); // let the claw grip before backing out
