@@ -18,7 +18,7 @@ void run() {
     telemetry::route("astraea");
     chassis.setPose(135.4, 73.5, 180); // the default's x, 1.5 in up the wall, facing blue
     grab_now();
-    elevator::set_arm_min_power(20); // every arm move here is out the front: a gentler minimum push than 45
+    elevator::set_arm_min_power(30); // a gentler minimum push than 45
     telemetry::mark(2001);
     subsystems::side_toggle::spin_staggered(-127, 200, 400); // left now, right 200 ms later, 400 ms in all
     telemetry::mark(2002);
