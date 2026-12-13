@@ -72,16 +72,24 @@ void skills_loop_test_start() {
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 48, {.distance = 7.17});
     telemetry::mark(1017);
-    chassis.donut(55, 1200, {.forwards = false, .earlyExitRange = 6, .minInner = 25});
     telemetry::mark(1018);
-    score(kSkillsParkScore);
-    chassis.moveToPoint(134, 36, 800, {.minSpeed = 1, .earlyExitRange = 2.5}); // note: Back shove of the flower at (120, 24) (the user, 2026-11-30: the forward shove on the way to (118.5, 13) didn't push it away enough): stop here, turn to -40.6 so the back faces the flower, then back through it to the next point.
+    score(kSkillsParkScore); // seated on goal 1, no donut (2026-12-13)
+    {
+        // 7 in straight off the goal along the heading it backed in on (no turning).
+        const lemlib::Pose at = chassis.getPose();
+        chassis.moveToPoint(at.x + 7.0f * std::cos(util::deg_to_rad(at.theta)),
+                            at.y - 7.0f * std::sin(util::deg_to_rad(at.theta)), 650);
+    }
+    chassis.waitUntilDone();
+    // Turn to (132, 24) and drive there, then turn its back to (118.5, 15) for the flower's back shove, as before.
+    chassis.turnToPoint(132, 24, 700);
+    chassis.moveToPoint(132, 24, 1100, {.minSpeed = 1, .earlyExitRange = 2.5});
     telemetry::mark(1019);
     chassis.waitUntilDone();
     telemetry::mark(1020);
     pros::delay(150);
     telemetry::mark(1021);
-    chassis.turnToHeading(-40.6, 850, {.minSpeed = 1, .earlyExitRange = 3});
+    chassis.turnToPoint(118.5, 15, 850, {.forwards = false, .minSpeed = 1, .earlyExitRange = 3});
     telemetry::mark(1022);
     chassis.moveToPoint(118.5, 15, 1250, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2.5}); // note: Ends 2.5 in early (then the 150 ms settle) instead of waiting for LemLib's settle, like the loops' turn spots. Reached backwards from (134, 36), shoving the flower with the back on the way. y 15 (was 13, 2026-12-04): it ended 2.0-2.3 in past (y 10.7) in run 170.
     telemetry::mark(1023);
