@@ -42,7 +42,7 @@ void skills_loop_test_start() {
     score(kSkillsPreloadScore); // on goal 1 where it backed in, no donut (2026-12-13)
     // Wall pin, Astraea's moves (2026-12-13): 7 in straight off the goal (2026-12-13: no turn to reach a
     // pre-offset point), the arm going to 56 deg with the lift down as it moves (it homes from the score on the way), turn to
-    // face the pin, wait for the arm, then the claw onto the pin (moveClawTo by the arm's reach), slowing to 50 for its last 4 in;
+    // face the pin, wait for the arm, then the claw onto the pin (moveClawTo by the arm's reach) at speed and a ram;
     // grab within 1.5 in, once it stops, or when the drive ends.
     elevator::aim({0.0, 56.0});
     {
@@ -57,11 +57,14 @@ void skills_loop_test_start() {
     wait_until([] { return std::fabs(elevator::pose().arm_deg - 56.0) < 1.5; }, 1200);
     // The claw (its reach at the arm's real angle) straight onto the pin, not the robot onto a fixed spot and heading:
     // full speed until the claw is within 4 in, the rest at 50.
-    claw_to_slowing(141.8, 48, [] { return claw_reach_at_arm() - 2.0f; }, 900, 4.0, 50, 1150); // 2 in deeper
-    telemetry::mark(1009);
-    grab_claw_near(141.8, 48, [] { return claw_reach_at_arm() - 2.0f; }, 1.5, false); // within 1.5 in or when the drive ends; no carry lift
+    // Fast at it and ram (2026-12-13): the claw at full speed onto the pin (2 in deeper), never under 80, then both
+    // sides straight in at 80 until it stops against the wall (at most 350 ms); grab and grip 150 ms.
+    chassis.moveClawTo(141.8, 48, [] { return claw_reach_at_arm() - 2.0f; }, 800, {.minSpeed = 80, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
+    telemetry::mark(1009);
+    chassis.pushUntilStopped(true, 80, 350);
     telemetry::mark(1010);
+    elevator::close_claw();
     pros::delay(150); // let the claw grip
     // No back-out (2026-12-13): turn its back to the goal right at the wall pin and back straight in.
     lift_to(util::in_to_cm(1.0)); // the pin up 1 in off its holder before the turn
@@ -181,7 +184,7 @@ void skills_loop_test_transition() {
     score(kSkillsPreloadScore); // on red goal 2 where it backed in, no donut (2026-12-13)
     // Wall pin, Astraea's moves (2026-12-13): 7 in straight off the goal (2026-12-13: no turn to reach a
     // pre-offset point), the arm going to 56 deg with the lift down as it moves (it homes from the score on the way), turn to
-    // face the pin, wait for the arm, then the claw onto the pin (moveClawTo by the arm's reach), slowing to 50 for its last 4 in;
+    // face the pin, wait for the arm, then the claw onto the pin (moveClawTo by the arm's reach) at speed and a ram;
     // grab within 1.5 in, once it stops, or when the drive ends.
     elevator::aim({0.0, 56.0});
     {
@@ -196,11 +199,14 @@ void skills_loop_test_transition() {
     wait_until([] { return std::fabs(elevator::pose().arm_deg - 56.0) < 1.5; }, 1200);
     // The claw (its reach at the arm's real angle) straight onto the pin, not the robot onto a fixed spot and heading:
     // full speed until the claw is within 4 in, the rest at 50.
-    claw_to_slowing(141.8, 96, [] { return claw_reach_at_arm() - 2.0f; }, 900, 4.0, 50, 1150); // 2 in deeper
-    telemetry::mark(3012);
-    grab_claw_near(141.8, 96, [] { return claw_reach_at_arm() - 2.0f; }, 1.5, false); // within 1.5 in or when the drive ends; no carry lift
+    // Fast at it and ram (2026-12-13): the claw at full speed onto the pin (2 in deeper), never under 80, then both
+    // sides straight in at 80 until it stops against the wall (at most 350 ms); grab and grip 150 ms.
+    chassis.moveClawTo(141.8, 96, [] { return claw_reach_at_arm() - 2.0f; }, 800, {.minSpeed = 80, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
+    telemetry::mark(3012);
+    chassis.pushUntilStopped(true, 80, 350);
     telemetry::mark(3013);
+    elevator::close_claw();
     pros::delay(150); // let the claw grip
     // No back-out (2026-12-13): turn its back to the goal right at the wall pin and back straight in.
     lift_to(util::in_to_cm(1.0)); // the pin up 1 in off its holder before the turn
