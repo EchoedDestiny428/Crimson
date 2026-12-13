@@ -54,7 +54,7 @@ void run() {
     chassis.cancelMotion();
     // The slow part on our own point drive (moveClawTo with no offset): LemLib's moveToPoint raises maxSpeed to 60
     // once it is within 7.5 in, so it sped back up over the last stretch (run 115: 2.4 V, then 5.4 V near the end).
-    chassis.moveClawTo(133.47, 91.65, [] { return 0.0f; }, 1150, {.maxSpeed = 25}); // the last 16 in at max speed 25, 0.5 in lower y: a slight curve
+    chassis.moveClawTo(133.47, 91.65, [] { return 0.0f; }, 1150, {.maxSpeed = 50}); // the last 16 in at max speed 50, 0.5 in lower y: a slight curve
     grab_near_or_stopped(133.47, 92.15, 1.5); // grab within 1.5 in, once it stops, or when the drive ends
     chassis.waitUntilDone();
     telemetry::mark(2006);
@@ -89,7 +89,7 @@ void run() {
     chassis.moveToPoint(133.47, 51.85, 900); // 20 in at full speed for the first 4
     chassis.waitUntil(4);
     chassis.cancelMotion();
-    chassis.moveClawTo(133.47, 52.35, [] { return 0.0f; }, 1150, {.maxSpeed = 25}); // the last 16 in at max speed 25 (no LemLib speed-up), 0.5 in higher y: a slight curve
+    chassis.moveClawTo(133.47, 52.35, [] { return 0.0f; }, 1150, {.maxSpeed = 50}); // the last 16 in at max speed 50 (no LemLib speed-up), 0.5 in higher y: a slight curve
     grab_near_or_stopped(133.47, 51.85, 1.5); // grab within 1.5 in, once it stops, or when the drive ends
     chassis.waitUntilDone();
     telemetry::mark(2011);
