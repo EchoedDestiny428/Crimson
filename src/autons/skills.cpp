@@ -363,20 +363,12 @@ void skills_loop_test_ending() {
 void run() {
     telemetry::route("skills-full #b3e5b8fb");
     drop_at_deadline(kSkillsRunMs);
-    // Transition test only (2026-12-13): put the robot at the left loader holding a loader pin, as the last left loop
-    // leaves it, and run just the transition. Put the full run back after.
-    chassis.setPose(135.3, 13.75, 0);
-    goal1a_level = 5;
-    goal2_level = 0;
-    goal0_level = 0;
-    grab_now();
-    pros::delay(500);
+    skills_loop_test_start();
+    // Transition test (2026-12-13): the left loops skipped; from the left loader straight into the transition.
+    // skills_loop_test_left_loop();
+    // skills_loop_test_left_loop();
+    // skills_loop_test_left_loop();
     skills_loop_test_transition();
-    // skills_loop_test_start();
-    // skills_loop_test_left_loop();
-    // skills_loop_test_left_loop();
-    // skills_loop_test_left_loop();
-    // skills_loop_test_transition();
     // skills_loop_test_right_loop();
     // skills_loop_test_right_loop(); // red goal 2's 6th pin: skills_pose() has levels up to 5, so this one aims at L5's pose
     // skills_loop_test_ending();     // the loader pin onto goal 0 (the center), and done
