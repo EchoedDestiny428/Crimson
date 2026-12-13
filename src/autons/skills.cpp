@@ -57,9 +57,9 @@ void skills_loop_test_start() {
     wait_until([] { return std::fabs(elevator::pose().arm_deg - 58.0) < 1.5; }, 1200);
     // The claw (its reach at the arm's real angle) straight onto the pin, not the robot onto a fixed spot and heading:
     // full speed until the claw is within 4 in, the rest at 50.
-    claw_to_slowing(141.8, 48, claw_reach_at_arm, 900, 4.0, 50, 1150);
+    claw_to_slowing(141.8, 48, [] { return claw_reach_at_arm() - 1.0f; }, 900, 4.0, 50, 1150); // 1 in deeper
     telemetry::mark(1009);
-    grab_claw_near(141.8, 48, claw_reach_at_arm, 1.5, false); // within 1.5 in or when the drive ends; no carry lift
+    grab_claw_near(141.8, 48, [] { return claw_reach_at_arm() - 1.0f; }, 1.5, false); // within 1.5 in or when the drive ends; no carry lift
     chassis.waitUntilDone();
     telemetry::mark(1010);
     pros::delay(100); // let the claw grip before backing out
@@ -192,9 +192,9 @@ void skills_loop_test_transition() {
     wait_until([] { return std::fabs(elevator::pose().arm_deg - 58.0) < 1.5; }, 1200);
     // The claw (its reach at the arm's real angle) straight onto the pin, not the robot onto a fixed spot and heading:
     // full speed until the claw is within 4 in, the rest at 50.
-    claw_to_slowing(141.8, 96, claw_reach_at_arm, 900, 4.0, 50, 1150);
+    claw_to_slowing(141.8, 96, [] { return claw_reach_at_arm() - 1.0f; }, 900, 4.0, 50, 1150); // 1 in deeper
     telemetry::mark(3012);
-    grab_claw_near(141.8, 96, claw_reach_at_arm, 1.5, false); // within 1.5 in or when the drive ends; no carry lift
+    grab_claw_near(141.8, 96, [] { return claw_reach_at_arm() - 1.0f; }, 1.5, false); // within 1.5 in or when the drive ends; no carry lift
     chassis.waitUntilDone();
     telemetry::mark(3013);
     pros::delay(100); // let the claw grip before backing out
