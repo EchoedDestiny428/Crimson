@@ -46,7 +46,10 @@ void run() {
     // in, to (132.55, 92.21), arm 50.2 deg with the lift down; turn to 320 first, clamp within 0.5 in.
     elevator::aim({0.0, 50.2});
     chassis.turnToHeading(320, 500);          // ~50 deg, sliding onto the line
-    chassis.moveToPoint(132.55, 92.21, 1150); // 19 in
+    chassis.moveToPoint(132.55, 92.21, 900); // 19 in at full speed for the first 14
+    chassis.waitUntil(14);
+    chassis.cancelMotion();
+    chassis.moveToPoint(132.55, 92.21, 600, {.maxSpeed = 50}); // the last 5 in at max speed 50
     grab_near(132.55, 92.21, 0.5);
     chassis.waitUntilDone();
     telemetry::mark(2006);
