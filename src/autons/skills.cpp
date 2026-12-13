@@ -331,26 +331,8 @@ void skills_loop_test_ending() {
     chassis.donut(-45, 1000, {.forwards = false, .earlyExitRange = 2, .kP = 40, .kD = 240, .exitHold = 80}); // facing point 5
     telemetry::mark(5013);
     score(kSkillsPreloadScore);
-    wait_arm_forward();
-    chassis.moveToPoint(91.01, 92.08, 1150); // claw on yellow pin (96, 96), note: Aim right -1.5 (1.5 in to the robot’s left; the user, 2026-12-04: it missed ~1.5 in right). Aim right -2.5 (2026-12-04, run 173, the user: still too right, "another 1 inch to the left"). By odometry the claw passed 2.8 in left of the pin, so the miss is pose error from the goal-0 reset before it (the robot met goal 0 a little right of centre and turned 4.9 deg CW on the push; the reset assumes a centred goal), and the donut stopping at -38.5 made the drive curve to -60 deg. Aim right -2 (was -2.5; 2026-12-04, run 182: ~1.5 in too far left, but the goal-0 donut ended 3.5 deg past -45, ~1.2 in of that over the ~20 in drive; the donut now brakes, so only 0.5 in here). Aim right 0 again (2026-12-04, run 184, the user: "move it back to the original pose. it was lined up and it drifted left"): with the braking PD donut it lines up, and -2 pushed it left. Aim right -0.5 (2026-12-04, run 185, the user: "0.5 left"). Aim right -0.75 (2026-12-04, the user: "for the last pin left 0.25 inches").
-    telemetry::mark(5014);
-    grab_near(91.01, 92.08);
-    chassis.turnToPoint(72, 72, 150, {.forwards = false, .minSpeed = 1, .earlyExitRange = 3}); // facing point 6
-    telemetry::mark(5015);
-    chassis.moveToPoint(72, 72, 650, {.forwards = false, .maxSpeed = 80}); // goal 0, note: Min inner 25 = the slow speed (run 110: parked 6.6 deg out from 2.34 s and ran to its 2400 ms timeout).
-    telemetry::mark(5016);
-    aim_score(++goal0_level, Goal::Center);
-    chassis.waitUntil(8.29);
-    telemetry::mark(5017);
-    chassis.cancelMotion();
-    telemetry::mark(5018);
-    chassis.moveToPoint(72, 72, 1050, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // last 70%
-    telemetry::mark(5019);
-    chassis.waitUntilDone();
-    telemetry::mark(5020);
-    chassis.setPoseFromGoal(72, 72, {.distance = 7.17});
-    telemetry::mark(5021);
-    score(kSkillsPreloadScore);
+    // Done (2026-12-13): the pin at (96, 96) now scores on red goal 2 in the transition, so the ending stops at the
+    // preload on goal 0.
 }
 
 void run() {
@@ -361,10 +343,9 @@ void run() {
     skills_loop_test_left_loop();
     skills_loop_test_left_loop();
     skills_loop_test_transition();
-    skills_loop_test_right_loop(); // one loop: the transition's 4 pins (preload, wall pin, (120, 120), (96, 96)) plus
-                                   // this one fill red goal 2's 5 levels
-    // The ending is off (2026-12-13): its pin (96, 96) now scores on red goal 2 in the transition.
-    // skills_loop_test_ending();
+    skills_loop_test_right_loop();
+    skills_loop_test_right_loop(); // red goal 2's 6th pin: skills_pose() has levels up to 5, so this one aims at L5's pose
+    skills_loop_test_ending();     // the loader pin onto goal 0 (the center), and done
 }
 
 }
