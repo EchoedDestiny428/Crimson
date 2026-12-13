@@ -42,7 +42,7 @@ void skills_loop_test_start() {
     score(kSkillsPreloadScore); // on goal 1 where it backed in, no donut (2026-12-13)
     // Wall pin, Astraea's moves (2026-12-13): 5 in straight off the goal (2026-12-13: no turn to reach a
     // pre-offset point), the arm going to 58 deg with the lift down as it moves (it homes from the score on the way), turn to
-    // 40, wait for the arm, then along the line to the pin (0.28 in further than at 61.2 for the shorter reach): 4 in at full speed, the rest at max speed 50 (curving 0.5 in);
+    // face the grab point, wait for the arm, then along the line to the pin (0.28 in further than at 61.2 for the shorter reach): 4 in at full speed, the rest at max speed 50 (curving 0.5 in);
     // grab within 1.5 in, once it stops, or when the drive ends.
     elevator::aim({0.0, 58.0});
     {
@@ -52,7 +52,7 @@ void skills_loop_test_start() {
                             at.y - 5.0f * std::sin(util::deg_to_rad(at.theta)), 500);
     }
     chassis.waitUntilDone();
-    chassis.turnToHeading(40, 500);
+    chassis.turnToPoint(133.68, 51.67, 600); // one turn, aimed right at the grab point, so the drive needs no second one
     chassis.waitUntilDone();
     wait_until([] { return std::fabs(elevator::pose().arm_deg - 58.0) < 1.5; }, 1200);
     chassis.moveToPoint(133.68, 51.67, 900);
@@ -64,8 +64,12 @@ void skills_loop_test_start() {
     chassis.waitUntilDone();
     telemetry::mark(1010);
     pros::delay(100); // let the claw grip before backing out
-    // A short back-out to (128.4, 57.8) (as set in PointWeaver), turn its back to the goal, back on slowly.
-    chassis.moveToPoint(128.4, 57.8, 700, {.forwards = false});
+    {
+        // 12 in straight back along the heading it grabbed at (no turning), clear of the wall for the turn.
+        const lemlib::Pose at = chassis.getPose();
+        chassis.moveToPoint(at.x - 12.0f * std::cos(util::deg_to_rad(at.theta)),
+                            at.y + 12.0f * std::sin(util::deg_to_rad(at.theta)), 900, {.forwards = false});
+    }
     chassis.waitUntilDone();
     telemetry::mark(1011);
     chassis.turnToPoint(120, 48, 700, {.forwards = false});
@@ -174,7 +178,7 @@ void skills_loop_test_transition() {
     score(kSkillsPreloadScore); // on red goal 2 where it backed in, no donut (2026-12-13)
     // Wall pin, Astraea's moves (2026-12-13): 5 in straight off the goal (2026-12-13: no turn to reach a
     // pre-offset point), the arm going to 58 deg with the lift down as it moves (it homes from the score on the way), turn to
-    // 320, wait for the arm, then along the line to the pin (0.28 in further than at 61.2 for the shorter reach): 4 in at full speed, the rest at max speed 50 (curving 0.5 in);
+    // face the grab point, wait for the arm, then along the line to the pin (0.28 in further than at 61.2 for the shorter reach): 4 in at full speed, the rest at max speed 50 (curving 0.5 in);
     // grab within 1.5 in, once it stops, or when the drive ends.
     elevator::aim({0.0, 58.0});
     {
@@ -184,7 +188,7 @@ void skills_loop_test_transition() {
                             at.y - 5.0f * std::sin(util::deg_to_rad(at.theta)), 500);
     }
     chassis.waitUntilDone();
-    chassis.turnToHeading(320, 500);
+    chassis.turnToPoint(133.68, 92.33, 600); // one turn, aimed right at the grab point, so the drive needs no second one
     chassis.waitUntilDone();
     wait_until([] { return std::fabs(elevator::pose().arm_deg - 58.0) < 1.5; }, 1200);
     chassis.moveToPoint(133.68, 92.33, 900);
@@ -196,8 +200,12 @@ void skills_loop_test_transition() {
     chassis.waitUntilDone();
     telemetry::mark(3013);
     pros::delay(100); // let the claw grip before backing out
-    // A short back-out to (128.4, 86.2) (goal 1's mirrored), turn its back to the goal, back on slowly.
-    chassis.moveToPoint(128.4, 86.2, 700, {.forwards = false});
+    {
+        // 12 in straight back along the heading it grabbed at (no turning), clear of the wall for the turn.
+        const lemlib::Pose at = chassis.getPose();
+        chassis.moveToPoint(at.x - 12.0f * std::cos(util::deg_to_rad(at.theta)),
+                            at.y + 12.0f * std::sin(util::deg_to_rad(at.theta)), 900, {.forwards = false});
+    }
     chassis.waitUntilDone();
     telemetry::mark(3014);
     chassis.turnToPoint(120, 96, 700, {.forwards = false});
