@@ -39,12 +39,12 @@ void run() {
     chassis.waitUntilDone();
     telemetry::mark(2005);
 
-    // Wall pin: on the line from (120, 80) through (132, 92) (heading 315), to 1 in past (132, 92), arm 51 deg with the
-    // lift down; turn onto the line first, then straight along it, clamp within 0.5 in.
+    // Wall pin: from (120, 80) straight along heading 320 (it drives along (cos 40, sin 40) = (0.766, 0.643)) for 18 in,
+    // to (133.79, 91.57), arm 51 deg with the lift down; turn to 320 first, clamp within 0.5 in.
     elevator::aim({0.0, 51.0});
-    chassis.turnToPoint(132.71, 92.71, 500);                    // ~45 deg
-    chassis.moveToPoint(132.71, 92.71, 1100, {.minSpeed = 50}); // 18 in, at least 50/127 all the way in
-    grab_near(132.71, 92.71, 0.5);
+    chassis.turnToHeading(320, 500);                            // ~50 deg
+    chassis.moveToPoint(133.79, 91.57, 1100, {.minSpeed = 50}); // 18 in, at least 50/127 all the way in
+    grab_near(133.79, 91.57, 0.5);
     chassis.waitUntilDone();
     telemetry::mark(2006);
 
