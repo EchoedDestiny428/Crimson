@@ -40,16 +40,16 @@ void skills_loop_test_start() {
     wait_until(preload_ready, 800);
     telemetry::mark(1008);
     score(kSkillsPreloadScore); // on goal 1 where it backed in, no donut (2026-12-13)
-    // Wall pin, Astraea's moves (2026-12-13): 5 in straight off the goal (2026-12-13: no turn to reach a
+    // Wall pin, Astraea's moves (2026-12-13): 8 in straight off the goal (2026-12-13: no turn to reach a
     // pre-offset point), the arm going to 58 deg with the lift down as it moves (it homes from the score on the way), turn to
     // face the grab point, wait for the arm, then along the line to the pin (0.28 in further than at 61.2 for the shorter reach): 4 in at full speed, the rest at max speed 50 (curving 0.5 in);
     // grab within 1.5 in, once it stops, or when the drive ends.
     elevator::aim({0.0, 58.0});
     {
-        // 5 in straight off the goal along the heading it backed in on (no turning), then the turn onto the line.
+        // 8 in straight off the goal along the heading it backed in on (no turning), then the turn onto the line.
         const lemlib::Pose at = chassis.getPose();
-        chassis.moveToPoint(at.x + 5.0f * std::cos(util::deg_to_rad(at.theta)),
-                            at.y - 5.0f * std::sin(util::deg_to_rad(at.theta)), 500);
+        chassis.moveToPoint(at.x + 8.0f * std::cos(util::deg_to_rad(at.theta)),
+                            at.y - 8.0f * std::sin(util::deg_to_rad(at.theta)), 650);
     }
     chassis.waitUntilDone();
     chassis.turnToPoint(133.68, 51.67, 600); // one turn, aimed right at the grab point, so the drive needs no second one
@@ -176,16 +176,16 @@ void skills_loop_test_transition() {
     wait_until(preload_ready, 800);
     telemetry::mark(3011);
     score(kSkillsPreloadScore); // on red goal 2 where it backed in, no donut (2026-12-13)
-    // Wall pin, Astraea's moves (2026-12-13): 5 in straight off the goal (2026-12-13: no turn to reach a
+    // Wall pin, Astraea's moves (2026-12-13): 8 in straight off the goal (2026-12-13: no turn to reach a
     // pre-offset point), the arm going to 58 deg with the lift down as it moves (it homes from the score on the way), turn to
     // face the grab point, wait for the arm, then along the line to the pin (0.28 in further than at 61.2 for the shorter reach): 4 in at full speed, the rest at max speed 50 (curving 0.5 in);
     // grab within 1.5 in, once it stops, or when the drive ends.
     elevator::aim({0.0, 58.0});
     {
-        // 5 in straight off the goal along the heading it backed in on (no turning), then the turn onto the line.
+        // 8 in straight off the goal along the heading it backed in on (no turning), then the turn onto the line.
         const lemlib::Pose at = chassis.getPose();
-        chassis.moveToPoint(at.x + 5.0f * std::cos(util::deg_to_rad(at.theta)),
-                            at.y - 5.0f * std::sin(util::deg_to_rad(at.theta)), 500);
+        chassis.moveToPoint(at.x + 8.0f * std::cos(util::deg_to_rad(at.theta)),
+                            at.y - 8.0f * std::sin(util::deg_to_rad(at.theta)), 650);
     }
     chassis.waitUntilDone();
     chassis.turnToPoint(133.68, 92.33, 600); // one turn, aimed right at the grab point, so the drive needs no second one
