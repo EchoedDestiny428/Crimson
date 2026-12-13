@@ -1,8 +1,6 @@
 #include "autons/mechanism.hpp"
 #include "autons/routine.hpp"
-#include "subsystems/side_toggle.hpp"
 #include "util/units.hpp"
-#include <cmath>
 
 namespace autons::match::astraea {
 
@@ -14,89 +12,99 @@ void setup() {
     chassis.setBrakeMode(pros::E_MOTOR_BRAKE_BRAKE);
 }
 
+/**
+ * Red side, from the old 15 s start. The preload goes onto red goal 2 exactly as the 15 s auton scores it; then one
+ * donut to face wall pin 5 and a straight drive onto it with the arm at 61.2 deg; then the two yellow pins, each a
+ * short straight drive off the goal and a moveClawTo onto the pin, back onto red goal 2 for every score.
+ */
 void run() {
     telemetry::route("astraea");
-    chassis.setPose(135.4, 73.5, 180); // the default's x, 1.5 in up the wall, facing blue
+    chassis.setPose(135.4, 72, 90); // the 15 s start
     grab_now();
-    elevator::set_arm_min_power(30); // a gentler minimum push than 45
+    elevator::set_arm_min_power(30);     // a gentler minimum push than 45
     elevator::set_arm_active_hold(true); // gravity feedforward and a stiff spring at the target instead of braking
+    flick_side_toggles();
+    pros::delay(800);
     telemetry::mark(2001);
-    subsystems::side_toggle::spin_staggered(-127, 200, 400); // left now, right 200 ms later, 400 ms in all
-    telemetry::mark(2002);
 
-    // Preload from the front onto red goal 2, square to it on the x = 119 line: to (119, 80), turn to face +Y (-90), straight in
-    // to (119, 88), where the claw (chainbar 48 deg, lift 3 in up to hover) is over the goal; then the lift down and the
-    // claw opens.
-    elevator::aim({util::in_to_cm(3.0), 48.0});
-    chassis.moveToPoint(119, 80, 1000); // ~17 in, turning ~23 deg; stops there
-    chassis.turnToHeading(-90, 600);                                           // ~67 deg
-    chassis.moveToPoint(119, 88, 700);                                          // 8 in straight in
+    // Preload onto red goal 2, as the 15 s auton: back straight up x = 120, slow for the last part, goal reset, slam.
+    chassis.moveToPoint(120.5, 95.5, 550, {.forwards = false});
+    swing_preload(7.5 + util::in_to_cm(0.75));
+    chassis.waitUntil(7.13);
+    chassis.cancelMotion();
+    chassis.moveToPoint(120.5, 95.5, 1150, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8});
     chassis.waitUntilDone();
+    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .holdPower = 40});
+    telemetry::mark(2002);
+    wait_until(preload_ready, 800);
+    slam_preload();
+    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .maxCorrection = 3, .pushPower = 0, .holdPower = 40}); // again, before the donut
     telemetry::mark(2003);
-    lift_to(0.0);
-    elevator::park_arm(45.0); // the chainbar 3 deg further down (48 -> 45, toward straight down in front) as the lift drops
-    release_when_arrived();
+
+    // One donut, 90 -> 0, to face wall pin 5 (141.8, 96) across the goal; the preload scores once it ends.
+    chassis.donut(0, 1400, {.forwards = false, .slowSpeed = 27, .earlyExitRange = 0.5, .stallInner = 100, .kP = 40, .kD = 240, .exitHold = 80});
     telemetry::mark(2004);
-    pros::delay(350);
-    // Back to (118.3, 81.63), not the line start (119, 80): the robot pivots off-centre, so the turn to 320 slides it
-    // (+0.70, -1.63) on average (runs 83-85: 1.4-1.9 in to the right of the line), landing it on (119, 80).
-    chassis.moveToPoint(118.3, 81.63, 500, {.forwards = false}); // ~6.4 in back; stops there
+    score(kPreloadScore);
+    wait_claw_low();
+
+    // Wall pin 5: arm to 61.2 deg (the claw reaches ~10 in), straight ahead until the claw is on it (~4.5 in).
+    raise_for_wall_pin(61.2);
+    chassis.moveClawTo(141.8, 96, claw_reach_at_arm, 700);
+    grab_claw_near(141.8, 96, claw_reach_at_arm, 1.0); // within 1 in, or when the drive ends
     chassis.waitUntilDone();
     telemetry::mark(2005);
+    pros::delay(100); // let the claw grip
 
-    // Wall pin: from (119, 80) straight along heading 320 (it drives along (cos 40, sin 40) = (0.766, 0.643)) for 20
-    // in, to (134.32, 92.86) with the arm at 50.2 deg; now arm 61.2 and stopping 1.11 in short at (133.47, 92.15) for the
-    // extra reach, lift down; turn to 320 first.
-    elevator::aim({0.0, 61.2}); // 11 deg higher than 50.2: the claw reaches ~1.11 in further
-    chassis.turnToHeading(320, 500);          // ~50 deg, sliding onto the line
-    chassis.moveToPoint(133.47, 92.15, 900); // 20 in at full speed for the first 4
-    chassis.waitUntil(4);
-    chassis.cancelMotion();
-    // The slow part on our own point drive (moveClawTo with no offset): LemLib's moveToPoint raises maxSpeed to 60
-    // once it is within 7.5 in, so it sped back up over the last stretch (run 115: 2.4 V, then 5.4 V near the end).
-    chassis.moveClawTo(133.47, 91.65, [] { return 0.0f; }, 1150, {.maxSpeed = 50}); // the last 16 in at max speed 50, 0.5 in lower y: a slight curve
-    grab_near_or_stopped(133.47, 92.15, 1.5); // grab within 1.5 in, once it stops, or when the drive ends
+    // Back onto red goal 2 (~4.5 in, slow), score the wall pin second.
+    chassis.moveToPoint(120, 96, 600, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8});
+    elevator::aim({19.0, 308.5});
     chassis.waitUntilDone();
+    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(2006);
-    pros::delay(100); // let the claw grip before backing out
+    score(kCupPin1Score);
+    wait_claw_low();
 
-    // Back 15 in straight up the same line (not all 20 to (119, 80)), to (122.33, 82.80); turn its back to red goal 2,
-    // back onto it (slow last part, then the goal reset holding it on), and score the wall pin on alliance L2 with the lift 1.25 in higher, as before
-    // (285f236). From the goal it can line up the same drive for the wall pin at (141.8, 48).
-    chassis.moveToPoint(122.33, 82.80, 950, {.forwards = false}); // 15 in back
+    // Yellow pin (120, 120): 4 in straight off the goal toward the wall (flowing on), then moveClawTo turns onto it.
+    chassis.moveToPoint(131.2, 96, 600, {.minSpeed = 60, .earlyExitRange = 2});
+    chassis.moveClawTo(120, 120, claw_reach, 1500, {.minSpeed = 1, .earlyExitRange = 0.5});
+    grab_claw_near(120, 120);
     chassis.waitUntilDone();
     telemetry::mark(2007);
-    chassis.turnToPoint(120, 96, 700, {.forwards = false}); // ~120 deg, 320 -> ~80
-    const elevator::Pose l2 = elevator::preset(2, elevator::Goal::Alliance);
-    elevator::aim({l2.lift_cm + util::in_to_cm(1.25), l2.arm_deg}); // alliance L2, lift 1.25 in higher
-    chassis.waitUntilDone();
-    chassis.moveToPoint(120, 96, 700, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // ~5 in at 40
+    pros::delay(100);
+
+    // Back onto red goal 2 from the +Y side, slow for the last part; score it third.
+    chassis.moveToPoint(120, 96, 550, {.forwards = false});
+    elevator::aim({34.0, 308.5});
+    chassis.waitUntil(5.31);
+    chassis.cancelMotion();
+    chassis.moveToPoint(120, 96, 400, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8});
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(2008);
-    score(Score{});
-    telemetry::mark(2009);
+    score(kCupPin2Score);
+    wait_claw_low();
 
-    // Wall pin 2, at (141.8, 48): the first wall pin's approach mirrored across y = 72 (its pin at (141.8, 96)). Off the
-    // goal ahead to (119, 64) (mirrors (119, 80)), turn to 40 (mirrors 320; drives along (0.766, -0.643)), full speed
-    // for 4 in, then the last 16 in at max speed 25 to (133.47, 51.85) (mirrors (133.47, 92.15)), curving 0.5 in toward
-    // +y (mirrors the first's 0.5 in lower y); same three-way grab.
-    chassis.moveToPoint(119, 64, 1000); // ~25 in ahead off the goal, facing ~80 already
+    // Yellow pin (96, 96): 4 in straight off the goal along +Y (flowing on), then moveClawTo turns onto it.
+    chassis.moveToPoint(120, 107.2, 600, {.minSpeed = 60, .earlyExitRange = 2});
+    chassis.moveClawTo(96, 96, claw_reach, 1500, {.minSpeed = 1, .earlyExitRange = 0.5});
+    grab_claw_near(96, 96);
     chassis.waitUntilDone();
-    telemetry::mark(2010);
-    elevator::aim({0.0, 61.2});
-    chassis.turnToHeading(40, 500); // ~40 deg
-    chassis.moveToPoint(133.47, 51.85, 900); // 20 in at full speed for the first 4
-    chassis.waitUntil(4);
+    telemetry::mark(2009);
+    pros::delay(100);
+
+    // Back onto red goal 2 from the -X side, slow for the last part; score it fourth, at L4.
+    chassis.moveToPoint(120, 96, 700, {.forwards = false});
+    elevator::aim({15.8, 220.5});
+    chassis.waitUntil(7.08);
     chassis.cancelMotion();
-    chassis.moveClawTo(133.47, 52.35, [] { return 0.0f; }, 1150, {.maxSpeed = 50}); // the last 16 in at max speed 50 (no LemLib speed-up), 0.5 in higher y: a slight curve
-    grab_near_or_stopped(133.47, 51.85, 1.5); // grab within 1.5 in, once it stops, or when the drive ends
+    chassis.moveToPoint(120, 96, 300, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8});
     chassis.waitUntilDone();
+    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .holdPower = 40});
+    telemetry::mark(2010);
+    score(Score{});
     telemetry::mark(2011);
-    pros::delay(100); // let the claw grip
     elevator::set_arm_min_power(-1); // back to the usual minimum push
     elevator::set_arm_active_hold(false);
-    // Stops here for now (2026-12-13).
 }
 
 }
