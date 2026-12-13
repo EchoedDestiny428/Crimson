@@ -26,7 +26,7 @@ void run() {
     // (120, 87), where the claw (chainbar 48 deg, lift 3 in up to hover) is over the goal; then the lift down and the
     // claw opens.
     elevator::aim({util::in_to_cm(3.0), 48.0});
-    chassis.moveToPoint(120, 80, 1000, {.minSpeed = 30, .earlyExitRange = 1}); // ~17 in, turning ~23 deg
+    chassis.moveToPoint(120, 80, 1000, {.minSpeed = 30}); // ~17 in, turning ~23 deg; carries on as it passes the point
     chassis.turnToHeading(-90, 600);                                           // ~67 deg
     chassis.moveToPoint(120, 87, 700);                                          // 7 in straight in
     chassis.waitUntilDone();
@@ -35,7 +35,7 @@ void run() {
     release_when_arrived();
     telemetry::mark(2004);
     pros::delay(350);
-    chassis.moveToPoint(120, 80, 500, {.forwards = false, .minSpeed = 40, .earlyExitRange = 1}); // 7 in back
+    chassis.moveToPoint(120, 80, 500, {.forwards = false, .minSpeed = 40}); // 7 in back; carries on as it passes the point
     chassis.waitUntilDone();
     telemetry::mark(2005);
 
