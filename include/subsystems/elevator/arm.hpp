@@ -11,6 +11,7 @@ void init();
 void tick();
 void set_hold(bool hold);
 void set_min_power(float power);
+void set_active_hold(bool on);
 void stop();
 void set_manual(int power);
 void set_angle_deg(double deg);

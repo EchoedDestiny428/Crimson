@@ -133,6 +133,7 @@ void zero_lift() {
 void enable() {
     arm::set_hold(true);
     arm::set_min_power(-1.0f);
+    arm::set_active_hold(false);
 }
 
 /** Disabled: the arm coasts and the lift holds where it is. */
@@ -341,6 +342,11 @@ void park_arm(double deg) {
 /** The arm's minimum push toward its target for now (an auton's own); negative puts cfg::arm::kMinPower back. */
 void set_arm_min_power(float power) {
     arm::set_min_power(power);
+}
+
+/** The arm held actively (gravity feedforward, a stiff spring near the target, never braked) instead of braked. */
+void set_arm_active_hold(bool on) {
+    arm::set_active_hold(on);
 }
 
 /** Whether the arm is pressing on its back hard stop. */

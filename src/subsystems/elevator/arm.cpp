@@ -279,6 +279,16 @@ void set_min_power(float power) {
     motor.set_min_power(power);
 }
 
+/** The SmartMotor's active hold with the arm's gains (cfg::kHold*), or off. */
+void set_active_hold(bool on) {
+    if (on) {
+        motor.set_active_hold(cfg::kHoldNearRangeDeg, cfg::kHoldNearKp, cfg::kHoldNearKd, cfg::kHoldGravityPower,
+                              static_cast<float>(config::elevator::kArmAtHardstopDeg - config::elevator::kArmHardstopDeg));
+    } else {
+        motor.set_active_hold(0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+    }
+}
+
 /** Whether a home is still on its way to, or pushing onto, the hard stop. */
 bool homing() {
     return home_state != Home::Idle;

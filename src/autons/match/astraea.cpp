@@ -19,6 +19,7 @@ void run() {
     chassis.setPose(135.4, 73.5, 180); // the default's x, 1.5 in up the wall, facing blue
     grab_now();
     elevator::set_arm_min_power(30); // a gentler minimum push than 45
+    elevator::set_arm_active_hold(true); // gravity feedforward and a stiff spring at the target instead of braking
     telemetry::mark(2001);
     subsystems::side_toggle::spin_staggered(-127, 200, 400); // left now, right 200 ms later, 400 ms in all
     telemetry::mark(2002);
@@ -92,6 +93,7 @@ void run() {
     telemetry::mark(2011);
     pros::delay(100); // let the claw grip
     elevator::set_arm_min_power(-1); // back to the usual minimum push
+    elevator::set_arm_active_hold(false);
     // Stops here for now (2026-12-13).
 }
 

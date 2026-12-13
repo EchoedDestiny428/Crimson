@@ -113,6 +113,16 @@ inline constexpr float kLimitSlowPower = 25.0f;
 inline constexpr double kFrontSlowBelowDeg = 50.0;
 inline constexpr float kFrontSlowPower = 30.0f;
 
+// Active hold (elevator::set_arm_active_hold, Astraea only): instead of braking anywhere within kHoldRangeDeg (which
+// left it 0.4-2.2 deg low and let the turn or a pin knock it 4-7 deg off, runs 100-115) the arm keeps being driven.
+// Gravity feedforward kHoldGravityPower * sin(real angle from straight down): ~1 V held it at ~60 deg (run 113).
+// Within kHoldNearRangeDeg of a reached target, a spring of kHoldNearKp per deg, damped kHoldNearKd per deg/s,
+// replaces the minimum push, which bounced it across its gear slack on arrival.
+inline constexpr float kHoldGravityPower = 12.0f;
+inline constexpr float kHoldNearRangeDeg = 5.0f;
+inline constexpr float kHoldNearKp = 5.0f;
+inline constexpr float kHoldNearKd = 0.05f;
+
 // Swing profile: the arm speeds up and slows down by at most a set rate instead of full power until the PID lets go.
 // With a cup-pin and the lift down, 3000 deg/s^2 reached L3 0.2 s sooner than full power and slid the robot half as
 // far. With the lift up the arm's shove tips the robot about its wheels (at L7 it rocks 2.3 deg at 1000, 7.5 at 3000),

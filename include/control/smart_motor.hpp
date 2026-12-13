@@ -52,6 +52,10 @@ public:
     void set_slow_zone(float range, float power);
     // Overrides Config::min_power (the floor a move is pushed at toward its target); negative puts the config's back.
     void set_min_power(float power);
+    // Active hold (off while near_range is 0): never brakes on settling, and adds gravity_power * sin(position +
+    // gravity_offset_deg) to every output; within near_range of a reached target the output is just that plus
+    // near_kp * error - near_kd * speed (deg/s), with no minimum push. is_settled() still reports the settle.
+    void set_active_hold(float near_range, float near_kp, float near_kd, float gravity_power, float gravity_offset_deg);
     void set_profile(float max_acceleration, float max_velocity, float kv, float max_lag, float ahead_fade,
                      float ahead_brake);
     void set_profile_finish(float fraction, float velocity);
@@ -76,6 +80,11 @@ private:
     std::atomic<float> encoder_offset_{0.0f};
     std::atomic<float> raw_zero_{0.0f};
     std::atomic<float> min_power_override_{-1.0f};
+    std::atomic<float> hold_near_range_{0.0f};
+    std::atomic<float> hold_near_kp_{0.0f};
+    std::atomic<float> hold_near_kd_{0.0f};
+    std::atomic<float> hold_gravity_power_{0.0f};
+    std::atomic<float> hold_gravity_offset_deg_{0.0f};
     std::atomic<float> slow_zone_range_{0.0f};
     std::atomic<float> slow_zone_power_{127.0f};
     std::atomic<float> profile_acceleration_{0.0f};

@@ -51,6 +51,7 @@ void rezero_lift(double cm);
 void rezero_arm(double deg);
 void park_arm(double deg);
 void set_arm_min_power(float power);
+void set_arm_active_hold(bool on);
 bool on_back_stop();
 
 void open_claw();

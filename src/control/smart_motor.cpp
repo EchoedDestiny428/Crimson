@@ -99,10 +99,22 @@ void SmartMotor::hold_current() {
     }
 }
 
-/** Once a move is within `range` of its target, caps its output at `power` either way. Range 0 turns it off. */
+/** Overrides Config::min_power; negative puts the config's back. */
 void SmartMotor::set_min_power(float power) {
     min_power_override_ = power;
 }
+
+/** Turns the active hold on (near_range > 0) or off (0); see the header. */
+void SmartMotor::set_active_hold(float near_range, float near_kp, float near_kd, float gravity_power,
+                                 float gravity_offset_deg) {
+    hold_near_kp_ = near_kp;
+    hold_near_kd_ = near_kd;
+    hold_gravity_power_ = gravity_power;
+    hold_gravity_offset_deg_ = gravity_offset_deg;
+    hold_near_range_ = near_range;
+}
+
+/** Once a move is within `range` of its target, caps its output at `power` either way. Range 0 turns it off. */
 
 void SmartMotor::set_slow_zone(float range, float power) {
     slow_zone_range_ = std::max(0.0f, range);
@@ -274,13 +286,15 @@ void SmartMotor::run_pid(float goal, float position, bool new_target) {
     } else {
         hold_in_range_since_ = 0;
     }
-    if (settled) {
+    const float near_range = hold_near_range_;
+    const bool active_hold = near_range > 0.0f;
+    if (settled && !active_hold) {
         pid_.reset();
         braked_at_ = goal;
         motors_.brake();
         return;
     }
-    braked_at_ = kInvalid;
+    braked_at_ = settled ? goal : kInvalid;
 
     float speed_push = profile_kv_ * setpoint_velocity;
     const float fade = profile_ahead_fade_;
@@ -303,9 +317,17 @@ void SmartMotor::run_pid(float goal, float position, bool new_target) {
     }
     const float override_power = min_power_override_;
     const float floor_power = override_power >= 0.0f ? override_power : config_.min_power;
-    if (arrived && floor_power > 0.0f && std::fabs(error) >= config_.settle_range && output * error >= 0.0f &&
-        std::fabs(output) < floor_power) {
+    const bool hold_near = active_hold && arrived && std::fabs(error) < near_range;
+    if (hold_near) {
+        // A stiff spring on the target instead of the minimum push and the brake: no bang-bang across the gear slack.
+        output = hold_near_kp_ * error - (have_speed ? hold_near_kd_ * measured_speed : 0.0f);
+    } else if (arrived && floor_power > 0.0f && std::fabs(error) >= config_.settle_range && output * error >= 0.0f &&
+               std::fabs(output) < floor_power) {
         output = std::copysign(floor_power, error);
+    }
+    if (active_hold) {
+        constexpr float kDegToRad = 3.14159265f / 180.0f;
+        output += hold_gravity_power_ * std::sin((position + hold_gravity_offset_deg_) * kDegToRad);
     }
     if (std::fabs(goal - position) < slow_zone_range_) {
         const float slow = slow_zone_power_;
