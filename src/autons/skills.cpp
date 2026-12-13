@@ -63,7 +63,13 @@ void skills_loop_test_start() {
     chassis.waitUntilDone();
     telemetry::mark(1010);
     pros::delay(100); // let the claw grip before backing out
-    // No back-out (2026-12-13): turn its back to the goal right at the wall pin and back straight in.
+    {
+        // 7 in straight back along the heading it grabbed at (no turning), clear of the wall for the turn.
+        const lemlib::Pose at = chassis.getPose();
+        chassis.moveToPoint(at.x - 7.0f * std::cos(util::deg_to_rad(at.theta)),
+                            at.y + 7.0f * std::sin(util::deg_to_rad(at.theta)), 650, {.forwards = false});
+    }
+    chassis.waitUntilDone();
     telemetry::mark(1011);
     chassis.turnToPoint(120, 48, 700, {.forwards = false});
     aim_wall_pin_after(++goal1a_level, Goal::Neutral, kWallPinAimDelayMs, util::in_to_cm(7.0)); // 7 in higher: the claw grabs it lower now (2026-12-13)
@@ -192,7 +198,13 @@ void skills_loop_test_transition() {
     chassis.waitUntilDone();
     telemetry::mark(3013);
     pros::delay(100); // let the claw grip before backing out
-    // No back-out (2026-12-13): turn its back to the goal right at the wall pin and back straight in.
+    {
+        // 7 in straight back along the heading it grabbed at (no turning), clear of the wall for the turn.
+        const lemlib::Pose at = chassis.getPose();
+        chassis.moveToPoint(at.x - 7.0f * std::cos(util::deg_to_rad(at.theta)),
+                            at.y + 7.0f * std::sin(util::deg_to_rad(at.theta)), 650, {.forwards = false});
+    }
+    chassis.waitUntilDone();
     telemetry::mark(3014);
     chassis.turnToPoint(120, 96, 700, {.forwards = false});
     aim_wall_pin_after(++goal2_level, Goal::Alliance, kWallPinAimDelayMs, util::in_to_cm(7.0)); // 7 in higher: the claw grabs it lower now
