@@ -48,10 +48,10 @@ void run() {
     // extra reach, lift down; turn to 320 first.
     elevator::aim({0.0, 56.2}); // 6 deg higher than 50.2: the claw reaches ~0.65 in further
     chassis.turnToHeading(320, 500);          // ~50 deg, sliding onto the line
-    chassis.moveToPoint(133.82, 92.44, 900); // 20 in at full speed for the first 5
-    chassis.waitUntil(5);
+    chassis.moveToPoint(133.82, 92.44, 900); // 20 in at full speed for the first 4
+    chassis.waitUntil(4);
     chassis.cancelMotion();
-    chassis.moveToPoint(133.82, 92.44, 1150, {.maxSpeed = 30}); // the last 15 in at max speed 30
+    chassis.moveToPoint(133.82, 92.44, 1150, {.maxSpeed = 25}); // the last 16 in at max speed 25
     grab_near_or_stopped(133.82, 92.44, 1.5); // grab within 1.5 in, once it stops, or when the drive ends
     chassis.waitUntilDone();
     telemetry::mark(2006);
