@@ -62,8 +62,10 @@ void skills_loop_test_start() {
     grab_claw_near(141.8, 48, [] { return claw_reach_at_arm() - 2.0f; }, 1.5, false); // within 1.5 in or when the drive ends; no carry lift
     chassis.waitUntilDone();
     telemetry::mark(1010);
-    pros::delay(100); // let the claw grip before backing out
+    pros::delay(150); // let the claw grip
     // No back-out (2026-12-13): turn its back to the goal right at the wall pin and back straight in.
+    lift_to(util::in_to_cm(1.0)); // the pin up 1 in off its holder before the turn
+    wait_until(lift_arrived, 300);
     telemetry::mark(1011);
     chassis.turnToPoint(120, 48, 700, {.forwards = false});
     aim_wall_pin_after(++goal1a_level, Goal::Neutral, kWallPinAimDelayMs, util::in_to_cm(7.0)); // 7 in higher: the claw grabs it lower now (2026-12-13)
@@ -199,8 +201,10 @@ void skills_loop_test_transition() {
     grab_claw_near(141.8, 96, [] { return claw_reach_at_arm() - 2.0f; }, 1.5, false); // within 1.5 in or when the drive ends; no carry lift
     chassis.waitUntilDone();
     telemetry::mark(3013);
-    pros::delay(100); // let the claw grip before backing out
+    pros::delay(150); // let the claw grip
     // No back-out (2026-12-13): turn its back to the goal right at the wall pin and back straight in.
+    lift_to(util::in_to_cm(1.0)); // the pin up 1 in off its holder before the turn
+    wait_until(lift_arrived, 300);
     telemetry::mark(3014);
     chassis.turnToPoint(120, 96, 700, {.forwards = false});
     aim_wall_pin_after(++goal2_level, Goal::Alliance, kWallPinAimDelayMs, util::in_to_cm(7.0)); // 7 in higher: the claw grabs it lower now
