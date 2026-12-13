@@ -49,7 +49,7 @@ void run() {
     elevator::aim({util::in_to_cm(3.0), 48.0});
     const Target goal = left_of(120, 96, 1.0);
     chassis.moveClawTo(goal.x, goal.y, [] { return claw_reach_at_arm() + util::cm_to_in(1.5f); }, 1400,
-                       {.earlyExitRange = 0.5}); // ~27 in with a 56 deg turn
+                       {.earlyExitRange = 1.5}); // ~27 in with a 56 deg turn; done within 1.5 in (was 0.5)
     chassis.waitUntilDone();
     telemetry::mark(2003);
     lift_to(0.0);
