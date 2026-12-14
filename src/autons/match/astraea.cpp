@@ -62,19 +62,17 @@ void run() {
     pros::delay(100); // let the claw grip before backing out
 
     // Pull back straight down the same line to where it crosses x = 119, (119, 82.17); turn to face +Y (-90) and score
-    // the wall pin from the front on top of the preload, as the preload went on (2026-12-13): straight in to
-    // (119, 88) with the claw hovering one level up (the preload's 3 in + L1 -> L2's 4.4 in), then the lift down to
-    // L2's 4.4 in, the chainbar 48 -> 45 as it drops, and the claw opens.
+    // the wall pin from the front on top of the preload (2026-12-14): the arm straight out at 90 and only the lift
+    // sets the height, L1's lift (9.50 cm) + 6 in (the wall pin is grabbed low). The claw reaches 2.33 in further at
+    // 90 than at the preload's 48, so it stops that much short of (119, 88): (119, 85.67). Then the claw opens.
     chassis.moveToPoint(119, 82.17, 950, {.forwards = false}); // ~18.6 in back along the line
-    elevator::aim({util::in_to_cm(7.4), 48.0});
+    elevator::aim({9.50 + util::in_to_cm(6.0), 90.0});
     chassis.waitUntilDone();
     telemetry::mark(2007);
     chassis.turnToHeading(-90, 700); // ~55 deg
-    chassis.moveToPoint(119, 88, 700); // 7 in straight in
+    chassis.moveToPoint(119, 85.67, 700); // ~3.5 in straight in
     chassis.waitUntilDone();
     telemetry::mark(2008);
-    lift_to(util::in_to_cm(4.4));
-    elevator::park_arm(45.0);
     release_when_arrived();
     telemetry::mark(2009);
     pros::delay(350);
