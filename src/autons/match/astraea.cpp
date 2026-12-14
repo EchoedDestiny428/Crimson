@@ -27,7 +27,7 @@ void run() {
     // Preload from the front onto red goal 2, square to it on the x = 119 line: to (119, 80), turn to face +Y (-90), straight in
     // to (119, 88), where the claw (chainbar 48 deg, lift 3 in up to hover) is over the goal; then the lift down and the
     // claw opens.
-    elevator::aim({util::in_to_cm(3.0), 48.0});
+    elevator::aim({util::in_to_cm(5.0), 48.0}); // hover 5 in up (2026-12-14; was 3)
     chassis.moveToPoint(119, 80, 1000); // ~17 in, turning ~23 deg; stops there
     chassis.turnToHeading(-90, 600);                                           // ~67 deg
     chassis.moveToPoint(119, 88, 700);                                          // 8 in straight in
@@ -54,19 +54,22 @@ void run() {
     elevator::aim({0.0, 55.0}); // 55 (2026-12-13; was 61.2), the lift at 0: it lifts only after the grab
     elevator::set_lift_power(-50); // forced down open-loop through the drive (2026-12-14), until the carry lift after the grip
     chassis.turnToHeading(325, 500);        // ~55 deg, sliding onto the line
-    // Slow on our own point drive (moveClawTo with no offset; LemLib's moveToPoint raises maxSpeed to 60 within 7.5 in)
-    chassis.moveClawTo(133.63, 92.42, [] { return 0.0f; }, 1300, {.maxSpeed = 50}); // the ~18.4 in at max speed 50
+    // Full speed on our own point drive (moveClawTo with no offset) until 3 in short, a hard brake (HOLD, 80 ms), then
+    // the last of it at 20 into the pin (2026-12-14)
+    claw_to_slowing(133.63, 92.42, [] { return 0.0f; }, 1300, 3.0, 20, 800, 80);
     grab_near_or_stopped(133.63, 92.42, 1.5, true, 50); // grab within 1.5 in, once it stops, or when the drive ends; lift forced down at 50
     chassis.waitUntilDone();
     telemetry::mark(2006);
     pros::delay(100); // let the claw grip before backing out
 
     // Pull back straight down the same line to where it crosses x = 119, (119, 82.17); turn to face +Y (-90) and score
-    // the wall pin from the front on top of the preload (2026-12-14): the arm straight out at 90 and only the lift
-    // sets the height, L1's lift (9.50 cm) + 6 in (the wall pin is grabbed low). The claw reaches 2.33 in further at
+    // the wall pin from the front on top of the preload (2026-12-14): the arm straight out at 90, the claw 6 in above
+    // where L1 puts it (the wall pin is grabbed low). L1 (lift 9.50 cm, arm 315, real 320) has the claw 30 cos 40 =
+    // 22.98 cm below the pivot, so 13.48 cm below its height at lift 0; +6 in is 1.76 cm above. At 90 (real 95) the
+    // claw is 2.61 cm above the pivot, so the lift stays at 0 (0.85 cm high). The claw reaches 2.33 in further at
     // 90 than at the preload's 48, so it stops that much short of (119, 88): (119, 85.67). Then the claw opens.
     chassis.moveToPoint(119, 82.17, 950, {.forwards = false}); // ~18.6 in back along the line
-    elevator::aim({9.50 + util::in_to_cm(6.0), 90.0});
+    elevator::aim({0.0, 90.0});
     chassis.waitUntilDone();
     telemetry::mark(2007);
     chassis.turnToHeading(-90, 700); // ~55 deg
@@ -85,7 +88,7 @@ void run() {
     elevator::aim({0.0, 55.0}); // 55 (2026-12-13; was 61.2), the lift at 0: it lifts only after the grab
     elevator::set_lift_power(-50); // forced down open-loop through the drive (2026-12-14), until the carry lift after the grip
     chassis.turnToHeading(35, 500); // ~45 deg
-    chassis.moveClawTo(134.77, 53.22, [] { return 0.0f; }, 1150, {.maxSpeed = 50}); // slow, as wall pin 1
+    claw_to_slowing(134.77, 53.22, [] { return 0.0f; }, 1300, 3.0, 20, 800, 80); // as wall pin 1: fast, hard brake, last 3 in at 20
     grab_near_or_stopped(134.77, 53.22, 1.5, true, 50); // grab within 1.5 in, once it stops, or when the drive ends; lift forced down at 50
     chassis.waitUntilDone();
     telemetry::mark(2011);

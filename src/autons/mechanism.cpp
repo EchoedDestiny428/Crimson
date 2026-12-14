@@ -1,5 +1,6 @@
 #include "autons/mechanism.hpp"
 #include "config/elevator.hpp"
+#include "devices.hpp"
 #include "pros/rtos.hpp"
 #include "subsystems/side_toggle.hpp"
 #include "util/angle.hpp"
@@ -230,14 +231,22 @@ float claw_distance(float x, float y, float (*reach)()) {
 
 /**
  * moveClawTo (x, y) at full speed until the claw is within slow_within_in of it, then the rest at slow_speed (done
- * within 0.5 in, as the pin drives). Returns as soon as the slow part starts, so grab_claw_near() can follow.
+ * within 0.5 in, as the pin drives). brake_ms > 0: in between, both sides brake in HOLD for that long (back to BRAKE
+ * after), a hard stop before the slow part. Returns as soon as the slow part starts, so grab_claw_near() can follow.
  */
 void claw_to_slowing(float x, float y, float (*reach)(), int timeout, float slow_within_in, int slow_speed,
-                     int slow_timeout) {
+                     int slow_timeout, int brake_ms) {
     chassis.moveClawTo(x, y, reach, timeout);
     wait_until([x, y, reach, slow_within_in] { return !chassis.isInMotion() || claw_distance(x, y, reach) < slow_within_in; },
                static_cast<std::uint32_t>(timeout));
     chassis.cancelMotion();
+    if (brake_ms > 0) {
+        chassis.setBrakeMode(pros::E_MOTOR_BRAKE_HOLD);
+        left_motors.brake();
+        right_motors.brake();
+        pros::delay(brake_ms);
+        chassis.setBrakeMode(pros::E_MOTOR_BRAKE_BRAKE);
+    }
     chassis.moveClawTo(x, y, reach, slow_timeout, {.maxSpeed = slow_speed, .minSpeed = 1, .earlyExitRange = 0.5});
 }
 
