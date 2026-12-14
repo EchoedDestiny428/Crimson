@@ -57,8 +57,8 @@ void run() {
     // Full speed on our own point drive (moveClawTo with no offset) until 7 in short, a hard brake (HOLD, 80 ms), then
     // the last of it at 20 into the pin (2026-12-14)
     claw_to_slowing(134.45, 92.99, [] { return 0.0f; }, 1300, 7.0, 20, 1000, 80);
-    grab_near_or_stopped(134.45, 92.99, 1.5, true, 127); // grab within 1.5 in, once it stops, or when the drive ends; lift forced down at 127
-    chassis.waitUntilDone();
+    chassis.waitUntilDone(); // pushes all the way in (within 0.5 in, or the timeout), no grab on a stall (2026-12-14)
+    grab_now(); // the lift still forced down at 127 until the carry lift after the grip
     telemetry::mark(2006);
     pros::delay(100); // let the claw grip before backing out
 
@@ -89,8 +89,8 @@ void run() {
     elevator::set_lift_power(-127); // forced down open-loop through the drive (2026-12-14), until the carry lift after the grip
     chassis.turnToHeading(35, 500); // ~45 deg
     claw_to_slowing(135.59, 52.65, [] { return 0.0f; }, 1300, 7.0, 20, 1000, 80); // as wall pin 1 (1 in deeper): fast, hard brake, last 7 in at 20
-    grab_near_or_stopped(135.59, 52.65, 1.5, true, 127); // grab within 1.5 in, once it stops, or when the drive ends; lift forced down at 127
-    chassis.waitUntilDone();
+    chassis.waitUntilDone(); // as wall pin 1: all the way in, then grab
+    grab_now();
     telemetry::mark(2011);
     pros::delay(100); // let the claw grip
     elevator::set_arm_min_power(-1); // back to the usual minimum push
