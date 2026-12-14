@@ -26,11 +26,10 @@ void run() {
     subsystems::side_toggle::spin_staggered(-127, 200, 400); // left now, right 200 ms later, 400 ms in all
     telemetry::mark(2002);
 
-    // Preload onto red goal 2 at (120, 96): measured (82, 54.5), to (125.4, 89.5) facing the goal, 230.3 (8.45 in from
-    // its centre, the claw's reach at arm 45 is 8.39 in). Hovering 6.5 in up at arm 45, then the lift slams it down and the
-    // claw opens; the arm stays at 45.
+    // Preload onto red goal 2 from (124.5, 91) facing 226.5 (2026-12-14; (123.5, 98) drove into the goal and timed out
+    // every run, 275-278). Hovering 6.5 in up at arm 45, then the lift slams it down and the claw opens.
     elevator::aim({util::in_to_cm(6.5), 45.0});
-    chassis.moveToPose(123.5, 98, 237.3, 1800); // ~18 in, curving from facing blue (PointWeaver: 1.65 s)
+    chassis.moveToPose(124.5, 91, 226.5, 1800); // ~16 in, curving from facing blue
     chassis.waitUntilDone();
     telemetry::mark(2003);
     slam_preload(); // the lift forced down until it stalls on the post
@@ -38,16 +37,15 @@ void run() {
     telemetry::mark(2004);
     pros::delay(200);
 
-    // Measured (79.5, 59.5) at 123.5: back to (127.9, 84.5), then turn to 303.5 (facing the next point).
-    chassis.moveToPoint(126, 86, 800, {.forwards = false}); // ~5.6 in back (PointWeaver: 0.67 s)
-    chassis.turnToHeading(319, 600); // ~73 deg (PointWeaver: 0.52 s)
+    // Straight back along 226.5 to (128.3, 87.1), turn to 310.7, in to (132.2, 91.2), then turn to 327 with the claw at
+    // the wall pin, the arm at 45 the whole way.
+    elevator::park_arm(45.0);
+    chassis.moveToPoint(128.3, 87.1, 700, {.forwards = false}); // ~5.4 in straight back
+    chassis.turnToHeading(310.7, 600); // ~84 deg
     chassis.waitUntilDone();
     telemetry::mark(2005);
-
-    // Straight to (133, 92.3), then turn to 327, the claw at the wall pin. A moveToPose from under 9 in out turned to 327
-    // at once (LemLib's 7.5 in settle range) and stalled ~6 in short in PointWeaver.
-    chassis.moveToPoint(133, 92.3, 900); // PointWeaver: ~0.7 s
-    chassis.turnToHeading(327, 500); // PointWeaver: ~0.4 s
+    chassis.moveToPoint(132.2, 91.2, 700); // ~5.7 in
+    chassis.turnToHeading(327, 500); // ~16 deg
     chassis.waitUntilDone();
     telemetry::mark(2006);
     elevator::set_arm_min_power(-1); // back to the usual minimum push
