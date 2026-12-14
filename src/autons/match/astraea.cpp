@@ -66,13 +66,16 @@ void run() {
     // One moveToPose from the back-off all the way in, at most 60, the claw open, arriving facing 315 (2026-12-14; no
     // stop, open, realign or push). Deep: the claw aimed at (142.29, 98.48), ~2 in past where it grabbed in runs
     // 249-251 (~(140.8, 97.1)), so the robot's centre at (136.08, 92.27) (reach 8.78 in at arm 48; 8.39 at 45, so it ends 0.4 in less deep);
-    // 2 in deeper along 315 again (2026-12-14), (137.49, 93.68). It stops against the pin short of that, so it runs to
-    // the timeout, then grabs.
-    chassis.moveToPose(137.49, 93.68, 315, 1400, {.maxSpeed = 60}); // ~21 in, curving from facing +Y onto 315
+    // 2 in deeper along 315 again (2026-12-14), (137.49, 93.68). Chained (2026-12-14) into a swing on the left side
+    // (right side locked) to 330, pushing the left side into the wall, then the grab, then the same swing back to 315.
+    chassis.moveToPose(137.49, 93.68, 315, 1400, {.maxSpeed = 60, .minSpeed = 20, .earlyExitRange = 1}); // ~21 in, curving from facing +Y onto 315
+    chassis.swingToHeading(330, lemlib::DriveSide::RIGHT, 500, {.direction = lemlib::AngularDirection::CW_CLOCKWISE});
     chassis.waitUntilDone();
     grab_now(); // the lift still forced down at 127 until the carry lift after the grip
     telemetry::mark(2006);
-    pros::delay(100); // let the claw grip before backing out
+    pros::delay(100); // let the claw grip before swinging back
+    chassis.swingToHeading(315, lemlib::DriveSide::RIGHT, 500, {.direction = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE}); // the left side back
+    chassis.waitUntilDone();
 
     // Pull back straight down the same line to where it crosses x = 119, (119, 78.59); turn to face +Y (-90) and score
     // the wall pin from the front on top of the preload (2026-12-14): the arm straight out at 90, the claw 6 in above
