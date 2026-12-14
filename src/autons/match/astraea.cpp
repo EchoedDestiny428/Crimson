@@ -47,12 +47,12 @@ void run() {
     telemetry::mark(2005);
     chassis.moveToPoint(132.7, 92, 1500,{.minSpeed=40}); // ~5.7 in
     chassis.turnToHeading(330, 500); // ~16 deg
-    chassis.moveToPoint(136, 91, 800,{.minSpeed=90}); // ~5.7 in
+    chassis.moveToPoint(136, 91, 800,{.minSpeed=110}); // ~5.7 in
     chassis.waitUntilDone();
     telemetry::mark(2006);
     grab_now();
     pros::delay(175);
-    elevator::set_lift_cm(25.0);
+    elevator::set_lift_cm(35.0);
     chassis.turnToPoint(120,83,800, {.forwards=false,.earlyExitRange=10});
     chassis.waitUntilDone();
     elevator::park_arm(70);
