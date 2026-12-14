@@ -188,7 +188,7 @@ inline constexpr int kBackPushPower = 27;
 // home. elevator::zero_arm() (at power-on) pushes the same way and always resets the encoder to the stop.
 inline constexpr float kHomeHandoffDeg = 2.0f;
 inline constexpr int kHomePushPower = -20;
-inline constexpr int kHomeRestPower = -20;
+inline constexpr int kHomeRestPower = -40; // not capped by kLimitSlowPower
 inline constexpr float kHomeStallDeg = 0.5f;
 inline constexpr std::uint32_t kHomeStallWindowMs = 100;
 inline constexpr std::uint32_t kHomePushTimeoutMs = 1500;

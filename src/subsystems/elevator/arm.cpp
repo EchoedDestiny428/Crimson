@@ -50,9 +50,13 @@ float clamped_target(double arm_deg) {
 /**
  * Last say on every output: anything driving toward the back limit within its slow range (shorter on a fast swing),
  * or toward the front hard stop within cfg::kLimitSlowRangeDeg, is capped at cfg::kLimitSlowPower; below
- * cfg::kFrontSlowBelowDeg, anything driving toward the front is capped at cfg::kFrontSlowPower.
+ * cfg::kFrontSlowBelowDeg, anything driving toward the front is capped at cfg::kFrontSlowPower. Not while resting on
+ * the front stop after a home or zero.
  */
 float limit_filter(float motor_deg, float output) {
+    if (resting.load()) {
+        return output; // pressed onto the front stop at cfg::kHomeRestPower, uncapped
+    }
     const double arm_deg = to_arm_deg(motor_deg);
     const double back_range = fast_swing.load() ? cfg::kFastLimitSlowRangeDeg : cfg::kLimitSlowRangeDeg;
     if (output > 0.0f && arm_deg >= kArmMaxDeg - back_range) {
