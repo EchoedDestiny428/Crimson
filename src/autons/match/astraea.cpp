@@ -134,7 +134,10 @@ void run_pin_test() {
     elevator::aim({0.0, 49.0});
     elevator::set_lift_power(-127); // forced down open-loop until the carry lift after the grip
     telemetry::mark(3001);
-    chassis.moveToPose(130.5, 86, 330, 1200, {.maxSpeed = 80, .minSpeed = 30, .earlyExitRange = 2}); // ~18 in, curving right
+    // Turn to face the staging point first, then straight there: a moveToPose from facing +Y drove at its carrot,
+    // nearly straight up, and the claw (2.5 in past the rails) ran into red goal 2 before the curve (2026-12-14).
+    chassis.turnToPoint(130.5, 86, 500); // ~37 deg right, to ~307
+    chassis.moveToPoint(130.5, 86, 900, {.minSpeed = 30, .earlyExitRange = 2}); // ~17.5 in diagonally, claw away from the goal
     chassis.moveToPose(131.94, 96.08, 356, 1400, {.lead = 0.3, .maxSpeed = 40}); // ~10 in onto the pin, slow
     chassis.waitUntilDone();
     telemetry::mark(3002);
