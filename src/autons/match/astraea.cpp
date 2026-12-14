@@ -65,10 +65,11 @@ void run() {
     elevator::set_lift_power(-127); // forced down open-loop through the drive (2026-12-14), until the carry lift after the grip
     chassis.turnToHeading(312, 400);        // ~42 deg, sliding onto the 312 line (312, 2026-12-14; was 315)
     // The claw now has zip ties that knock the neighbouring pins over as it opens (2026-12-14): closed on the way in,
-    // a full stop at (131, 90) facing 312 (straight down the 312 line, then a hard HOLD brake), then it opens there and
+    // a full stop at (131.67, 90.74) facing 312 (1 in deeper along the line than (131, 90), 2026-12-14; straight down
+    // the 312 line, then a hard HOLD brake), then it opens there and
     // the rest goes on.
     elevator::close_claw();
-    claw_to_slowing(131, 90, [] { return 0.0f; }, 900, 0.3, 0, 0, 80); // ~14.9 in to (131, 90) and stopped dead
+    claw_to_slowing(131.67, 90.74, [] { return 0.0f; }, 900, 0.3, 0, 0, 80); // ~15.9 in to (131.67, 90.74) and stopped dead
     elevator::open_claw(); // the zip ties knock the other pins over
     pros::delay(150);
     const double pin1_heading = face_point(142.29, 98.48, 350, -1.0); // facing the claw's end point, 1 deg left of it (2026-12-14)
