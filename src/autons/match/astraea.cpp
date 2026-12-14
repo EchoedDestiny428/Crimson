@@ -29,7 +29,8 @@ void run() {
     // Preload onto red goal 2 from (124.5, 91) facing 226.5 (2026-12-14; (123.5, 98) drove into the goal and timed out
     // every run, 275-278). Hovering 6.5 in up at arm 45, then the lift slams it down and the claw opens.
     elevator::aim({util::in_to_cm(6.5), 45.0});
-    chassis.moveToPose(122.5, 92.5, 226.5, 1800); // ~16 in, curving from facing blue
+    chassis.swingToPoint(122.5,92,lemlib::DriveSide::RIGHT,600);
+    chassis.moveToPoint(122.5, 92, 900); // ~16 in, curving from facing blue
     chassis.waitUntilDone();
     telemetry::mark(2003);
     slam_preload(); // the lift forced down until it stalls on the post
@@ -37,27 +38,27 @@ void run() {
     telemetry::mark(2004);
     pros::delay(200);
 
-    // Straight back along 226.5 to (128.3, 87.1), turn to 310.7, in to (132.2, 91.2), then turn to 327 with the claw at
-    // the wall pin, the arm at 45 the whole way.
-    elevator::park_arm(50);
-    chassis.moveToPoint(128.3, 87.1, 700, {.forwards = false}); // ~5.4 in straight back
-    chassis.turnToPoint(132.7,91, 700); // ~84 deg
+    // // Straight back along 226.5 to (128.3, 87.1), turn to 310.7, in to (132.2, 91.2), then turn to 327 with the claw at
+    // // the wall pin, the arm at 45 the whole way.
+    elevator::park_arm(49.7);
+    chassis.moveToPoint(128.3, 87.1, 600, {.forwards = false}); // ~5.4 in straight back
+    chassis.turnToPoint(132.7,92, 600); // ~84 deg
     chassis.waitUntilDone();
     telemetry::mark(2005);
-    chassis.moveToPoint(132.7, 91, 1500,{.minSpeed=45}); // ~5.7 in
-    chassis.turnToHeading(330, 800); // ~16 deg
-    chassis.moveToPoint(136, 91, 800,{.minSpeed=70}); // ~5.7 in
+    chassis.moveToPoint(132.7, 92, 1500,{.minSpeed=40}); // ~5.7 in
+    chassis.turnToHeading(330, 500); // ~16 deg
+    chassis.moveToPoint(136, 91, 800,{.minSpeed=90}); // ~5.7 in
     chassis.waitUntilDone();
     telemetry::mark(2006);
     grab_now();
     pros::delay(175);
-    elevator::set_lift_cm(20.0);
+    elevator::set_lift_cm(25.0);
     chassis.turnToPoint(120,83,800, {.forwards=false,.earlyExitRange=10});
     chassis.waitUntilDone();
     elevator::park_arm(70);
     chassis.moveToPoint(120, 83, 800, {.forwards=false}); // ~16 deg
-    chassis.turnToPoint(120,87,1100);
-    chassis.moveToPoint(120,87,1100);
+    chassis.turnToHeading(270,700);
+    chassis.moveToPoint(120,87.5,1100);
     chassis.waitUntilDone();
     pros::delay(150);
     elevator::open_claw();
