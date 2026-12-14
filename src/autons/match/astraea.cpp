@@ -56,7 +56,7 @@ void run() {
     elevator::aim({0.0, 53.0}); // 53 (2026-12-14; was 55), the lift at 0: it lifts only after the grab
     elevator::set_lift_power(-127); // forced down open-loop through the drive (2026-12-14), until the carry lift after the grip
     chassis.turnToHeading(320, 500);        // ~50 deg, sliding onto the line
-    claw_to_slowing(134.96, 92.33, [] { return 0.0f; }, 1300, 7.0, 0, 0, 80); // full speed to 7 in short, hard brake (HOLD, 80 ms)
+    claw_to_slowing(134.96, 92.33, [] { return 0.0f; }, 1300, 8.0, 0, 0, 80); // full speed to 8 in short, hard brake (HOLD, 80 ms)
     chassis.turnToHeading(320, 400); // squared back to exactly 320
     chassis.waitUntilDone();
     push_straight(320, 20, 1500); // at 20 holding 320 until it's all the way in
@@ -92,7 +92,7 @@ void run() {
     // As wall pin 1, 5 deg shallower at 40 with the claw where the 35 line had it, (143.43, 47.16): the centre to
     // (136.10, 53.31).
     chassis.turnToHeading(40, 500);
-    claw_to_slowing(136.10, 53.31, [] { return 0.0f; }, 1300, 7.0, 0, 0, 80); // full speed to 7 in short, hard brake
+    claw_to_slowing(136.10, 53.31, [] { return 0.0f; }, 1300, 8.0, 0, 0, 80); // full speed to 8 in short, hard brake
     chassis.turnToHeading(40, 400); // squared back to exactly 40
     chassis.waitUntilDone();
     push_straight(40, 20, 1500); // at 20 holding 40 until it's all the way in
