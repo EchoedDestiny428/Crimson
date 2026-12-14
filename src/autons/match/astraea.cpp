@@ -30,7 +30,7 @@ void run() {
     elevator::aim({util::in_to_cm(6.5), 48.0}); // hover 6.5 in up (2026-12-14; was 3)
     chassis.moveToPoint(119, 80, 1000); // ~17 in, turning ~23 deg; stops there
     chassis.turnToHeading(-90, 600);                                           // ~67 deg
-    chassis.moveToPoint(119, 88, 700);                                          // 8 in straight in
+    chassis.moveToPoint(119, 88.5, 700);                                        // 8.5 in straight in (88.5, 2026-12-14)
     chassis.waitUntilDone();
     telemetry::mark(2003);
     elevator::park_arm(43.0); // the chainbar down with the slam, 48 -> 43 (2 deg more than 45, 2026-12-14)
