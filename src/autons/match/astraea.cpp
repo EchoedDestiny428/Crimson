@@ -18,7 +18,7 @@ void run() {
     telemetry::route("astraea");
     // The whole path redone (2026-12-14) from the user's measurements, taken in a frame with (72, 72) at (135.4, 72) and
     // heading 0 facing blue (our 180): field (x, y, h) = (207.4 - x, 144 - y, h + 180).
-    chassis.setPose(135.4, 74.75, 180); // the default's x, 2.75 in up the wall (was 1.5), facing blue
+    chassis.setPose(135.4, 78, 180); // the default's x, 6 in up the wall (was 2.75), facing blue
     grab_now();
     elevator::set_arm_min_power(30); // a gentler minimum push than 45
     elevator::set_arm_active_hold(true); // gravity feedforward and a stiff spring at the target instead of braking
