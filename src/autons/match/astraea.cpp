@@ -51,9 +51,10 @@ void run() {
     // 16.4 in at full speed (the driver hit it at ~45 in/s and stopped dead); the line meets the pin's x 0.9 in left of
     // it. Arm 55 with the lift down.
     elevator::aim({0.0, 55.0}); // 55 (2026-12-13; was 61.2), the lift at 0: it lifts only after the grab
-    elevator::set_lift_power(-50); // forced down open-loop through the ram (2026-12-14), until the carry lift after the grip
+    elevator::set_lift_power(-50); // forced down open-loop through the drive (2026-12-14), until the carry lift after the grip
     chassis.turnToHeading(325, 500);        // ~55 deg, sliding onto the line
-    chassis.moveToPoint(133.34, 92.83, 1000); // full speed, straight
+    // Slow on our own point drive (moveClawTo with no offset; LemLib's moveToPoint raises maxSpeed to 60 within 7.5 in)
+    chassis.moveClawTo(133.34, 92.83, [] { return 0.0f; }, 1150, {.maxSpeed = 50}); // the ~16.4 in at max speed 50
     grab_near_or_stopped(133.34, 92.83, 1.5, true, 50); // grab within 1.5 in, once it stops, or when the drive ends; lift forced down at 50
     chassis.waitUntilDone();
     telemetry::mark(2006);
@@ -83,9 +84,9 @@ void run() {
     chassis.waitUntilDone();
     telemetry::mark(2010);
     elevator::aim({0.0, 55.0}); // 55 (2026-12-13; was 61.2), the lift at 0: it lifts only after the grab
-    elevator::set_lift_power(-50); // forced down open-loop through the ram (2026-12-14), until the carry lift after the grip
+    elevator::set_lift_power(-50); // forced down open-loop through the drive (2026-12-14), until the carry lift after the grip
     chassis.turnToHeading(35, 500); // ~45 deg
-    chassis.moveToPoint(135.06, 53.63, 1000); // full speed, straight
+    chassis.moveClawTo(135.06, 53.63, [] { return 0.0f; }, 1150, {.maxSpeed = 50}); // slow, as wall pin 1
     grab_near_or_stopped(135.06, 53.63, 1.5, true, 50); // grab within 1.5 in, once it stops, or when the drive ends; lift forced down at 50
     chassis.waitUntilDone();
     telemetry::mark(2011);
