@@ -286,14 +286,15 @@ void push_straight(double heading, int power, int timeout_ms) {
 /**
  * Turns in place to face (x, y), forcefully: at least 25 power (3 per degree off, at most 60), not LemLib's turn,
  * whose exit lets it stop short of a small correction. Done within 0.5 deg for 80 ms, or at timeout_ms; it brakes in
- * HOLD inside that band (back to BRAKE after). Returns the heading it aimed at.
+ * HOLD inside that band (back to BRAKE after). offset_deg turns that much past facing it (< 0: left, counterclockwise).
+ * Returns the heading it aimed at.
  */
-double face_point(float x, float y, int timeout_ms) {
+double face_point(float x, float y, int timeout_ms, double offset_deg) {
     chassis.cancelMotion();
     chassis.setBrakeMode(pros::E_MOTOR_BRAKE_HOLD);
-    const auto heading_to = [x, y] {
+    const auto heading_to = [x, y, offset_deg] {
         const lemlib::Pose pose = chassis.getPose(); // facing h points along (cos h, -sin h)
-        return util::wrap_degrees(util::rad_to_deg(std::atan2(-(y - pose.y), x - pose.x)));
+        return util::wrap_degrees(util::rad_to_deg(std::atan2(-(y - pose.y), x - pose.x)) + offset_deg);
     };
     const std::uint32_t start = pros::millis();
     std::uint32_t within_since = 0;

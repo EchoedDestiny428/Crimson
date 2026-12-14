@@ -81,7 +81,7 @@ void grab_claw_near(float x, float y, float (*reach)() = claw_reach, float withi
 void claw_to_slowing(float x, float y, float (*reach)(), int timeout, float slow_within_in, int slow_speed,
                      int slow_timeout, int brake_ms = 0);
 void push_straight(double heading, int power, int timeout_ms);
-double face_point(float x, float y, int timeout_ms);
+double face_point(float x, float y, int timeout_ms, double offset_deg = 0.0);
 void wait_claw_low();
 void wait_arm_forward();
 void home_when_below_y(float y);
