@@ -45,24 +45,54 @@ void run() {
     chassis.turnToPoint(132.7,92, 600); // ~84 deg
     chassis.waitUntilDone();
     telemetry::mark(2005);
-    chassis.moveToPoint(132.7, 92, 1500,{.minSpeed=40}); // ~5.7 in
+    chassis.moveToPoint(131.5, 91, 1500,{.minSpeed=40}); // ~5.7 in
     chassis.turnToHeading(330, 500); // ~16 deg
-    chassis.moveToPoint(136, 91, 800,{.minSpeed=110}); // ~5.7 in
+    chassis.moveToPoint(140, 93, 800,{.minSpeed=110}); // ~5.7 in
     chassis.waitUntilDone();
     telemetry::mark(2006);
     grab_now();
-    pros::delay(175);
-    elevator::set_lift_cm(35.0);
-    chassis.turnToPoint(120,83,800, {.forwards=false,.earlyExitRange=10});
+    pros::delay(150);
+    //elevator::set_lift_cm(35);
+    chassis.turnToPoint(125,83,800, {.forwards=false,.earlyExitRange=10});
     chassis.waitUntilDone();
-    elevator::park_arm(70);
+    elevator::park_arm(95);
     chassis.moveToPoint(120, 83, 800, {.forwards=false}); // ~16 deg
     chassis.turnToHeading(270,700);
-    chassis.moveToPoint(120,87.5,1100);
+    chassis.moveToPoint(120,85.5,1100);
+    chassis.waitUntilDone();
+    elevator::open_claw();
+    pros::delay(200);
+    // End of second pin scoring
+    elevator::home();
+    chassis.moveToPoint(120,84,500,{.forwards=false,.minSpeed=60,.earlyExitRange=2}); //really 1.5in back
+    chassis.moveToPoint(96,90,800,{.minSpeed=60,.earlyExitRange=15});
+    chassis.moveClawTo(96, 96, claw_reach, 1500, {.minSpeed = 1, .earlyExitRange = 0.5}); // moveClawTo (2026-12-12): claw straight onto pin (120, 120), no aim offset // claw on yellow pin (120, 120), note: Claw on yellow pin (120, 120). Snapped (robot at 113.7); RedSnacky stopped 0.75 in short, at 112.95, if the grab suffers. Mechanism: wait_homed() before the drive; claw::grab() within the last inch; the 100 ms lets the pneumatics bite before the arm whips back; then aim(stage(3)) while backing. Aim right -1 in (1 in to the robot's left as it drives in; -0.5 still landed a little right, run 126): at +1 the claw closed 1.5-2 in right of the pin (run 121; LemLib turns the robot toward the shifted spot, so the claw moves ~1.6-2x the aim), and the user saw it well right. Tune it on the field. Aim right 0 (2026-12-01, the user: cup-pins 0, wall pins -1, ram 80/127, every donut exit 6.)
+    telemetry::mark(2006);
+    grab_claw_near(103, 99.5);
+    chassis.waitUntilDone();
+    telemetry::mark(2007);
+    pros::delay(100);
+    elevator::park_arm(120);
+    chassis.moveToPoint(104, 104, 1200, {.minSpeed = 80});
+    chassis.turnToHeading(45, 500);
+    chassis.waitUntilDone();
+
+    /*
+        elevator::set_lift_cm(45.5);
+    chassis.moveToPoint(120, 104, 700, {.minSpeed = 25, .earlyExitRange = 1});
     chassis.waitUntilDone();
     pros::delay(150);
     elevator::open_claw();
-    // Stops here for now (2026-12-14).
+    /*
+    elevator::home();
+    chassis.moveToPoint(112, 112, 600, {.forwards = false, .minSpeed = 40, .earlyExitRange = 2});
+    chassis.turnToPoint(120, 120, 600);
+    chassis.moveClawTo(120, 120, claw_reach, 1200, {.earlyExitRange = 0.5});
+    grab_claw_near(120, 120);
+    chassis.waitUntilDone();
+    pros::delay(150);
+    elevator::home();
+    */
 }
 
 // Wall pin 1 grab test (2026-12-14), slot 1: from (120, 72) facing +Y straight to the grab, near head-on so the rails
