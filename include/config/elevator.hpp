@@ -182,10 +182,13 @@ inline constexpr float kBackPushHandoffDeg = 3.0f;
 inline constexpr int kBackPushPower = 27;
 
 // home(): within kHomeHandoffDeg of the home angle, push down at kHomePushPower until the arm has moved less than
-// kHomeStallDeg over kHomeStallWindowMs (or kHomePushTimeoutMs passes), then hold. Stalled within kRezeroWindowDeg of
-// the hard stop, the encoder is reset to it, so a slipped arm comes back right after every home.
+// kHomeStallDeg over kHomeStallWindowMs (or kHomePushTimeoutMs passes), then keep it pressed down at kHomeRestPower
+// until the next arm command: the counterbanding (2026-12-14) lifts the arm off the stop if it is only held. Stalled
+// within kRezeroWindowDeg of the hard stop, the encoder is reset to it, so a slipped arm comes back right after every
+// home. elevator::zero_arm() (at power-on) pushes the same way and always resets the encoder to the stop.
 inline constexpr float kHomeHandoffDeg = 2.0f;
 inline constexpr int kHomePushPower = -20;
+inline constexpr int kHomeRestPower = -20;
 inline constexpr float kHomeStallDeg = 0.5f;
 inline constexpr std::uint32_t kHomeStallWindowMs = 100;
 inline constexpr std::uint32_t kHomePushTimeoutMs = 1500;

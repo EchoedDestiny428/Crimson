@@ -129,11 +129,28 @@ void zero_lift() {
     lift::set_target_cm(0.0);
 }
 
-/** Auton and driver control: the arm holds its position, with its usual minimum push. */
+/**
+ * Zeroes the arm, blocking for up to cfg::arm::kHomePushTimeoutMs: pushed down onto its front hard stop until it
+ * stalls, it reads cfg::kArmHardstopDeg there, and stays pressed down onto the stop (the counterbanding lifts it off
+ * otherwise). While the robot is disabled the arm can't move, so this zeroes it where it rests.
+ */
+void zero_arm() {
+    arm::zero();
+}
+
+/**
+ * Auton and driver control: the arm holds its position, with its usual minimum push. An arm meant to be home (its
+ * target at or below cfg::kHomeArmDeg) is homed again instead, back down onto its hard stop and pressed there: it coasts
+ * while disabled, and the counterbanding lifts it off the stop.
+ */
 void enable() {
+    const bool home_arm = arm::target_deg() <= cfg::kHomeArmDeg;
     arm::set_hold(true);
     arm::set_min_power(-1.0f);
     arm::set_active_hold(false);
+    if (home_arm) {
+        arm::home(cfg::kHomeArmDeg);
+    }
 }
 
 /** Disabled: the arm coasts and the lift holds where it is. */

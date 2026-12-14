@@ -171,8 +171,8 @@ void bench_tune() {
 }
 
 /**
- * Runs once at power-on: devices, odometry, the elevator (and the lift's zero), the side toggles, the logger, the
- * screen and the camera.
+ * Runs once at power-on: devices, odometry, the elevator (and the lift's and arm's zeros), the side toggles, the
+ * logger, the screen and the camera.
  */
 void initialize() {
     controller.clear();
@@ -184,6 +184,7 @@ void initialize() {
     chassis.setPose(config::drivetrain::kStartXIn, config::drivetrain::kStartYIn, config::drivetrain::kStartHeadingDeg);
     elevator::init();
     elevator::zero_lift();
+    elevator::zero_arm();
     subsystems::side_toggle::init();
     telemetry::register_robot_fields();
     logger.start();

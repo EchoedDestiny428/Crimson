@@ -20,6 +20,7 @@ void move_steady(double deg, float max_speed_deg_s);
 void move_paced(double deg);
 void push_to_back_stop(float max_speed_deg_s);
 void home(double deg);
+void zero();
 bool homing();
 bool on_back_stop();
 bool is_settled();
