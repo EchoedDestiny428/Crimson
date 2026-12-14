@@ -42,12 +42,12 @@ void run() {
     release_when_arrived(); // only once the slam is down
     telemetry::mark(2004);
     pros::delay(200);
-    // Back to (119, 79.65), straight back off the goal (2026-12-14): the 42 deg turn to 312 slides the robot about
-    // (+2.06, -0.69) (42/50 of the 50 deg turn's below), onto the 312 line through the stop at (131, 90) at
-    // (121.06, 78.96); 17 in from the goal, clear of it (the turn clipped it from 13.6 in). Before: the driver line (run 188, 2026-12-13) starts at (120.8, 82.2), and the turn slides the
+    // Back to (119.82, 78.91) (2026-12-14): (119, 79.65) shifted 1.1 in right of the 312 line, where the turn to 312
+    // left the robot every run (1.10-1.20 in left of it, runs 249-251); 17 in from the goal, clear of it (the turn
+    // clipped it from 13.6 in). Before: the driver line (run 188, 2026-12-13) starts at (120.8, 82.2), and the turn slides the
     // robot off-centre: from (118.3, 81.63) runs 113/115 started the line at (120.7-120.8, 80.8), (+2.45, -0.82) for
     // the 50 deg turn to 320; the 55 deg turn to 325 about 10% more.
-    chassis.moveToPoint(119, 79.65, 650, {.forwards = false}); // ~9.4 in straight back; stops there
+    chassis.moveToPoint(119.82, 78.91, 700, {.forwards = false}); // ~10 in back; stops there
     chassis.waitUntilDone();
     telemetry::mark(2005);
 
@@ -63,13 +63,13 @@ void run() {
     // pushes holding that heading.
     elevator::aim({0.0, 48.0}); // 48 (2026-12-14; was 51), the lift at 0: it lifts only after the grab
     elevator::set_lift_power(-127); // forced down open-loop through the drive (2026-12-14), until the carry lift after the grip
-    chassis.turnToHeading(312, 400);        // ~42 deg, sliding onto the 312 line (312, 2026-12-14; was 315)
-    // The claw now has zip ties that knock the neighbouring pins over as it opens (2026-12-14): closed on the way in,
-    // a full stop at (131.67, 90.74) facing 312 (1 in deeper along the line than (131, 90), 2026-12-14; straight down
-    // the 312 line, then a hard HOLD brake), then it opens there and
-    // the rest goes on.
+    // The claw now has zip ties that knock the neighbouring pins over as it opens (2026-12-14): closed on the way in to
+    // a full stop at (131.67, 90.74) facing 312, then it opens there and the rest goes on. One moveToPose from the
+    // back-off, at most 60, arriving at the heading (2026-12-14): the point drive steered at the stop point and swung
+    // the heading 306-316 in its last 2 in (runs 249-251).
     elevator::close_claw();
-    claw_to_slowing(131.67, 90.74, [] { return 0.0f; }, 900, 0.3, 0, 0, 80); // ~15.9 in to (131.67, 90.74) and stopped dead
+    chassis.moveToPose(131.67, 90.74, 312, 1300, {.maxSpeed = 60}); // ~16 in, curving from facing +Y onto 312
+    chassis.waitUntilDone();
     elevator::open_claw(); // the zip ties knock the other pins over
     pros::delay(150);
     const double pin1_heading = face_point(142.29, 98.48, 350, -1.0); // facing the claw's end point, 1 deg left of it (2026-12-14)
