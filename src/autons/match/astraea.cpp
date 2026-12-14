@@ -38,11 +38,11 @@ void run() {
     release_when_arrived(); // only once the slam is down
     telemetry::mark(2004);
     pros::delay(350);
-    // Back to (115.89, 82.77): 2 in further down the line than (118.1, 83.1) (2026-12-14: the turn clipped the goal) and 1 in
+    // Back to (115.07, 82.20): 3 in further down the line than (118.1, 83.1) (2026-12-14: the turn clipped the goal) and 1 in
     // left of it, as the line below: the driver line (run 188, 2026-12-13) starts at (120.8, 82.2), and the turn slides the
     // robot off-centre: from (118.3, 81.63) runs 113/115 started the line at (120.7-120.8, 80.8), (+2.45, -0.82) for
     // the 50 deg turn to 320; the 55 deg turn to 325 about 10% more.
-    chassis.moveToPoint(115.89, 82.77, 600, {.forwards = false}); // ~6.5 in back; stops there
+    chassis.moveToPoint(115.07, 82.20, 650, {.forwards = false}); // ~7.5 in back; stops there
     chassis.waitUntilDone();
     telemetry::mark(2005);
 
