@@ -27,13 +27,13 @@ void run() {
     // Preload from the front onto red goal 2, square to it on the x = 119 line: to (119, 80), turn to face +Y (-90), straight in
     // to (119, 88), where the claw (chainbar 48 deg, lift 3 in up to hover) is over the goal; then the lift down and the
     // claw opens.
-    elevator::aim({util::in_to_cm(5.0), 48.0}); // hover 5 in up (2026-12-14; was 3)
+    elevator::aim({util::in_to_cm(6.5), 48.0}); // hover 6.5 in up (2026-12-14; was 3)
     chassis.moveToPoint(119, 80, 1000); // ~17 in, turning ~23 deg; stops there
     chassis.turnToHeading(-90, 600);                                           // ~67 deg
     chassis.moveToPoint(119, 87.5, 700);                                        // 7.5 in straight in (87.5, 2026-12-14; was 88)
     chassis.waitUntilDone();
     telemetry::mark(2003);
-    elevator::park_arm(45.0); // the chainbar 3 deg further down (48 -> 45, toward straight down in front) as the lift drops
+    elevator::park_arm(43.0); // the chainbar down with the slam, 48 -> 43 (2 deg more than 45, 2026-12-14)
     slam_preload(); // forced down at the lift's down power until it stalls on the post (2026-12-14), not just dropped
     release_when_arrived(); // only once the slam is down
     telemetry::mark(2004);
