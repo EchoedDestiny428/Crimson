@@ -57,15 +57,15 @@ void run() {
     // So (2026-12-14): 5 deg shallower, heading 320 (the old 320 line grabbed with the claw 2.2 in left), the last part
     // slow, and the heading held, not steered at a point (near the end a point drive turns a sideways miss into an
     // angle: 0.5 in off at 7 in out is 4 deg). The claw ends where the 325 line had it, (142.29, 98.48) (reach 9.57 in
-    // at arm 55): the robot's centre to (134.96, 92.33) along 320. Arm 48 with the lift forced down.
+    // at arm 55): the robot's centre to (134.96, 92.33) along 320. Arm 45 with the lift forced down.
     // 0.5 deg shallower again (2026-12-14), 319.5, the claw end kept: the centre to (135.01, 92.26). After the brake it
     // turns forcefully to face the claw's end point (so the claw runs straight at it from wherever it stopped), then
     // pushes holding that heading.
-    elevator::aim({0.0, 48.0}); // 48 (2026-12-14; was 51), the lift at 0: it lifts only after the grab
+    elevator::aim({0.0, 45.0}); // 45 (2026-12-14; was 48), the lift at 0: it lifts only after the grab
     elevator::set_lift_power(-127); // forced down open-loop through the drive (2026-12-14), until the carry lift after the grip
     // One moveToPose from the back-off all the way in, at most 60, the claw open, arriving facing 315 (2026-12-14; no
     // stop, open, realign or push). Deep: the claw aimed at (142.29, 98.48), ~2 in past where it grabbed in runs
-    // 249-251 (~(140.8, 97.1)), so the robot's centre at (136.08, 92.27) (reach 8.78 in at arm 48). It stops against
+    // 249-251 (~(140.8, 97.1)), so the robot's centre at (136.08, 92.27) (reach 8.78 in at arm 48; 8.39 at 45, so it ends 0.4 in less deep). It stops against
     // the pin short of that, so it runs to the timeout, then grabs.
     chassis.moveToPose(136.08, 92.27, 315, 1400, {.maxSpeed = 60}); // ~19 in, curving from facing +Y onto 315
     chassis.waitUntilDone();
@@ -97,7 +97,7 @@ void run() {
     chassis.moveToPoint(123.01, 64.74, 900, {.forwards = false}); // ~21 in back from the front score, facing +Y (off the 40.5 line as wall pin 1)
     chassis.waitUntilDone();
     telemetry::mark(2010);
-    elevator::aim({0.0, 48.0}); // 48 (2026-12-14; was 51), the lift at 0: it lifts only after the grab
+    elevator::aim({0.0, 45.0}); // 45 (2026-12-14; was 48), the lift at 0: it lifts only after the grab
     elevator::set_lift_power(-127); // forced down open-loop through the drive (2026-12-14), until the carry lift after the grip
     // As wall pin 1, 5.5 deg shallower at 40.5 with the claw where the 35 line had it, (143.43, 47.16): the centre to
     // (136.15, 53.38).
