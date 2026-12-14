@@ -42,11 +42,12 @@ void run() {
     release_when_arrived(); // only once the slam is down
     telemetry::mark(2004);
     pros::delay(200);
-    // Back to (117.53, 80.64), placed off the 319.5 line below as (115.89, 82.77) was off the 325 one (2 in further back
-    // than the driver line's (118.1, 83.1), where the turn clipped the goal): the driver line (run 188, 2026-12-13) starts at (120.8, 82.2), and the turn slides the
+    // Back to (119, 80.94), straight back off the goal (2026-12-14): the 45 deg turn to 315 slides the robot about
+    // (+2.2, -0.74) (0.9 of the 50 deg turn's below), onto the 315 line through the stop at (131, 90), y = x - 41, at
+    // (121.2, 80.2); 15.8 in from the goal, clear of it (the turn clipped it from 13.6 in). Before: the driver line (run 188, 2026-12-13) starts at (120.8, 82.2), and the turn slides the
     // robot off-centre: from (118.3, 81.63) runs 113/115 started the line at (120.7-120.8, 80.8), (+2.45, -0.82) for
     // the 50 deg turn to 320; the 55 deg turn to 325 about 10% more.
-    chassis.moveToPoint(117.53, 80.64, 550, {.forwards = false}); // ~7 in back; stops there
+    chassis.moveToPoint(119, 80.94, 600, {.forwards = false}); // ~8 in straight back; stops there
     chassis.waitUntilDone();
     telemetry::mark(2005);
 
@@ -62,11 +63,12 @@ void run() {
     // pushes holding that heading.
     elevator::aim({0.0, 53.0}); // 53 (2026-12-14; was 55), the lift at 0: it lifts only after the grab
     elevator::set_lift_power(-127); // forced down open-loop through the drive (2026-12-14), until the carry lift after the grip
-    chassis.turnToHeading(319.5, 400);      // ~50 deg, sliding onto the line
+    chassis.turnToHeading(315, 400);        // ~45 deg, sliding onto the 315 line
     // The claw now has zip ties that knock the neighbouring pins over as it opens (2026-12-14): closed on the way in,
-    // a full stop at (130, 87) (the point drive, then a hard HOLD brake), then it opens there and the rest goes on.
+    // a full stop at (131, 90) facing 315 (straight down the 315 line, then a hard HOLD brake), then it opens there and
+    // the rest goes on.
     elevator::close_claw();
-    claw_to_slowing(130, 87, [] { return 0.0f; }, 900, 0.3, 0, 0, 80); // to (130, 87) and stopped dead
+    claw_to_slowing(131, 90, [] { return 0.0f; }, 900, 0.3, 0, 0, 80); // ~13.9 in to (131, 90) and stopped dead
     elevator::open_claw(); // the zip ties knock the other pins over
     pros::delay(150);
     const double pin1_heading = face_point(142.29, 98.48, 350, -1.0); // facing the claw's end point, 1 deg left of it (2026-12-14)
