@@ -28,11 +28,11 @@ void run() {
     // to (119, 88), where the claw (chainbar 48 deg, lift 3 in up to hover) is over the goal; then the lift down and the
     // claw opens.
     elevator::aim({util::in_to_cm(6.5), 48.0}); // hover 6.5 in up (2026-12-14; was 3)
-    chassis.moveToPoint(119, 80, 1000); // ~17 in, turning ~23 deg; stops there
-    chassis.turnToHeading(-90, 600);                                           // ~67 deg
+    chassis.moveToPoint(119, 80, 800); // ~17 in, turning ~23 deg; stops there (timeouts trimmed 2026-12-14)
+    chassis.turnToHeading(-90, 450);                                           // ~67 deg
     // 9 in straight in to (119, 89) (2026-12-14). At least 20 power to within 0.3 in, then a brake: LemLib's own exit
     // (inside 1 in for 200 ms, where its push is ~9) stopped it up to an inch short, so 88 and 88.5 ended the same.
-    chassis.moveToPoint(119, 89, 800, {.minSpeed = 20, .earlyExitRange = 0.3});
+    chassis.moveToPoint(119, 89, 600, {.minSpeed = 20, .earlyExitRange = 0.3});
     chassis.waitUntilDone();
     left_motors.brake();
     right_motors.brake();
@@ -41,12 +41,12 @@ void run() {
     slam_preload(); // forced down at the lift's down power until it stalls on the post (2026-12-14), not just dropped
     release_when_arrived(); // only once the slam is down
     telemetry::mark(2004);
-    pros::delay(350);
+    pros::delay(200);
     // Back to (117.53, 80.64), placed off the 319.5 line below as (115.89, 82.77) was off the 325 one (2 in further back
     // than the driver line's (118.1, 83.1), where the turn clipped the goal): the driver line (run 188, 2026-12-13) starts at (120.8, 82.2), and the turn slides the
     // robot off-centre: from (118.3, 81.63) runs 113/115 started the line at (120.7-120.8, 80.8), (+2.45, -0.82) for
     // the 50 deg turn to 320; the 55 deg turn to 325 about 10% more.
-    chassis.moveToPoint(117.53, 80.64, 700, {.forwards = false}); // ~7 in back; stops there
+    chassis.moveToPoint(117.53, 80.64, 550, {.forwards = false}); // ~7 in back; stops there
     chassis.waitUntilDone();
     telemetry::mark(2005);
 
@@ -62,10 +62,10 @@ void run() {
     // pushes holding that heading.
     elevator::aim({0.0, 53.0}); // 53 (2026-12-14; was 55), the lift at 0: it lifts only after the grab
     elevator::set_lift_power(-127); // forced down open-loop through the drive (2026-12-14), until the carry lift after the grip
-    chassis.turnToHeading(319.5, 500);      // ~50 deg, sliding onto the line
-    claw_to_slowing(135.01, 92.26, [] { return 0.0f; }, 1300, 9.0, 0, 0, 80); // full speed to 9 in short, hard brake (HOLD, 80 ms)
-    const double pin1_heading = face_point(142.29, 98.48, 500); // facing the claw's end point
-    push_straight(pin1_heading, 20, 1500); // at 20 holding that heading until it's all the way in
+    chassis.turnToHeading(319.5, 400);      // ~50 deg, sliding onto the line
+    claw_to_slowing(135.01, 92.26, [] { return 0.0f; }, 900, 9.0, 0, 0, 80); // full speed to 9 in short, hard brake (HOLD, 80 ms)
+    const double pin1_heading = face_point(142.29, 98.48, 350); // facing the claw's end point
+    push_straight(pin1_heading, 20, 1200); // at 20 holding that heading until it's all the way in
     grab_now(); // the lift still forced down at 127 until the carry lift after the grip
     telemetry::mark(2006);
     pros::delay(100); // let the claw grip before backing out
@@ -74,23 +74,24 @@ void run() {
     // the wall pin from the front on top of the preload (2026-12-14): the arm straight out at 90, the claw 6 in above
     // where L1 puts it (the wall pin is grabbed low). L1 (lift 9.50 cm, arm 315, real 320) has the claw 30 cos 40 =
     // 22.98 cm below the pivot, so 13.48 cm below its height at lift 0; +6 in is 1.76 cm above. At 90 (real 95) the
-    // claw is 2.61 cm above the pivot, so the lift stays at 0 (0.85 cm high). The claw reaches 2.33 in further at
+    // claw is 2.61 cm above the pivot, so lift 0 already has it 0.85 cm high; the lift 1 in up on top of that
+    // (2026-12-14). The claw reaches 2.33 in further at
     // 90 than at the preload's 48, so it stops that much short of (119, 88): (119, 85.67). Then the claw opens.
-    chassis.moveToPoint(119, 78.59, 950, {.forwards = false}); // ~18.6 in back along the line
-    elevator::aim({0.0, 90.0});
+    chassis.moveToPoint(119, 78.59, 800, {.forwards = false}); // ~18.6 in back along the line
+    elevator::aim({util::in_to_cm(1.0), 90.0});
     chassis.waitUntilDone();
     telemetry::mark(2007);
-    chassis.turnToHeading(-90, 700); // ~55 deg
-    chassis.moveToPoint(119, 85.67, 700); // ~3.5 in straight in
+    chassis.turnToHeading(-90, 450); // ~50 deg
+    chassis.moveToPoint(119, 85.67, 550); // ~7 in straight in
     chassis.waitUntilDone();
     telemetry::mark(2008);
     release_when_arrived();
     telemetry::mark(2009);
-    pros::delay(350);
+    pros::delay(200);
 
     // Wall pin 2, at (141.8, 48): the driver line mirrored across y = 72. Back from the front score to (120.8, 61.8), turn to
     // 35, then straight at full speed to (134.2, 52.4); same three-way grab.
-    chassis.moveToPoint(123.01, 64.74, 1100, {.forwards = false}); // ~21 in back from the front score, facing +Y (off the 40.5 line as wall pin 1)
+    chassis.moveToPoint(123.01, 64.74, 900, {.forwards = false}); // ~21 in back from the front score, facing +Y (off the 40.5 line as wall pin 1)
     chassis.waitUntilDone();
     telemetry::mark(2010);
     elevator::aim({0.0, 53.0}); // 53 (2026-12-14; was 55), the lift at 0: it lifts only after the grab
@@ -98,9 +99,9 @@ void run() {
     // As wall pin 1, 5.5 deg shallower at 40.5 with the claw where the 35 line had it, (143.43, 47.16): the centre to
     // (136.15, 53.38).
     chassis.turnToHeading(40.5, 500);
-    claw_to_slowing(136.15, 53.38, [] { return 0.0f; }, 1300, 9.0, 0, 0, 80); // full speed to 9 in short, hard brake
-    const double pin2_heading = face_point(143.43, 47.16, 500); // facing the claw's end point
-    push_straight(pin2_heading, 20, 1500); // at 20 holding that heading until it's all the way in
+    claw_to_slowing(136.15, 53.38, [] { return 0.0f; }, 900, 9.0, 0, 0, 80); // full speed to 9 in short, hard brake
+    const double pin2_heading = face_point(143.43, 47.16, 350); // facing the claw's end point
+    push_straight(pin2_heading, 20, 1200); // at 20 holding that heading until it's all the way in
     grab_now();
     telemetry::mark(2011);
     pros::delay(100); // let the claw grip
