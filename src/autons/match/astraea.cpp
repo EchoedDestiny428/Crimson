@@ -57,11 +57,11 @@ void run() {
     // So (2026-12-14): 5 deg shallower, heading 320 (the old 320 line grabbed with the claw 2.2 in left), the last part
     // slow, and the heading held, not steered at a point (near the end a point drive turns a sideways miss into an
     // angle: 0.5 in off at 7 in out is 4 deg). The claw ends where the 325 line had it, (142.29, 98.48) (reach 9.57 in
-    // at arm 55): the robot's centre to (134.96, 92.33) along 320. Arm 51 with the lift forced down.
+    // at arm 55): the robot's centre to (134.96, 92.33) along 320. Arm 48 with the lift forced down.
     // 0.5 deg shallower again (2026-12-14), 319.5, the claw end kept: the centre to (135.01, 92.26). After the brake it
     // turns forcefully to face the claw's end point (so the claw runs straight at it from wherever it stopped), then
     // pushes holding that heading.
-    elevator::aim({0.0, 51.0}); // 51 (2026-12-14; was 53), the lift at 0: it lifts only after the grab
+    elevator::aim({0.0, 48.0}); // 48 (2026-12-14; was 51), the lift at 0: it lifts only after the grab
     elevator::set_lift_power(-127); // forced down open-loop through the drive (2026-12-14), until the carry lift after the grip
     chassis.turnToHeading(312, 400);        // ~42 deg, sliding onto the 312 line (312, 2026-12-14; was 315)
     // The claw now has zip ties that knock the neighbouring pins over as it opens (2026-12-14): closed on the way in,
@@ -101,7 +101,7 @@ void run() {
     chassis.moveToPoint(123.01, 64.74, 900, {.forwards = false}); // ~21 in back from the front score, facing +Y (off the 40.5 line as wall pin 1)
     chassis.waitUntilDone();
     telemetry::mark(2010);
-    elevator::aim({0.0, 51.0}); // 51 (2026-12-14; was 53), the lift at 0: it lifts only after the grab
+    elevator::aim({0.0, 48.0}); // 48 (2026-12-14; was 51), the lift at 0: it lifts only after the grab
     elevator::set_lift_power(-127); // forced down open-loop through the drive (2026-12-14), until the carry lift after the grip
     // As wall pin 1, 5.5 deg shallower at 40.5 with the claw where the 35 line had it, (143.43, 47.16): the centre to
     // (136.15, 53.38).
