@@ -64,7 +64,7 @@ void run() {
     elevator::set_lift_power(-127); // forced down open-loop through the drive (2026-12-14), until the carry lift after the grip
     chassis.turnToHeading(319.5, 400);      // ~50 deg, sliding onto the line
     claw_to_slowing(135.01, 92.26, [] { return 0.0f; }, 900, 11.0, 0, 0, 80); // full speed to 11 in short, hard brake (HOLD, 80 ms)
-    const double pin1_heading = face_point(142.29, 98.48, 350, -0.5); // facing the claw's end point, 0.5 deg left of it (2026-12-14)
+    const double pin1_heading = face_point(142.29, 98.48, 350, -1.0); // facing the claw's end point, 1 deg left of it (2026-12-14)
     push_straight(pin1_heading, 20, 1200); // at 20 holding that heading until it's all the way in
     grab_now(); // the lift still forced down at 127 until the carry lift after the grip
     telemetry::mark(2006);
@@ -100,7 +100,7 @@ void run() {
     // (136.15, 53.38).
     chassis.turnToHeading(40.5, 500);
     claw_to_slowing(136.15, 53.38, [] { return 0.0f; }, 900, 11.0, 0, 0, 80); // full speed to 11 in short, hard brake
-    const double pin2_heading = face_point(143.43, 47.16, 350, -0.5); // facing the claw's end point, 0.5 deg left of it as wall pin 1
+    const double pin2_heading = face_point(143.43, 47.16, 350, -1.0); // facing the claw's end point, 1 deg left of it as wall pin 1
     push_straight(pin2_heading, 20, 1200); // at 20 holding that heading until it's all the way in
     grab_now();
     telemetry::mark(2011);
