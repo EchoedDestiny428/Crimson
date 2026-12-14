@@ -232,7 +232,8 @@ float claw_distance(float x, float y, float (*reach)()) {
 /**
  * moveClawTo (x, y) at full speed until the claw is within slow_within_in of it, then the rest at slow_speed (done
  * within 0.5 in, as the pin drives). brake_ms > 0: in between, both sides brake in HOLD for that long (back to BRAKE
- * after), a hard stop before the slow part. Returns as soon as the slow part starts, so grab_claw_near() can follow.
+ * after), a hard stop before the slow part; slow_speed 0 stops there instead. Returns as soon as the slow part starts,
+ * so grab_claw_near() can follow.
  */
 void claw_to_slowing(float x, float y, float (*reach)(), int timeout, float slow_within_in, int slow_speed,
                      int slow_timeout, int brake_ms) {
@@ -247,7 +248,39 @@ void claw_to_slowing(float x, float y, float (*reach)(), int timeout, float slow
         pros::delay(brake_ms);
         chassis.setBrakeMode(pros::E_MOTOR_BRAKE_BRAKE);
     }
+    if (slow_speed <= 0) {
+        return;
+    }
     chassis.moveClawTo(x, y, reach, slow_timeout, {.maxSpeed = slow_speed, .minSpeed = 1, .earlyExitRange = 0.5});
+}
+
+/**
+ * Drives straight along `heading` at `power` (out of 127), holding the heading (2 power per degree off, no steering at
+ * a point), until it can't go further (under 0.1 in in 150 ms, after the first 300 ms) or timeout_ms. Then stops.
+ */
+void push_straight(double heading, int power, int timeout_ms) {
+    chassis.cancelMotion();
+    const std::uint32_t start = pros::millis();
+    lemlib::Pose window = chassis.getPose();
+    std::uint32_t window_ms = start;
+    while (pros::millis() - start < static_cast<std::uint32_t>(timeout_ms)) {
+        const lemlib::Pose pose = chassis.getPose();
+        const double off = util::wrap_signed_degrees(heading - pose.theta); // > 0: turn clockwise, the left side faster
+        const int turn = static_cast<int>(std::clamp(2.0 * off, -20.0, 20.0));
+        left_motors.move(power + turn);
+        right_motors.move(power - turn);
+        const std::uint32_t now = pros::millis();
+        if (now - window_ms >= 150) {
+            if (now - start >= 300 && std::hypot(pose.x - window.x, pose.y - window.y) < 0.1f) {
+                break;
+            }
+            window = pose;
+            window_ms = now;
+        }
+        pros::delay(kPollMs);
+    }
+    left_motors.move(0);
+    right_motors.move(0);
 }
 
 /**
