@@ -65,9 +65,10 @@ void run() {
     elevator::set_lift_power(-127); // forced down open-loop through the drive (2026-12-14), until the carry lift after the grip
     // One moveToPose from the back-off all the way in, at most 60, the claw open, arriving facing 315 (2026-12-14; no
     // stop, open, realign or push). Deep: the claw aimed at (142.29, 98.48), ~2 in past where it grabbed in runs
-    // 249-251 (~(140.8, 97.1)), so the robot's centre at (136.08, 92.27) (reach 8.78 in at arm 48; 8.39 at 45, so it ends 0.4 in less deep). It stops against
-    // the pin short of that, so it runs to the timeout, then grabs.
-    chassis.moveToPose(136.08, 92.27, 315, 1400, {.maxSpeed = 60}); // ~19 in, curving from facing +Y onto 315
+    // 249-251 (~(140.8, 97.1)), so the robot's centre at (136.08, 92.27) (reach 8.78 in at arm 48; 8.39 at 45, so it ends 0.4 in less deep);
+    // 2 in deeper along 315 again (2026-12-14), (137.49, 93.68). It stops against the pin short of that, so it runs to
+    // the timeout, then grabs.
+    chassis.moveToPose(137.49, 93.68, 315, 1400, {.maxSpeed = 60}); // ~21 in, curving from facing +Y onto 315
     chassis.waitUntilDone();
     grab_now(); // the lift still forced down at 127 until the carry lift after the grip
     telemetry::mark(2006);
