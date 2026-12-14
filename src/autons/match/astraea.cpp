@@ -118,4 +118,31 @@ void run() {
     // Stops here for now (2026-12-13).
 }
 
+// Wall pin 1 grab test (2026-12-14), slot 1: from (120, 72) facing +Y straight to the grab, near head-on so the rails
+// pass outside the neighbouring pins. The drivetrain is two 2.5 in rails 8 in apart with the 4 in claw between them,
+// its grip centre 2.5 in past the rail fronts at arm 49 (reach 8.9 in). Modelled clearances: at 356 the rails and jaws
+// pass both neighbours by ~0.6 in, and the robot's back clears red goal 2 by ~1 in; red goal 2 sits on a head-on line,
+// so the curve stays low (staging at (130.5, 86) facing 330, well below the goal) and turns onto 356 only in the last
+// ~10 in. The claw ends on the centre pin at ~(140.8, 97.0) (the logged grabs, runs 247-251): the centre at
+// (131.94, 96.08). Then the grab, and it stops.
+void run_pin_test() {
+    telemetry::route("pintest");
+    chassis.setPose(120, 72, -90);
+    elevator::open_claw();
+    elevator::set_arm_min_power(30);
+    elevator::set_arm_active_hold(true);
+    elevator::aim({0.0, 49.0});
+    elevator::set_lift_power(-127); // forced down open-loop until the carry lift after the grip
+    telemetry::mark(3001);
+    chassis.moveToPose(130.5, 86, 330, 1200, {.maxSpeed = 80, .minSpeed = 30, .earlyExitRange = 2}); // ~18 in, curving right
+    chassis.moveToPose(131.94, 96.08, 356, 1400, {.lead = 0.3, .maxSpeed = 40}); // ~10 in onto the pin, slow
+    chassis.waitUntilDone();
+    telemetry::mark(3002);
+    grab_now();
+    pros::delay(300);
+    telemetry::mark(3003);
+    elevator::set_arm_min_power(-1);
+    elevator::set_arm_active_hold(false);
+}
+
 }

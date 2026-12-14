@@ -24,6 +24,7 @@ namespace match::astraea {
 
 void setup();
 void run();
+void run_pin_test();
 
 }
 
