@@ -33,9 +33,9 @@ void run() {
     chassis.moveToPoint(119, 88, 700);                                          // 8 in straight in
     chassis.waitUntilDone();
     telemetry::mark(2003);
-    lift_to(0.0);
     elevator::park_arm(45.0); // the chainbar 3 deg further down (48 -> 45, toward straight down in front) as the lift drops
-    release_when_arrived();
+    slam_preload(); // forced down at the lift's down power until it stalls on the post (2026-12-14), not just dropped
+    release_when_arrived(); // only once the slam is down
     telemetry::mark(2004);
     pros::delay(350);
     // Back to (115.89, 82.77): 2 in further down the line than (118.1, 83.1) (2026-12-14: the turn clipped the goal) and 1 in

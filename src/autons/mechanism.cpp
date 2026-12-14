@@ -379,8 +379,9 @@ void score(const Score& how) {
     }
 }
 
-/** Opens the claw once ready (wait_ready), leaving the arm and lift where they are: the last pin of a run. */
+/** Opens the claw once any slam is down and ready (wait_ready), leaving the arm and lift where they are: the last pin of a run. */
 void release_when_arrived() {
+    wait_until([] { return !slamming.load(); }, kSlamMaxMs); // a slam first finishes forcing the lift down
     wait_ready(kReleaseReadyMaxMs);
     elevator::open_claw();
 }
