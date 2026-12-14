@@ -284,6 +284,47 @@ void push_straight(double heading, int power, int timeout_ms) {
 }
 
 /**
+ * Turns in place to face (x, y), forcefully: at least 25 power (3 per degree off, at most 60), not LemLib's turn,
+ * whose exit lets it stop short of a small correction. Done within 0.5 deg for 80 ms, or at timeout_ms; it brakes in
+ * HOLD inside that band (back to BRAKE after). Returns the heading it aimed at.
+ */
+double face_point(float x, float y, int timeout_ms) {
+    chassis.cancelMotion();
+    chassis.setBrakeMode(pros::E_MOTOR_BRAKE_HOLD);
+    const auto heading_to = [x, y] {
+        const lemlib::Pose pose = chassis.getPose(); // facing h points along (cos h, -sin h)
+        return util::wrap_degrees(util::rad_to_deg(std::atan2(-(y - pose.y), x - pose.x)));
+    };
+    const std::uint32_t start = pros::millis();
+    std::uint32_t within_since = 0;
+    double target = heading_to();
+    while (pros::millis() - start < static_cast<std::uint32_t>(timeout_ms)) {
+        target = heading_to();
+        const double off = util::wrap_signed_degrees(target - chassis.getPose().theta); // > 0: clockwise
+        const std::uint32_t now = pros::millis();
+        if (std::fabs(off) < 0.5) {
+            left_motors.brake();
+            right_motors.brake();
+            if (within_since == 0) {
+                within_since = now;
+            } else if (now - within_since >= 80) {
+                break;
+            }
+        } else {
+            within_since = 0;
+            const int power = static_cast<int>(std::copysign(std::clamp(3.0 * std::fabs(off), 25.0, 60.0), off));
+            left_motors.move(power);
+            right_motors.move(-power);
+        }
+        pros::delay(kPollMs);
+    }
+    left_motors.brake();
+    right_motors.brake();
+    chassis.setBrakeMode(pros::E_MOTOR_BRAKE_BRAKE);
+    return target;
+}
+
+/**
  * grab_near() for a moveClawTo drive: the same, but measured from the claw (reach() ahead of the robot's centre along
  * its facing; claw_reach() by default, claw_reach_at_arm() with the arm off its stop) to the pin at (x, y), grabbing
  * within within_in (1 in by default) of it. carry false: just close the claw, without grab_now()'s lift to the carry
