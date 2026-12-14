@@ -166,11 +166,16 @@ void grab_wait(bool carry) {
 /**
  * Runs alongside a drive at a pin and grabs on the first of three: the robot's centre within within_in of (x, y), the
  * robot stopped (under 0.1 in over 150 ms, after its first 200 ms), or the drive ending (its timeout or settle). The
- * lift goes to 0 first, as grab_near() does. carry false: just close the claw, without grab_now()'s lift to the carry
+ * lift goes to 0 first, as grab_near() does; with lift_down_power, it is pushed down open-loop at that power instead
+ * (until the carry lift after the grip). carry false: just close the claw, without grab_now()'s lift to the carry
  * height.
  */
-void grab_near_or_stopped(float x, float y, float within_in, bool carry) {
-    lift_to(0.0);
+void grab_near_or_stopped(float x, float y, float within_in, bool carry, int lift_down_power) {
+    if (lift_down_power > 0) {
+        elevator::set_lift_power(-lift_down_power);
+    } else {
+        lift_to(0.0);
+    }
     const std::uint32_t start = pros::millis();
     lemlib::Pose window = chassis.getPose();
     std::uint32_t window_ms = start;

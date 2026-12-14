@@ -53,11 +53,8 @@ void run() {
     elevator::aim({0.0, 55.0}); // 55 (2026-12-13; was 61.2), the lift at 0: it lifts only after the grab
     elevator::set_lift_power(-50); // forced down open-loop through the ram (2026-12-14), until the carry lift after the grip
     chassis.turnToHeading(325, 500);        // ~55 deg, sliding onto the line
-    // Tank ram (2026-12-13): both sides straight ahead at 80 along the heading it turned to, no steering, until it
-    // stops against the wall pin (at most 1.2 s), then grab (the lift rises after the grip). Unrammed, the line ends
-    // at (133.34, 92.83).
-    chassis.pushUntilStopped(true, 80, 1200);
-    grab_now();
+    chassis.moveToPoint(133.34, 92.83, 1000); // full speed, straight
+    grab_near_or_stopped(133.34, 92.83, 1.5, true, 50); // grab within 1.5 in, once it stops, or when the drive ends; lift forced down at 50
     chassis.waitUntilDone();
     telemetry::mark(2006);
     pros::delay(100); // let the claw grip before backing out
@@ -88,11 +85,8 @@ void run() {
     elevator::aim({0.0, 55.0}); // 55 (2026-12-13; was 61.2), the lift at 0: it lifts only after the grab
     elevator::set_lift_power(-50); // forced down open-loop through the ram (2026-12-14), until the carry lift after the grip
     chassis.turnToHeading(35, 500); // ~45 deg
-    // Tank ram (2026-12-13): both sides straight ahead at 80 along the heading it turned to, no steering, until it
-    // stops against the wall pin (at most 1.2 s), then grab (the lift rises after the grip). Unrammed, the line ends
-    // at (135.06, 53.63).
-    chassis.pushUntilStopped(true, 80, 1200);
-    grab_now();
+    chassis.moveToPoint(135.06, 53.63, 1000); // full speed, straight
+    grab_near_or_stopped(135.06, 53.63, 1.5, true, 50); // grab within 1.5 in, once it stops, or when the drive ends; lift forced down at 50
     chassis.waitUntilDone();
     telemetry::mark(2011);
     pros::delay(100); // let the claw grip
