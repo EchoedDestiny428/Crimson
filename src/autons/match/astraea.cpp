@@ -30,7 +30,7 @@ void run() {
     elevator::aim({util::in_to_cm(5.0), 48.0}); // hover 5 in up (2026-12-14; was 3)
     chassis.moveToPoint(119, 80, 1000); // ~17 in, turning ~23 deg; stops there
     chassis.turnToHeading(-90, 600);                                           // ~67 deg
-    chassis.moveToPoint(119, 88, 700);                                          // 8 in straight in
+    chassis.moveToPoint(119, 87.5, 700);                                        // 7.5 in straight in (87.5, 2026-12-14; was 88)
     chassis.waitUntilDone();
     telemetry::mark(2003);
     elevator::park_arm(45.0); // the chainbar 3 deg further down (48 -> 45, toward straight down in front) as the lift drops
@@ -48,16 +48,16 @@ void run() {
 
     // Wall pin on the driver line (run 188) shifted 1 in left (2026-12-14: of the three pins there it wants the centre
     // one, the claw's right side just missing the nearest and catching the centre one's right side): straight along
-    // heading 325 (-35) to (133.63, 92.42); unshifted, (120.8, 82.2) to (134.2, 91.6), 16.4 in (the turn now starts it
+    // heading 325 (-35) to (134.45, 92.99) (1 in deeper, 2026-12-14); unshifted, (120.8, 82.2) to (134.2, 91.6), 16.4 in (the turn now starts it
     // ~2 in further back); the driver went at full speed (the driver hit it at ~45 in/s and stopped dead); the line meets the pin's x 0.9 in left of
     // it. Arm 55 with the lift down.
     elevator::aim({0.0, 55.0}); // 55 (2026-12-13; was 61.2), the lift at 0: it lifts only after the grab
-    elevator::set_lift_power(-50); // forced down open-loop through the drive (2026-12-14), until the carry lift after the grip
+    elevator::set_lift_power(-127); // forced down open-loop through the drive (2026-12-14), until the carry lift after the grip
     chassis.turnToHeading(325, 500);        // ~55 deg, sliding onto the line
-    // Full speed on our own point drive (moveClawTo with no offset) until 5 in short, a hard brake (HOLD, 80 ms), then
+    // Full speed on our own point drive (moveClawTo with no offset) until 7 in short, a hard brake (HOLD, 80 ms), then
     // the last of it at 20 into the pin (2026-12-14)
-    claw_to_slowing(133.63, 92.42, [] { return 0.0f; }, 1300, 5.0, 20, 1000, 80);
-    grab_near_or_stopped(133.63, 92.42, 1.5, true, 50); // grab within 1.5 in, once it stops, or when the drive ends; lift forced down at 50
+    claw_to_slowing(134.45, 92.99, [] { return 0.0f; }, 1300, 7.0, 20, 1000, 80);
+    grab_near_or_stopped(134.45, 92.99, 1.5, true, 127); // grab within 1.5 in, once it stops, or when the drive ends; lift forced down at 127
     chassis.waitUntilDone();
     telemetry::mark(2006);
     pros::delay(100); // let the claw grip before backing out
@@ -86,10 +86,10 @@ void run() {
     chassis.waitUntilDone();
     telemetry::mark(2010);
     elevator::aim({0.0, 55.0}); // 55 (2026-12-13; was 61.2), the lift at 0: it lifts only after the grab
-    elevator::set_lift_power(-50); // forced down open-loop through the drive (2026-12-14), until the carry lift after the grip
+    elevator::set_lift_power(-127); // forced down open-loop through the drive (2026-12-14), until the carry lift after the grip
     chassis.turnToHeading(35, 500); // ~45 deg
-    claw_to_slowing(134.77, 53.22, [] { return 0.0f; }, 1300, 5.0, 20, 1000, 80); // as wall pin 1: fast, hard brake, last 5 in at 20
-    grab_near_or_stopped(134.77, 53.22, 1.5, true, 50); // grab within 1.5 in, once it stops, or when the drive ends; lift forced down at 50
+    claw_to_slowing(135.59, 52.65, [] { return 0.0f; }, 1300, 7.0, 20, 1000, 80); // as wall pin 1 (1 in deeper): fast, hard brake, last 7 in at 20
+    grab_near_or_stopped(135.59, 52.65, 1.5, true, 127); // grab within 1.5 in, once it stops, or when the drive ends; lift forced down at 127
     chassis.waitUntilDone();
     telemetry::mark(2011);
     pros::delay(100); // let the claw grip
