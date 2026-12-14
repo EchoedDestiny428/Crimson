@@ -11,7 +11,7 @@ namespace autons {
 
 namespace {
 
-constexpr std::string_view kDefaultRoutine = "Default";
+constexpr std::string_view kDefaultRoutine = "Astraea";
 
 struct Routine {
     const char* name;

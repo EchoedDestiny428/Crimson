@@ -29,7 +29,7 @@ void run() {
     // Preload onto red goal 2 from (124.5, 91) facing 226.5 (2026-12-14; (123.5, 98) drove into the goal and timed out
     // every run, 275-278). Hovering 6.5 in up at arm 45, then the lift slams it down and the claw opens.
     elevator::aim({util::in_to_cm(6.5), 45.0});
-    chassis.moveToPose(124.5, 91, 226.5, 1800); // ~16 in, curving from facing blue
+    chassis.moveToPose(122.5, 92.5, 226.5, 1800); // ~16 in, curving from facing blue
     chassis.waitUntilDone();
     telemetry::mark(2003);
     slam_preload(); // the lift forced down until it stalls on the post
@@ -39,17 +39,28 @@ void run() {
 
     // Straight back along 226.5 to (128.3, 87.1), turn to 310.7, in to (132.2, 91.2), then turn to 327 with the claw at
     // the wall pin, the arm at 45 the whole way.
-    elevator::park_arm(45.0);
+    elevator::park_arm(50);
     chassis.moveToPoint(128.3, 87.1, 700, {.forwards = false}); // ~5.4 in straight back
-    chassis.turnToHeading(310.7, 600); // ~84 deg
+    chassis.turnToPoint(132.7,91, 700); // ~84 deg
     chassis.waitUntilDone();
     telemetry::mark(2005);
-    chassis.moveToPoint(132.2, 91.2, 700); // ~5.7 in
-    chassis.turnToHeading(327, 500); // ~16 deg
+    chassis.moveToPoint(132.7, 91, 1500,{.minSpeed=45}); // ~5.7 in
+    chassis.turnToHeading(330, 800); // ~16 deg
+    chassis.moveToPoint(136, 91, 800,{.minSpeed=70}); // ~5.7 in
     chassis.waitUntilDone();
     telemetry::mark(2006);
-    elevator::set_arm_min_power(-1); // back to the usual minimum push
-    elevator::set_arm_active_hold(false);
+    grab_now();
+    pros::delay(175);
+    elevator::set_lift_cm(20.0);
+    chassis.turnToPoint(120,83,800, {.forwards=false,.earlyExitRange=10});
+    chassis.waitUntilDone();
+    elevator::park_arm(70);
+    chassis.moveToPoint(120, 83, 800, {.forwards=false}); // ~16 deg
+    chassis.turnToPoint(120,87,1100);
+    chassis.moveToPoint(120,87,1100);
+    chassis.waitUntilDone();
+    pros::delay(150);
+    elevator::open_claw();
     // Stops here for now (2026-12-14).
 }
 
