@@ -30,8 +30,12 @@ void run() {
     elevator::aim({util::in_to_cm(6.5), 48.0}); // hover 6.5 in up (2026-12-14; was 3)
     chassis.moveToPoint(119, 80, 1000); // ~17 in, turning ~23 deg; stops there
     chassis.turnToHeading(-90, 600);                                           // ~67 deg
-    chassis.moveToPoint(119, 88.5, 700);                                        // 8.5 in straight in (88.5, 2026-12-14)
+    // 9 in straight in to (119, 89) (2026-12-14). At least 20 power to within 0.3 in, then a brake: LemLib's own exit
+    // (inside 1 in for 200 ms, where its push is ~9) stopped it up to an inch short, so 88 and 88.5 ended the same.
+    chassis.moveToPoint(119, 89, 800, {.minSpeed = 20, .earlyExitRange = 0.3});
     chassis.waitUntilDone();
+    left_motors.brake();
+    right_motors.brake();
     telemetry::mark(2003);
     elevator::park_arm(43.0); // the chainbar down with the slam, 48 -> 43 (2 deg more than 45, 2026-12-14)
     slam_preload(); // forced down at the lift's down power until it stalls on the post (2026-12-14), not just dropped
@@ -59,7 +63,7 @@ void run() {
     elevator::aim({0.0, 53.0}); // 53 (2026-12-14; was 55), the lift at 0: it lifts only after the grab
     elevator::set_lift_power(-127); // forced down open-loop through the drive (2026-12-14), until the carry lift after the grip
     chassis.turnToHeading(319.5, 500);      // ~50 deg, sliding onto the line
-    claw_to_slowing(135.01, 92.26, [] { return 0.0f; }, 1300, 8.0, 0, 0, 80); // full speed to 8 in short, hard brake (HOLD, 80 ms)
+    claw_to_slowing(135.01, 92.26, [] { return 0.0f; }, 1300, 9.0, 0, 0, 80); // full speed to 9 in short, hard brake (HOLD, 80 ms)
     const double pin1_heading = face_point(142.29, 98.48, 500); // facing the claw's end point
     push_straight(pin1_heading, 20, 1500); // at 20 holding that heading until it's all the way in
     grab_now(); // the lift still forced down at 127 until the carry lift after the grip
@@ -94,7 +98,7 @@ void run() {
     // As wall pin 1, 5.5 deg shallower at 40.5 with the claw where the 35 line had it, (143.43, 47.16): the centre to
     // (136.15, 53.38).
     chassis.turnToHeading(40.5, 500);
-    claw_to_slowing(136.15, 53.38, [] { return 0.0f; }, 1300, 8.0, 0, 0, 80); // full speed to 8 in short, hard brake
+    claw_to_slowing(136.15, 53.38, [] { return 0.0f; }, 1300, 9.0, 0, 0, 80); // full speed to 9 in short, hard brake
     const double pin2_heading = face_point(143.43, 47.16, 500); // facing the claw's end point
     push_straight(pin2_heading, 20, 1500); // at 20 holding that heading until it's all the way in
     grab_now();
