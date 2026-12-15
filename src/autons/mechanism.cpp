@@ -2,6 +2,7 @@
 #include "config/elevator.hpp"
 #include "pros/rtos.hpp"
 #include "subsystems/side_toggle.hpp"
+#include "util/units.hpp"
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -184,6 +185,25 @@ void grab_near(float x, float y) {
         wait_until(lift_arrived, kLowerFirstMaxMs);
     }
     grab_now();
+}
+
+/** The claw's reach ahead of the robot's centre (in), for chassis.moveClawTo. */
+float claw_reach() {
+    return static_cast<float>(config::elevator::kClawReachIn);
+}
+
+/**
+ * The claw's reach (in) with the arm where it is now: kClawReachIn (measured on the hard stop) plus how much further
+ * the arm's end is out, kArmLengthCm * (sin(now) - sin(on the stop)). For moveClawTo with the arm off the stop, e.g. a
+ * front score.
+ */
+float claw_reach_at_arm() {
+    namespace cfg = config::elevator;
+    const float on_stop = lemlib::degToRad(static_cast<float>(cfg::kArmAtHardstopDeg));
+    const float now = lemlib::degToRad(
+        static_cast<float>(elevator::pose().arm_deg - cfg::kArmHardstopDeg + cfg::kArmAtHardstopDeg));
+    const float out_cm = static_cast<float>(cfg::kArmLengthCm) * (std::sin(now) - std::sin(on_stop));
+    return static_cast<float>(cfg::kClawReachIn) + util::cm_to_in(out_cm);
 }
 
 /**

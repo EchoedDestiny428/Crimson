@@ -23,6 +23,14 @@ inline constexpr double kArmVerticalDeg = 180.0;
 // Home: the arm swings to this angle, then is pushed onto the hard stop.
 inline constexpr double kHomeArmDeg = 30.0;
 
+// How far ahead of the robot's centre the claw grabs, with the arm on its hard stop (measured 2026-12-12 after the
+// rebuild, from new-new-robot): what moveClawTo steers by (autons::mech::claw_reach). With the arm raised for a wall
+// pin it reaches about 0.7 in further.
+inline constexpr double kClawReachIn = 5.25;
+// The arm's real angle from straight down on its hard stop (measured 2026-12-12), for how the reach changes with the
+// arm off the stop (autons::mech::claw_reach_at_arm). The encoder and presets still count from kArmHardstopDeg.
+inline constexpr double kArmAtHardstopDeg = 30.0;
+
 // The lift counts as arrived within this of its target.
 inline constexpr double kLiftArrivedCm = 1.5;
 

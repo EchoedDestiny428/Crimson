@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <limits>
 #include <optional>
+#include <utility>
 
 namespace crimson {
 
@@ -198,6 +199,115 @@ void Chassis::moveToPose(float x, float y, float theta, int timeout, lemlib::Mov
 void Chassis::moveToPoint(float x, float y, int timeout, lemlib::MoveToPointParams params, bool async) {
     const Point point = to_lemlib(x, y);
     lemlib::Chassis::moveToPoint(point.x, point.y, timeout, params, async);
+}
+
+/** Drives forwards until the claw, clawOffsetIn() ahead of the robot's centre, is on (x, y): moveOffsetTo(). */
+void Chassis::moveClawTo(float x, float y, std::function<float()> clawOffsetIn, int timeout, ClawPointParams params,
+                         bool async) {
+    moveOffsetTo(x, y, std::move(clawOffsetIn), true, timeout, params, async);
+}
+
+/**
+ * moveClawTo()'s worker: drives (forwards, or backwards when false) until the point offsetIn() ahead of the centre
+ * along the drive direction is on (x, y). Facing h in the field frame points along (cos h, -sin h). Each cycle,
+ * `along` is how far that point still is from (x, y) along the drive direction (negative: past it), and the heading
+ * error is how far the drive direction is from pointing at (x, y), left at 0 once (x, y) is within 2 in of the centre,
+ * where the bearing swings around. It ends on LemLib's lateral exits, the timeout, within earlyExitRange of the point,
+ * or (chaining, minSpeed > 0) once past a point that has been ahead: one that starts behind or beside the robot, such
+ * as driving off a goal facing away from the next pin, reads negative before the robot has turned to it. The drive is
+ * scaled by how well the robot faces the point (none 90 deg or more away), so a point behind it turns the robot in
+ * place instead of driving it backwards; minSpeed is the least forward power, and both sides scale down together past
+ * maxSpeed. Without minSpeed it stops the drive at the end.
+ */
+void Chassis::moveOffsetTo(float x, float y, std::function<float()> offsetIn, bool forwards, int timeout,
+                           ClawPointParams params, bool async) {
+    requestMotionStart();
+    if (!motionRunning) {
+        return;
+    }
+
+    if (async) {
+        pros::Task task([this, x, y, offsetIn, forwards, timeout, params] {
+            moveOffsetTo(x, y, offsetIn, forwards, timeout, params, false);
+        });
+        endMotion();
+        pros::delay(kPeriodMs);
+        return;
+    }
+
+    lateralPID.reset();
+    angularPID.reset();
+    lateralSmallExit.reset();
+    lateralLargeExit.reset();
+
+    const lemlib::Pose start_pose = getPose();
+    const float max_speed = static_cast<float>(params.maxSpeed);
+    const float travel = forwards ? 1.0f : -1.0f;
+    const std::uint32_t start_time = pros::millis();
+    distTraveled = 0;
+    bool was_ahead = false;
+
+    while (motionRunning && pros::millis() - start_time < static_cast<std::uint32_t>(timeout) &&
+           !lateralSmallExit.getExit() && !lateralLargeExit.getExit()) {
+        const lemlib::Pose pose = getPose();
+        distTraveled = std::hypot(pose.x - start_pose.x, pose.y - start_pose.y);
+
+        const float h = lemlib::degToRad(pose.theta);
+        const float dir_x = travel * std::cos(h);
+        const float dir_y = -travel * std::sin(h);
+        const float offset = offsetIn();
+        const float dx = x - pose.x;
+        const float dy = y - pose.y;
+        const float distance = std::hypot(dx, dy);
+        const float along = dx * dir_x + dy * dir_y - offset;
+        const float point_distance = std::hypot(x - (pose.x + offset * dir_x), y - (pose.y + offset * dir_y));
+
+        float heading_error = 0;
+        if (distance > 2.0f) {
+            float heading = lemlib::radToDeg(std::atan2(-dy, dx));
+            if (!forwards) {
+                heading += 180.0f;
+            }
+            heading_error = lemlib::angleError(heading, pose.theta, false);
+        }
+
+        lateralSmallExit.update(along);
+        lateralLargeExit.update(along);
+        if (params.earlyExitRange > 0 && point_distance < params.earlyExitRange) {
+            break;
+        }
+        if (along > 0) {
+            was_ahead = true;
+        } else if (params.minSpeed > 0 && was_ahead) {
+            break;
+        }
+
+        const float angular = std::clamp(angularPID.update(heading_error), -max_speed, max_speed);
+        const float facing = std::max(0.0f, static_cast<float>(std::cos(lemlib::degToRad(heading_error))));
+        float lateral = std::clamp(lateralPID.update(along), -max_speed, max_speed) * facing;
+        if (params.minSpeed > 0 && lateral > 0 && lateral < params.minSpeed) {
+            lateral = static_cast<float>(params.minSpeed);
+        }
+        lateral *= travel;
+
+        float left = lateral + angular;
+        float right = lateral - angular;
+        const float ratio = std::max(std::fabs(left), std::fabs(right)) / max_speed;
+        if (ratio > 1) {
+            left /= ratio;
+            right /= ratio;
+        }
+        drivetrain.leftMotors->move(static_cast<std::int32_t>(std::lround(left)));
+        drivetrain.rightMotors->move(static_cast<std::int32_t>(std::lround(right)));
+        pros::delay(kPeriodMs);
+    }
+
+    if (params.minSpeed == 0) {
+        drivetrain.leftMotors->move(0);
+        drivetrain.rightMotors->move(0);
+    }
+    distTraveled = -1;
+    endMotion();
 }
 
 /**
