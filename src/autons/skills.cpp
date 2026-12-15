@@ -77,7 +77,8 @@ void skills_loop_test_start() {
     telemetry::mark(1028);
     chassis.pushUntilStopped(true, 45, 350);
     telemetry::mark(1029);
-    elevator::close_claw(); // no carry lift: the arm and lift stay put until kLeaveLoaderMs after it leaves
+    elevator::close_claw(); // the arm stays put until kLeaveLoaderMs after it leaves
+    after(175, [] { lift_to(elevator::target().lift_cm + util::in_to_cm(1.5)); }); // 1.5 in up 175 ms after the grab
     pros::delay(kLoaderGripMs);
     telemetry::mark(1030);
 }
@@ -114,7 +115,8 @@ void skills_loop_test_left_loop() {
     telemetry::mark(2012);
     chassis.pushUntilStopped(true, 45, 350);
     telemetry::mark(2013);
-    elevator::close_claw(); // no carry lift: the arm and lift stay put until kLeaveLoaderMs after it leaves
+    elevator::close_claw(); // the arm stays put until kLeaveLoaderMs after it leaves
+    after(175, [] { lift_to(elevator::target().lift_cm + util::in_to_cm(1.5)); }); // 1.5 in up 175 ms after the grab
     pros::delay(kLoaderGripMs);
     telemetry::mark(2014);
 }
@@ -165,7 +167,8 @@ void skills_loop_test_transition() {
     chassis.moveClawTo(96, 96, claw_reach, 1500, {.minSpeed = 30, .earlyExitRange = 10.0}); // full speed until the claw is within 10 in
     chassis.moveClawTo(96, 96, claw_reach, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5}); // the rest at 30
     chassis.waitUntilDone();
-    grab_now();
+    elevator::close_claw();
+    after(175, [] { lift_to(elevator::target().lift_cm + util::in_to_cm(1.5)); }); // 1.5 in up 175 ms after the grab
     telemetry::mark(3018);
     pros::delay(100);
 
@@ -200,7 +203,8 @@ void skills_loop_test_transition() {
     chassis.moveClawTo(120, 120, claw_reach, 1500, {.minSpeed = 30, .earlyExitRange = 10.0}); // full speed until the claw is within 10 in
     chassis.moveClawTo(120, 120, claw_reach, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5}); // the rest at 30
     chassis.waitUntilDone();
-    grab_now();
+    elevator::close_claw();
+    after(175, [] { lift_to(elevator::target().lift_cm + util::in_to_cm(1.5)); }); // 1.5 in up 175 ms after the grab
     telemetry::mark(3020);
     pros::delay(100);
     chassis.turnToPoint(120, 96, 700, {.forwards = false});
@@ -226,7 +230,8 @@ void skills_loop_test_transition() {
     chassis.moveToPose(135.3, 132.5, 0, 750); // claw on red right loader (141.6, 132.5)
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 45, 350);
-    elevator::close_claw(); // no carry lift: the arm and lift stay put until kLeaveLoaderMs after it leaves
+    elevator::close_claw(); // the arm stays put until kLeaveLoaderMs after it leaves
+    after(175, [] { lift_to(elevator::target().lift_cm + util::in_to_cm(1.5)); }); // 1.5 in up 175 ms after the grab
     pros::delay(kLoaderGripMs);
     telemetry::mark(3036);
 }
@@ -263,7 +268,8 @@ void skills_loop_test_right_loop() {
     telemetry::mark(4012);
     chassis.pushUntilStopped(true, 45, 350);
     telemetry::mark(4013);
-    elevator::close_claw(); // no carry lift: the arm and lift stay put until kLeaveLoaderMs after it leaves
+    elevator::close_claw(); // the arm stays put until kLeaveLoaderMs after it leaves
+    after(175, [] { lift_to(elevator::target().lift_cm + util::in_to_cm(1.5)); }); // 1.5 in up 175 ms after the grab
     pros::delay(kLoaderGripMs);
     telemetry::mark(4014);
 }
