@@ -25,6 +25,7 @@ struct Aim {
 };
 
 void init();
+void zero_lift();
 void enable();
 void disable();
 
@@ -38,6 +39,7 @@ void when(std::function<bool()> ready, std::function<void()> action, std::uint32
 bool settled();
 bool wait_steady();
 double home_lift_cm();
+void set_rest_lift_cm(double cm);
 
 void set_lift_cm(double cm);
 void set_lift_power(int power);

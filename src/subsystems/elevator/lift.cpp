@@ -15,14 +15,18 @@ namespace cfg = config::elevator::lift;
 std::atomic<bool> manual{false};
 std::atomic<float> power_fraction_now{1.0f};
 
-/** Motor degrees for a lift height in cm. */
+/** Motor degrees for a lift height in cm: above the bottom, plus the string's slack (cfg::kSlackDeg) taken up first. */
 double to_motor_deg(double cm) {
-    return cm * config::elevator::kLiftMotorTurnsPerCm * 360.0;
+    const double deg = cm * config::elevator::kLiftMotorTurnsPerCm * 360.0;
+    return cm > 0.0 ? deg + cfg::kSlackDeg : deg;
 }
 
-/** Lift height in cm for a motor position in degrees. */
+/** Lift height in cm for a motor position in degrees: 0 while the motor is still in the slack. */
 double to_cm(double motor_deg) {
-    return motor_deg / 360.0 / config::elevator::kLiftMotorTurnsPerCm;
+    if (motor_deg > cfg::kSlackDeg) {
+        return (motor_deg - cfg::kSlackDeg) / 360.0 / config::elevator::kLiftMotorTurnsPerCm;
+    }
+    return motor_deg > 0.0 ? 0.0 : motor_deg / 360.0 / config::elevator::kLiftMotorTurnsPerCm;
 }
 
 /**
@@ -57,9 +61,9 @@ control::SmartMotor motor(lift_motors,
 
 }
 
-/** Brakes in HOLD and zeroes the lift where it is. */
+/** Brakes in BRAKE, not HOLD: the PID holds the height (the user, 2026-12-16). Zeroes the lift where it is. */
 void init() {
-    lift_motors.set_brake_mode_all(pros::E_MOTOR_BRAKE_HOLD);
+    lift_motors.set_brake_mode_all(pros::E_MOTOR_BRAKE_BRAKE);
     motor.reset();
 }
 
@@ -94,6 +98,13 @@ void hold(float power_fraction) {
 void set_manual(int power) {
     manual = true;
     motor.set_manual(power);
+}
+
+/** Declares the lift to be at `cm` now (re-zeroing its encoders), and holds there. */
+void set_height_cm(double cm) {
+    manual = false;
+    power_fraction_now = 1.0f;
+    motor.set_position(static_cast<float>(to_motor_deg(cm)));
 }
 
 /** Lift height now, in cm. */

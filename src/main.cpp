@@ -31,8 +31,8 @@ void stop_mechanisms() {
 }
 
 /**
- * Runs once at power-on: devices, odometry (at the selected auton's start), the elevator, the side toggles, the logger,
- * the screen and the camera.
+ * Runs once at power-on: devices, odometry (at the selected auton's start), the elevator (and the lift's zero at the
+ * bottom), the side toggles, the logger, the screen and the camera.
  */
 void initialize() {
     controller.clear();
@@ -43,6 +43,7 @@ void initialize() {
     subsystems::drive::calibrate();
     autons::place_at_start();
     elevator::init();
+    elevator::zero_lift();
     subsystems::side_toggle::init();
     telemetry::register_robot_fields();
     logger.start();
@@ -65,12 +66,15 @@ void competition_initialize() {
 /** Runs the selected auton. */
 void autonomous() {
     elevator::enable();
+    elevator::set_rest_lift_cm(0.0);
     autons::run_selected();
 }
 
 /**
- * Driver control: odometry back at the selected auton's start (not where the auton ended), the drive coasting, the
- * mechanisms and the HUD in their own tasks, the drive here on the main task.
+ * Driver control: odometry back at the selected auton's start (not where the auton ended), the drive coasting, the lift
+ * zeroed again at the bottom (at power-on the robot may be disabled, so that zero can't force it down) and then homed
+ * to its driver rest height (config::driver::kRestLiftCm; the carry height with a piece held), the mechanisms and the
+ * HUD in their own tasks, the drive here on the main task.
  */
 void opcontrol() {
     logger.begin_run("driver", false);
@@ -78,6 +82,9 @@ void opcontrol() {
     autons::place_at_start();
     chassis.setBrakeMode(pros::E_MOTOR_BRAKE_COAST);
     elevator::enable();
+    elevator::zero_lift();
+    elevator::set_rest_lift_cm(config::driver::kRestLiftCm);
+    elevator::home();
     util::start_driver_task("Mechanisms", update_mechanisms, stop_mechanisms);
     util::start_driver_task("HUD", display::controller_hud::update);
 

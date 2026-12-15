@@ -11,6 +11,9 @@ inline constexpr std::uint32_t kLoopMs = 20;
 // Side toggle power while Y is held (out of 127). Negative spins them the way Y has to.
 inline constexpr int kSideTogglePower = -127;
 
+// Driver control's home: the lift waits kRestLiftCm over the slack with the claw open (the user, 2026-12-16), after
+// the zero at driver start and on every home.
+inline constexpr double kRestLiftCm = 2.5;
 // Closing the claw (L2 or X) raises the lift to at least kClampLiftCm, kClampLiftDelayMs later, so the cup doesn't drag
 // on the floor; opening it puts the lift back if nothing has moved it more than kClampStillThereCm since.
 inline constexpr double kClampLiftCm = 5.0;

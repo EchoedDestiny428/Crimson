@@ -256,7 +256,7 @@ void goal_cycle() {
 
 /**
  * The claw opened or closed outside a score. At home, closing raises the lift to the carry height cfg::kCarryDelayMs
- * later; opening brings it straight back to 0.
+ * later; opening brings it straight back to the driver rest height (home_lift_cm(), as at driver start).
  */
 void claw_changed(bool at_home) {
     carry_at_ms = 0;
@@ -268,7 +268,7 @@ void claw_changed(bool at_home) {
         carry_at_ms = at == 0 ? 1 : at;
         carry_command = command_count();
     } else {
-        lift::set_target_cm(0.0, lift_cap);
+        lift::set_target_cm(home_lift_cm(), lift_cap);
     }
 }
 

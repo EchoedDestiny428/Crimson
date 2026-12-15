@@ -46,7 +46,7 @@ inline constexpr std::uint32_t kFloorClearMaxMs = 2000;
 // kSteadyDegPerS for kSteadyHoldMs, at most kSteadyTimeoutMs. At L7 the robot sways about once a second and the rate is
 // near 0 only briefly at each end of the sway, so holding 100 ms only passes once the sway is about 1 deg (~2 cm at the
 // claw). With the lift down it barely rocks, so the check is skipped.
-inline constexpr double kSteadyLiftCm = 15.0;
+inline constexpr double kSteadyLiftCm = 11.08;
 inline constexpr double kSteadyDegPerS = 2.0;
 inline constexpr std::uint32_t kSteadyHoldMs = 100;
 inline constexpr std::uint32_t kSteadyTimeoutMs = 1000;
@@ -62,17 +62,30 @@ namespace lift {
 inline constexpr float kP = 3.0f;
 inline constexpr float kI = 0.0f;
 inline constexpr float kD = 4.0f;
-// Brakes (HOLD) after kSettleTimeMs inside kSettleRangeDeg (~0.6 cm), or after kHoldTimeMs inside the wider
-// kHoldRangeDeg (~1.5 cm) instead of chattering around the target; it drives again only if it sags out of that range.
+// Brakes (HOLD) after kSettleTimeMs inside kSettleRangeDeg (~0.6 cm), or after kHoldTimeMs inside kHoldRangeDeg; it
+// drives again only if it sags out of that range. kHoldRangeDeg was 50 (~1.5 cm), wider than the 1 cm grab lift, so the
+// same height landed anywhere in 0-1.9 cm (runs 450-454); 20 jittered at 1 cm (run 456), so 30 (2026-12-16).
 inline constexpr float kSettleRangeDeg = 20.0f;
 inline constexpr std::uint32_t kSettleTimeMs = 100;
-inline constexpr float kHoldRangeDeg = 50.0f;
+inline constexpr float kHoldRangeDeg = 30.0f;
 inline constexpr std::uint32_t kHoldTimeMs = 1000;
-// The lift never comes down faster than this (70% of 127), in every mode.
-inline constexpr int kDownPower = 89;
+// The lift never comes down faster than this, in every mode: full power (2026-12-15, the user: "all moves -127";
+// was 89, 70% of 127). The preload slam drives down at it too.
+inline constexpr int kDownPower = 127;
+// Lift heights are real heights (2026-12-15, as new-new-robot): 0 is the bottom, the lift forced all the way down, and
+// going up the motor first takes up kSlackDeg of string slack before the lift rises, so every height above 0 is that
+// much more motor turn (lift::to_motor_deg); a height in cm is how far the lift has risen. 360 deg (the user,
+// 2026-12-16; 90, then 180 after L3 scored about 2 in low, then 315; new-new-robot measured 140). Heights from before,
+// counted from the lift's rest at power-on with the rise 130.8 deg above it, were 3.92 cm higher.
+inline constexpr double kSlackDeg = 360.0;
+// The zero (elevator::zero_lift(), at power-on): forced down at kDownPower until it moves less than kZeroStallDeg in
+// kZeroStallMs (at most kZeroTimeoutMs), and that bottom is 0.
+inline constexpr double kZeroStallDeg = 3.0;
+inline constexpr std::uint32_t kZeroStallMs = 100;
+inline constexpr std::uint32_t kZeroTimeoutMs = 1500;
 // A move's power cap below 1 (driver control) applies above kHighSlowAboveCm, easing in over the kHighSlowRampCm below
 // it, so the lift slows gradually instead of stopping hard.
-inline constexpr double kHighSlowAboveCm = 33.8;
+inline constexpr double kHighSlowAboveCm = 29.88;
 inline constexpr double kHighSlowRampCm = 6.0;
 
 }

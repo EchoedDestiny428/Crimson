@@ -337,6 +337,22 @@ double preload_lift_cm(Goal goal) {
     return kPreloadLiftCm;
 }
 
+/**
+ * A goal back-in's slow speed (out of 127) with the piece carried at lift_cm: 1 / speed^2 linear in the height through
+ * (kEntryLowLiftCm, kEntryLowSpeed) and (kEntryHighLiftCm, kEntryHighSpeed), clamped to [kEntryHighSpeed,
+ * kEntryLowSpeed].
+ */
+float entry_speed(double lift_cm) {
+    const double low = 1.0 / (static_cast<double>(kEntryLowSpeed) * kEntryLowSpeed);
+    const double high = 1.0 / (static_cast<double>(kEntryHighSpeed) * kEntryHighSpeed);
+    const double t = (lift_cm - kEntryLowLiftCm) / (kEntryHighLiftCm - kEntryLowLiftCm);
+    const double inverse_square = low + t * (high - low);
+    if (inverse_square <= low) {
+        return kEntryLowSpeed;
+    }
+    return std::clamp(static_cast<float>(1.0 / std::sqrt(inverse_square)), kEntryHighSpeed, kEntryLowSpeed);
+}
+
 /** Swings the preload to its scoring angle with the lift to lift_cm, in one steady swing. Returns at once. */
 void swing_preload(double lift_cm) {
     elevator::aim({lift_cm, kPreloadArmDeg}, kPreloadSwing);
@@ -348,9 +364,10 @@ bool preload_ready() {
 }
 
 /**
- * Starts the preload slam in the background and returns at once: the lift driven down at its down power until it
- * stalls (moving under kSlamStillCm for kSlamStallMs, kSlamMaxMs at most), which with this stringing forces it down
- * onto the post, then held there. score() waits for it to finish before the claw opens.
+ * Starts the preload slam in the background and returns at once: the lift driven down at its down power
+ * (config::elevator::lift::kDownPower) until it stalls (moving under kSlamStillCm for kSlamStallMs, kSlamMaxMs at
+ * most), which with this stringing forces it down onto the post, then held there. score() waits for it to finish
+ * before the claw opens.
  */
 void slam_preload() {
     slamming = true;

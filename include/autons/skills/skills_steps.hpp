@@ -19,6 +19,13 @@ inline constexpr std::uint32_t kWallPinAimDelayMs = 500;
 inline constexpr std::uint32_t kSlamSwingDelayMs = 350;
 // The claw's bite on a loader pin.
 inline constexpr std::uint32_t kLoaderGripMs = 150;
+// A loader grab (skills with no donut, the user 2026-12-15): kLoaderLiftDelayMs after the claw closes
+// (kGoal2PinLiftDelayMs for the pin it carries to red goal 2) the lift goes up kLoaderCarryLiftCm, and
+// kLoaderLiftWaitMs later the robot leaves.
+inline constexpr std::uint32_t kLoaderLiftDelayMs = 250;
+inline constexpr std::uint32_t kGoal2PinLiftDelayMs = 750;
+inline constexpr double kLoaderCarryLiftCm = util::in_to_cm(1.0);
+inline constexpr std::uint32_t kLoaderLiftWaitMs = 500;
 // The arm homes once the robot drives below this y.
 inline constexpr float kHomeBelowY = 30.0f;
 // The preloads go this much over mechanism's preload height.

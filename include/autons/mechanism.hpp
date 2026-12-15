@@ -27,15 +27,22 @@ inline constexpr std::uint32_t kGripMs = 150;
 // The arm's angle for a wall pin: lifted off its front hard stop so the claw clears the pin's holder.
 inline constexpr double kWallPinArmDeg = 32.5;
 
-// The preload: its lift over an alliance goal, the extra over a neutral and a center goal, its arm angle, and its
-// swing.
-inline constexpr double kPreloadLiftCm = 7.5;
+// The preload: its lift over an alliance goal (a real height: 7.5 cm from the lift's rest before 2026-12-15), the
+// extra over a neutral and a center goal, its arm angle, and its swing.
+inline constexpr double kPreloadLiftCm = 3.58;
 inline constexpr double kNeutralGoalExtraCm = 6.4;
 inline constexpr double kCenterGoalExtraCm = 14.0;
 inline constexpr double kPreloadArmDeg = 311.0;
 inline constexpr float kPreloadSwingDegPerS = 280.0f;
 inline constexpr Aim kPreloadSwing{.steady_deg_per_s = kPreloadSwingDegPerS};
 inline constexpr Aim kBackStopSwing{.steady_deg_per_s = kPreloadSwingDegPerS, .onto_back_stop = true};
+// A goal back-in's slow part runs at entry_speed(the lift height it carries the piece at): the stop's jolt goes like
+// speed^2 * height, so 1 / speed^2 runs in a straight line from kEntryLowSpeed at kEntryLowLiftCm (the skills preload
+// swing, kPreloadLiftCm + 0.5 in) to kEntryHighSpeed at kEntryHighLiftCm (alliance L6), clamped between the two.
+inline constexpr double kEntryLowLiftCm = 4.85;
+inline constexpr float kEntryLowSpeed = 80.0f;
+inline constexpr double kEntryHighLiftCm = 38.80;
+inline constexpr float kEntryHighSpeed = 40.0f;
 // A high swing in two moves so it doesn't overshoot or jerk the robot: vertical first, then once the lift is 75% up
 // and 100 ms more, on at a steady 120 deg/s.
 inline constexpr Aim kTwoMoveSwing{.via_arm_deg = 180.0,
@@ -87,6 +94,7 @@ void flick_side_toggles();
 void drop_at_deadline(std::uint32_t end_ms);
 
 double preload_lift_cm(Goal goal);
+float entry_speed(double lift_cm);
 void swing_preload(double lift_cm);
 bool preload_ready();
 void slam_preload();

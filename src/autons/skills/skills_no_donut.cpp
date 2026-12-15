@@ -1,5 +1,4 @@
 #include "autons/skills/skills_steps.hpp"
-#include "config/elevator.hpp"
 #include <cmath>
 
 namespace autons::skills::no_donut {
@@ -29,7 +28,7 @@ void skills_no_donut_start() {
     telemetry::mark(1003);
     chassis.cancelMotion();
     telemetry::mark(1004);
-    chassis.moveToPoint(120, 48, 1300, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // last 80%
+    chassis.moveToPoint(120, 48, 1300, {.forwards = false, .maxSpeed = entry_speed(preload_lift_cm(Goal::Neutral) + kSkillsPreloadRaiseCm), .minSpeed = 1, .earlyExitRange = 8}); // last 80%
     telemetry::mark(1005);
     chassis.waitUntilDone();
     telemetry::mark(1006);
@@ -44,24 +43,28 @@ void skills_no_donut_start() {
     telemetry::mark(1009);
     chassis.moveToPoint(132, 36, 1050, {.forwards = false, .minSpeed = 40, .earlyExitRange = 4}); // note: skills-no-donut (2026-12-15): back down the x = 132 line, steering as it goes (no turn in place)
     telemetry::mark(1010);
-    chassis.moveToPoint(110, 15, 1500, {.forwards = false}); // note: skills-no-donut (2026-12-15): back through the flower at (120, 24) without stopping at (132, 36)
+    chassis.moveToPoint(110, 17, 1500, {.forwards = false, .maxSpeed = 80}); // note: skills-no-donut (2026-12-15): back through the flower at (120, 24) without stopping at (132, 36)
     telemetry::mark(1011);
     home_when_below_y(kHomeBelowY);
+    chassis.turnToHeading(0, 650, {.minSpeed = 1, .earlyExitRange = 3});
+    telemetry::mark(1012);
     wait_claw_low();
     lift_to(kSkillsLoaderLiftCm);
-    chassis.moveToPose(135.3, 13.75, 0, 950); // claw on red left loader (141.6, 13.8), note: skills-no-donut (2026-12-15): one curve into the left loader, square at the end (no turn in place first)
-    telemetry::mark(1012);
-    chassis.waitUntilDone();
+    chassis.moveToPose(135.3, 14.75, 0, 950); // claw on red left loader (141.6, 14.75), note: skills-no-donut (2026-12-15): into the left loader, square, after turning to face it at (110, 17)
     telemetry::mark(1013);
-    chassis.pushUntilStopped(true, 45, 350);
+    chassis.waitUntilDone();
     telemetry::mark(1014);
-    elevator::close_claw();
-    pros::delay(kLoaderGripMs);
+    chassis.pushUntilStopped(true, 45, 350);
     telemetry::mark(1015);
+    elevator::close_claw();
+    pros::delay(kLoaderLiftDelayMs);
+    lift_to(kLoaderCarryLiftCm);
+    pros::delay(kLoaderLiftWaitMs);
+    telemetry::mark(1016);
 }
 
 // skills-no-donut/left loop
-void skills_no_donut_left_loop(int level) {
+void skills_no_donut_left_loop(int level, std::uint32_t lift_delay_ms) {
     chassis.moveToPoint(120, 48, 1600, {.forwards = false}); // goal 1, note: Slowdown 0.5 at 30/127 (was 0.4 at 40): in runs 149/150 the robot reached goal 1a ~1.3 s after leaving the loader at 13-19 in/s with the arm still swinging, and wobbled (the user: "we hit the goal a bit too fast"); this arrives ~0.4 s later and gentler, after the arm has settled. Timeout 1600 (was 1200) so the slower slow part (~1.2 s) isn't cut short. No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
     telemetry::mark(2001);
     aim_score_after(level, Goal::Neutral, kLeaveLoaderMs);
@@ -69,14 +72,14 @@ void skills_no_donut_left_loop(int level) {
     telemetry::mark(2002);
     chassis.cancelMotion();
     telemetry::mark(2003);
-    chassis.moveToPoint(120, 48, 1600, {.forwards = false, .maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 8}); // last 50%
+    chassis.moveToPoint(120, 48, 1600, {.forwards = false, .maxSpeed = entry_speed(elevator::preset(level, Goal::Neutral).lift_cm), .minSpeed = 1, .earlyExitRange = 8}); // last 50%
     telemetry::mark(2004);
     chassis.waitUntilDone();
     telemetry::mark(2005);
     chassis.setPoseFromGoal(120, 48, {.distance = 7.17});
     telemetry::mark(2006);
     score(goal1_score(level));
-    chassis.moveToPoint(125.9, 14, 1150, {.minSpeed = 1, .earlyExitRange = 2.5}); // note: Ends 2.5 in early (then the 150 ms settle) instead of waiting for LemLib's settle; turn timeout 350 (it always stopped ~2 deg short and ran to its timeout; the loader drive squares it). y 14 (was 13, 2026-12-04): it settled 0.6-0.7 in past in run 170.
+    chassis.moveToPoint(125.9, 15, 1150, {.minSpeed = 1, .earlyExitRange = 2.5}); // note: Ends 2.5 in early (then the 150 ms settle) instead of waiting for LemLib's settle; turn timeout 350 (it always stopped ~2 deg short and ran to its timeout; the loader drive squares it). y 14 (was 13, 2026-12-04): it settled 0.6-0.7 in past in run 170.
     telemetry::mark(2007);
     chassis.waitUntilDone();
     telemetry::mark(2008);
@@ -86,20 +89,21 @@ void skills_no_donut_left_loop(int level) {
     telemetry::mark(2009);
     chassis.turnToHeading(0, 350, {.minSpeed = 1, .earlyExitRange = 3});
     telemetry::mark(2010);
-    chassis.moveToPose(135.3, 13.75, 0, 650); // claw on red left loader (141.6, 13.8), note: Loader drive cut at 650 ms, about 5 in out (runs 31/34: 5 in out at 0.59-0.60 s), then chassis.pushUntilStopped at 45/127 finishes it. Before, LemLib crept the last inches to the timeout. Wait 100 ms for the claw grab (was 250; the user, 2026-12-01).
+    chassis.moveToPose(135.3, 14.75, 0, 650); // claw on red left loader (141.6, 14.75), note: Loader drive cut at 650 ms, about 5 in out (runs 31/34: 5 in out at 0.59-0.60 s), then chassis.pushUntilStopped at 45/127 finishes it. Before, LemLib crept the last inches to the timeout. Wait 100 ms for the claw grab (was 250; the user, 2026-12-01).
     telemetry::mark(2011);
     chassis.waitUntilDone();
     telemetry::mark(2012);
     chassis.pushUntilStopped(true, 45, 350);
     telemetry::mark(2013);
     elevator::close_claw();
-    pros::delay(kLoaderGripMs);
+    pros::delay(lift_delay_ms);
+    lift_to(kLoaderCarryLiftCm);
+    pros::delay(kLoaderLiftWaitMs);
     telemetry::mark(2014);
 }
 
 // skills-no-donut/transition
 void skills_no_donut_transition() {
-    after(kLeaveLoaderMs, [] { lift_to(config::elevator::kSwingCarryLiftCm); });
     chassis.moveToPoint(128.5, 13, 900, {.forwards = false});
     telemetry::mark(3001);
     chassis.turnToHeading(65, 800, {.minSpeed = 1, .earlyExitRange = 3});
@@ -115,7 +119,7 @@ void skills_no_donut_transition() {
     telemetry::mark(3006);
     chassis.cancelMotion();
     telemetry::mark(3007);
-    chassis.moveToPoint(115, 96, 700, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 11.5}); // last 78%
+    chassis.moveToPoint(115, 96, 700, {.forwards = false, .maxSpeed = entry_speed(kPreloadLiftCm + kSkillsPreloadRaiseCm), .minSpeed = 1, .earlyExitRange = 11.5}); // last 78%
     telemetry::mark(3008);
     chassis.waitUntilDone();
     telemetry::mark(3009);
@@ -148,7 +152,7 @@ void skills_no_donut_transition() {
     aim_score(2, Goal::Alliance);
     chassis.waitUntil(7.08);
     chassis.cancelMotion();
-    chassis.moveToPoint(120, 96, 550, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8});
+    chassis.moveToPoint(120, 96, 550, {.forwards = false, .maxSpeed = entry_speed(elevator::preset(2, Goal::Alliance).lift_cm), .minSpeed = 1, .earlyExitRange = 8});
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
     telemetry::mark(3019);
@@ -156,7 +160,7 @@ void skills_no_donut_transition() {
     {
         const lemlib::Pose at = chassis.getPose();
         const float h = lemlib::degToRad(at.theta);
-        chassis.moveToPoint(at.x + 6.0f * std::cos(h), at.y - 6.0f * std::sin(h), 600);
+        chassis.moveToPoint(at.x + 9.0f * std::cos(h), at.y - 9.0f * std::sin(h), 800);
     }
     chassis.waitUntilDone();
     wait_claw_low();
@@ -164,8 +168,8 @@ void skills_no_donut_transition() {
     chassis.turnToPoint(108, 112, 700);
     chassis.moveToPoint(108, 112, 900, {.minSpeed = 30, .earlyExitRange = 2});
     chassis.turnToPoint(120, 120, 600);
-    chassis.moveClawTo(120, 120, claw_reach, 1500, {.minSpeed = 30, .earlyExitRange = 10.0});
-    chassis.moveClawTo(120, 120, claw_reach, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.moveClawTo(120, 120, [] { return claw_reach() + 0.5f; }, 1500, {.minSpeed = 30, .earlyExitRange = 10.0});
+    chassis.moveClawTo(120, 120, [] { return claw_reach() + 0.5f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(5.0); });
@@ -176,23 +180,24 @@ void skills_no_donut_transition() {
     aim_score(3, Goal::Alliance);
     chassis.waitUntil(5.31);
     chassis.cancelMotion();
-    chassis.moveToPoint(120, 96, 550, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8});
+    chassis.moveToPoint(120, 96, 550, {.forwards = false, .maxSpeed = entry_speed(elevator::preset(3, Goal::Alliance).lift_cm), .minSpeed = 1, .earlyExitRange = 8});
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
     telemetry::mark(3021);
     score(kSkillsL3Score);
-    chassis.moveToPoint(124, 131.5, 1350, {.minSpeed = 1, .earlyExitRange = 2.5});
+    chassis.moveToPoint(120, 131.5, 1350);
     telemetry::mark(3029);
     chassis.waitUntilDone();
     wait_claw_low();
     lift_to(kSkillsLoaderLiftCm);
-    pros::delay(150);
     chassis.turnToHeading(0, 900, {.minSpeed = 1, .earlyExitRange = 3});
-    chassis.moveToPose(135.3, 132.5, 0, 750); // claw on red right loader (141.6, 132.5)
+    chassis.moveToPose(135.3, 133.5, 0, 750); // claw on red right loader (141.6, 133.5)
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 45, 350);
     elevator::close_claw();
-    pros::delay(kLoaderGripMs);
+    pros::delay(kLoaderLiftDelayMs);
+    lift_to(kLoaderCarryLiftCm);
+    pros::delay(kLoaderLiftWaitMs);
     telemetry::mark(3036);
 }
 
@@ -205,31 +210,32 @@ void skills_no_donut_right_loop(int level) {
     telemetry::mark(4002);
     chassis.cancelMotion();
     telemetry::mark(4003);
-    chassis.moveToPoint(120, 96, 1600, {.forwards = false, .maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 8}); // last 50%
+    chassis.moveToPoint(120, 96, 1600, {.forwards = false, .maxSpeed = entry_speed(elevator::preset(level, Goal::Alliance).lift_cm), .minSpeed = 1, .earlyExitRange = 8}); // last 50%
     telemetry::mark(4004);
     chassis.waitUntilDone();
     telemetry::mark(4005);
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
     telemetry::mark(4006);
     score(kSkillsScore);
-    chassis.moveToPoint(124, 131.5, 1350, {.minSpeed = 1, .earlyExitRange = 2.5}); // note: Ends 2.5 in early (then the 150 ms settle) instead of waiting for LemLib's settle. y 131.5 (was 131, 2026-12-04): moved with the bottom loader (offset -0.5, y 132.5), so the drive in stays square.
+    chassis.moveToPoint(120, 131.5, 1350); // note: settles on the spot (no early exit), so it doesn't coast past before the turn (run 443: 1.8 in past, the corner on the wall)
     telemetry::mark(4007);
     chassis.waitUntilDone();
     telemetry::mark(4008);
     wait_claw_low();
     lift_to(kSkillsLoaderLiftCm);
-    pros::delay(150);
     telemetry::mark(4009);
     chassis.turnToHeading(0, 900, {.minSpeed = 1, .earlyExitRange = 3});
     telemetry::mark(4010);
-    chassis.moveToPose(135.3, 132.5, 0, 750); // claw on red right loader (141.6, 132.5), note: Loader drive cut at 750 ms, about 5 in out (runs 31/34: 5 in out at 0.70-0.71 s), then chassis.pushUntilStopped at 45/127 finishes it. Before, LemLib crept the last inches to the timeout. Wait 100 ms for the claw grab (was 250; the user, 2026-12-01).
+    chassis.moveToPose(135.3, 133.5, 0, 750); // claw on red right loader (141.6, 133.5), note: Loader drive cut at 750 ms, about 5 in out (runs 31/34: 5 in out at 0.70-0.71 s), then chassis.pushUntilStopped at 45/127 finishes it. Before, LemLib crept the last inches to the timeout. Wait 100 ms for the claw grab (was 250; the user, 2026-12-01).
     telemetry::mark(4011);
     chassis.waitUntilDone();
     telemetry::mark(4012);
     chassis.pushUntilStopped(true, 45, 350);
     telemetry::mark(4013);
-    grab_now();
-    pros::delay(kLoaderGripMs);
+    elevator::close_claw();
+    pros::delay(kLoaderLiftDelayMs);
+    lift_to(kLoaderCarryLiftCm);
+    pros::delay(kLoaderLiftWaitMs);
     telemetry::mark(4014);
 }
 
@@ -253,7 +259,7 @@ void skills_no_donut_ending() {
     telemetry::mark(5007);
     chassis.cancelMotion();
     telemetry::mark(5008);
-    chassis.moveToPoint(72, 72, 900, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // last 95%
+    chassis.moveToPoint(72, 72, 900, {.forwards = false, .maxSpeed = entry_speed(preload_lift_cm(Goal::Center)), .minSpeed = 1, .earlyExitRange = 8}); // last 95%
     telemetry::mark(5009);
     chassis.waitUntilDone();
     telemetry::mark(5010);
@@ -272,7 +278,7 @@ void skills_no_donut_ending() {
     telemetry::mark(5014);
     chassis.cancelMotion();
     telemetry::mark(5015);
-    chassis.moveToPoint(72, 72, 950, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // last 64%
+    chassis.moveToPoint(72, 72, 950, {.forwards = false, .maxSpeed = entry_speed(elevator::preset(2, Goal::Center).lift_cm), .minSpeed = 1, .earlyExitRange = 8}); // last 64%
     telemetry::mark(5016);
     chassis.waitUntilDone();
     telemetry::mark(5017);
@@ -290,7 +296,7 @@ void skills_no_donut_ending() {
     telemetry::mark(5021);
     chassis.cancelMotion();
     telemetry::mark(5022);
-    chassis.moveToPoint(72, 72, 1000, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // last 30%
+    chassis.moveToPoint(72, 72, 1000, {.forwards = false, .maxSpeed = entry_speed(elevator::preset(3, Goal::Center).lift_cm), .minSpeed = 1, .earlyExitRange = 8}); // last 30%
     telemetry::mark(5023);
     chassis.waitUntilDone();
     telemetry::mark(5024);
@@ -305,12 +311,12 @@ void run() {
     telemetry::route("skills-no-donut #577c61b0");
     drop_at_deadline(kSkillsRunMs);
     skills_no_donut_start();
-    skills_no_donut_left_loop(2);
-    skills_no_donut_left_loop(3);
-    skills_no_donut_left_loop(4);
+    skills_no_donut_left_loop(2, kLoaderLiftDelayMs);
+    skills_no_donut_left_loop(3, kLoaderLiftDelayMs);
+    skills_no_donut_left_loop(4, kGoal2PinLiftDelayMs);
     skills_no_donut_transition();
-    // skills_no_donut_right_loop(4);
-    // skills_no_donut_right_loop(5);
+    skills_no_donut_right_loop(4);
+    skills_no_donut_right_loop(5);
     // skills_no_donut_ending();
 }
 

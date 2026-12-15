@@ -42,6 +42,7 @@ std::vector<Step> steps;
 std::atomic<std::uint32_t> commands{0};
 std::atomic<std::uint32_t> stops{0};
 std::atomic<int> stage_now{kNoStage};
+std::atomic<double> rest_lift_cm{0.0};
 
 std::array<std::array<Pose, kGoalCount>, kStages.size()> tuned = [] {
     std::array<std::array<Pose, kGoalCount>, kStages.size()> table{};
@@ -109,6 +110,33 @@ void init() {
     lift::init();
     arm::init();
     pros::Task task(run, "Elevator");
+}
+
+/**
+ * Zeroes the lift at the bottom, blocking for up to cfg::lift::kZeroTimeoutMs: forced down at cfg::lift::kDownPower
+ * until it moves less than cfg::lift::kZeroStallDeg in cfg::lift::kZeroStallMs, then that is 0 and it holds there.
+ * While the robot is disabled the lift can't move, so this zeroes it where it rests.
+ */
+void zero_lift() {
+    const double cm_per_deg = 1.0 / (360.0 * cfg::kLiftMotorTurnsPerCm);
+    lift::set_manual(-cfg::lift::kDownPower);
+    const std::uint32_t start_ms = pros::millis();
+    std::uint32_t window_ms = start_ms;
+    double window_cm = lift::height_cm();
+    while (pros::millis() - start_ms < cfg::lift::kZeroTimeoutMs) {
+        pros::delay(kPollMs);
+        if (pros::millis() - window_ms < cfg::lift::kZeroStallMs) {
+            continue;
+        }
+        const double now_cm = lift::height_cm();
+        if (std::fabs(now_cm - window_cm) < cfg::lift::kZeroStallDeg * cm_per_deg) {
+            break;
+        }
+        window_cm = now_cm;
+        window_ms = pros::millis();
+    }
+    lift::set_height_cm(0.0);
+    lift::set_target_cm(0.0);
 }
 
 /** Auton and driver control: the arm holds its position. */
@@ -270,9 +298,17 @@ bool wait_steady() {
     return false;
 }
 
-/** Home's lift height: the carry height while the claw holds a piece, so it stays off the floor; else 0. */
+/**
+ * Home's lift height: the carry height while the claw holds a piece, so it stays off the floor; else the rest height
+ * (set_rest_lift_cm(): 0 in autons, config::driver::kRestLiftCm in driver control).
+ */
 double home_lift_cm() {
-    return claw_closed() ? config::driver::kCarryLiftCm : 0.0;
+    return claw_closed() ? config::driver::kCarryLiftCm : rest_lift_cm.load();
+}
+
+/** Where home leaves the lift with the claw open (0 is the bottom). */
+void set_rest_lift_cm(double cm) {
+    rest_lift_cm = cm;
 }
 
 /** Sends the lift to `cm` without taking over from the elevator's current command (autons' lift-only moves). */

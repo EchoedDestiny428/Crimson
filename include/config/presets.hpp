@@ -34,22 +34,28 @@ struct Stage {
 };
 
 // One row per stage, L1 to L7. Kept unformatted so each stage stays on one line.
+// Tuned on the robot 2026-12-16: L2 and L3 up 0.75 in, L4 down 0.75 in, L5 and L6 up 1.25 in, and L4-L6's arm all at
+// 219.3 (226.8 overshot; 211.8 fell short); then every lift height 1.5 in lower (everything overshot); then L1, L4 and
+// L5 up 0.5 in and L2, L3 and L6 up 2.5 in, and L5 lifts kRaise after a score like L4, not kHighRaise. Before that,
+// the following.
+// Lift heights are real heights (config::elevator::lift::kSlackDeg): each is 3.92 cm under its 2026-12-12 value,
+// which counted from the lift's rest at power-on with the rise 130.8 deg above it.
 // L1-L6 (2026-12-12): the alliance column is from the bench stack run (run 321), in lift motor degrees over where the
-// lift starts rising (130.8 over its rest at power-on; 33.33 per cm, 66 per in). L2-L5: where each was stacked, read
-// with the lift still pushing down (136.8, 640.8, 33.6, 451.2), plus a cup-pin's height over a pin's (3.25 in), 1 in
-// to float above, and the lift's 144 of slack. L1 is the preload's hover, its pin's bottom 1 in over the goal (186).
+// lift starts rising (33.33 per cm, 66 per in). L2-L5: where each was stacked, read with the lift still pushing down
+// (136.8, 640.8, 33.6, 451.2), plus a cup-pin's height over a pin's (3.25 in), 1 in to float above, and the lift's 144
+// of slack then. L1 is the preload's hover, its pin's bottom 1 in over the goal (186).
 // L1-L3 score with the arm low, at the back limit; L4-L6 with it high (226.8), L4's 5 deg less (it swung 14-19 deg
 // past and rested 8-17 past in driver runs 323 and 327). Neutral and center are the alliance heights plus the goals'
 // risers (the manual: 2.52 and 5.52 in), not measured. L6 is L5 plus the L4-L5 step (its arm motor dropped out).
 // clang-format off
 inline constexpr std::array<Stage, 7> kStages{{
-    {.on = {{{9.50, 315.0}, {14.49, 315.0}, {20.43, 315.0}}}, .raise = kRaise, .slow_finish = true}, // placeholder: N C
-    {.on = {{{20.76, 315.0}, {25.75, 315.0}, {31.69, 315.0}}}, .raise = kRaise},                    // placeholder: N C
-    {.on = {{{35.88, 315.0}, {40.87, 315.0}, {46.81, 315.0}}}, .raise = kRaise},                    // placeholder: N C
-    {.on = {{{17.67, 221.8}, {22.66, 221.8}, {28.60, 221.8}}}, .raise = kRaise},                    // placeholder: N C
-    {.on = {{{30.19, 226.8}, {35.18, 226.8}, {41.12, 226.8}}}, .raise = kHighRaise},                // placeholder: N C
-    {.on = {{{42.72, 226.8}, {47.71, 226.8}, {53.65, 226.8}}}, .raise = kHighRaise, .via_vertical = true}, // placeholder
-    {.on = {{{60.9, 159.5}, {65.995, 159.5}, {74.9, 159.5}}}, .raise = kRaise, .front = true},     // placeholder
+    {.on = {{{3.04, 315.0}, {8.03, 315.0}, {13.97, 315.0}}}, .raise = kRaise, .slow_finish = true}, // placeholder: N C
+    {.on = {{{21.29, 315.0}, {26.27, 315.0}, {32.22, 315.0}}}, .raise = kRaise},                    // placeholder: N C
+    {.on = {{{36.41, 315.0}, {41.40, 315.0}, {47.34, 315.0}}}, .raise = kRaise},                    // placeholder: N C
+    {.on = {{{9.31, 219.3}, {14.29, 219.3}, {20.23, 219.3}}}, .raise = kRaise},                    // placeholder: N C
+    {.on = {{{26.91, 219.3}, {31.90, 219.3}, {37.84, 219.3}}}, .raise = kRaise},                    // placeholder: N C
+    {.on = {{{44.51, 219.3}, {49.50, 219.3}, {55.44, 219.3}}}, .raise = kHighRaise, .via_vertical = true}, // placeholder
+    {.on = {{{53.17, 159.5}, {58.26, 159.5}, {67.17, 159.5}}}, .raise = kRaise, .front = true},     // placeholder
 }};
 // clang-format on
 inline constexpr int kTopStage = static_cast<int>(kStages.size());

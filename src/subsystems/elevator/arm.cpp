@@ -168,12 +168,13 @@ void tick() {
 }
 
 /**
- * Brake mode: coast while disabled, hold in auton and driver control. Turning hold on also retargets the PID to where
- * the arm is now, so a coasted arm isn't yanked back on enable.
+ * Brake mode: coast while disabled, BRAKE (not HOLD: the PID holds the angle, the user 2026-12-16) in auton and driver
+ * control. Turning hold on also retargets the PID to where the arm is now, so a coasted arm isn't yanked back on
+ * enable.
  */
 void set_hold(bool hold) {
     clear_modes();
-    arm_motor.set_brake_mode_all(hold ? pros::E_MOTOR_BRAKE_HOLD : pros::E_MOTOR_BRAKE_COAST);
+    arm_motor.set_brake_mode_all(hold ? pros::E_MOTOR_BRAKE_BRAKE : pros::E_MOTOR_BRAKE_COAST);
     if (hold) {
         motor.hold_current();
     }
