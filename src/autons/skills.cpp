@@ -51,15 +51,15 @@ void skills_loop_test_start() {
     }
     chassis.waitUntilDone();
     telemetry::mark(1019);
-    chassis.turnToPoint(132, 24, 700, {.forwards = false});
-    chassis.moveToPoint(132, 24, 1300, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2.5}); // ~40 in back
+    chassis.turnToPoint(132, 36, 700, {.forwards = false});
+    chassis.moveToPoint(132, 36, 1300, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2.5}); // ~40 in back
     chassis.waitUntilDone();
     telemetry::mark(1020);
     pros::delay(150);
     telemetry::mark(1021);
-    chassis.turnToPoint(118.5, 15, 850, {.forwards = false, .minSpeed = 1, .earlyExitRange = 3});
+    chassis.turnToPoint(110, 15, 850, {.forwards = false, .minSpeed = 1, .earlyExitRange = 3});
     telemetry::mark(1022);
-    chassis.moveToPoint(118.5, 15, 1500, {.forwards = false, .minSpeed = 40}); // note: Ends 2.5 in early (then the 150 ms settle) instead of waiting for LemLib's settle, like the loops' turn spots. Reached backwards from (134, 36), shoving the flower with the back on the way. y 15 (was 13, 2026-12-04): it ended 2.0-2.3 in past (y 10.7) in run 170.
+    chassis.moveToPoint(110, 15, 1500, {.forwards = false, .minSpeed = 40}); // note: Ends 2.5 in early (then the 150 ms settle) instead of waiting for LemLib's settle, like the loops' turn spots. Reached backwards from (134, 36), shoving the flower with the back on the way. y 15 (was 13, 2026-12-04): it ended 2.0-2.3 in past (y 10.7) in run 170.
     telemetry::mark(1023);
     home_when_below_y(kHomeBelowY);
     chassis.waitUntilDone();
@@ -147,7 +147,7 @@ void skills_loop_test_transition() {
     score(kSkillsPreloadScore); // on red goal 2 where it backed in, no donut (2026-12-13)
     // Then (2026-12-15) straight off the goal along the heading it backed in on, no turn, onto the x = 132 line; turn
     // and drive to (120, 82), below goal 2 and closer to the free pin; then the claw onto the yellow pin at (96, 96)
-    // (moveClawTo, slowing to 30 within 4 in), grab it, and the run stops there for now.
+    // (moveClawTo, slowing to 30 within 5 in), grab it, and the run stops there for now.
     {
         const lemlib::Pose at = chassis.getPose();
         const float h = static_cast<float>(util::deg_to_rad(at.theta)); // facing h points along (cos h, -sin h)
@@ -158,7 +158,7 @@ void skills_loop_test_transition() {
     wait_claw_low();
     chassis.turnToPoint(120, 82, 700);
     chassis.moveToPoint(120, 82, 900, {.minSpeed = 30, .earlyExitRange = 2}); // ~10 in
-    claw_to_slowing(96, 96, claw_reach, 1500, 4.0, 30, 800);
+    claw_to_slowing(96, 96, claw_reach, 1500, 5.0, 30, 800); // moveClawTo at full speed, then at 30 once the claw is within 5 in
     grab_claw_near(96, 96);
     chassis.waitUntilDone();
     telemetry::mark(3018);
