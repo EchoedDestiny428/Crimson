@@ -147,7 +147,7 @@ void skills_loop_test_transition() {
     score(kSkillsPreloadScore); // on red goal 2 where it backed in, no donut (2026-12-13)
     // Then (2026-12-15) straight off the goal along the heading it backed in on, no turn, onto the x = 132 line; turn
     // and drive to (120, 82), below goal 2 and closer to the free pin; then the claw onto the yellow pin at (96, 96)
-    // (moveClawTo, slowing to 30 within 9 in) with the lift 5 cm up, grab it, and the run stops there for now.
+    // (moveClawTo, slowing to 30 within 9 in) with the lift 5 cm up, grab it, then back onto red goal 2 and score it; the run stops there for now.
     {
         const lemlib::Pose at = chassis.getPose();
         const float h = static_cast<float>(util::deg_to_rad(at.theta)); // facing h points along (cos h, -sin h)
@@ -164,6 +164,19 @@ void skills_loop_test_transition() {
     chassis.waitUntilDone();
     grab_now(); // at the lift's 5 cm (grab_claw_near would drop it to 0 first)
     telemetry::mark(3018);
+    pros::delay(100);
+
+    // Turn its back to red goal 2, back on (slow for the last part), score the free pin, and stop (2026-12-15).
+    chassis.turnToPoint(120, 96, 700, {.forwards = false});
+    chassis.moveToPoint(120, 96, 700, {.forwards = false});
+    aim_score(++goal2_level, Goal::Alliance);
+    chassis.waitUntil(7.08);
+    chassis.cancelMotion();
+    chassis.moveToPoint(120, 96, 550, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8});
+    chassis.waitUntilDone();
+    chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
+    telemetry::mark(3019);
+    score(goal2_level == 3 ? kSkillsL3Score : kSkillsScore);
 }
 
 // skills-loop-test/right loop
