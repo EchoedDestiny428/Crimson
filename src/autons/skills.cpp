@@ -147,7 +147,7 @@ void skills_loop_test_transition() {
     score(kSkillsPreloadScore); // on red goal 2 where it backed in, no donut (2026-12-13)
     // Then (2026-12-15) straight off the goal along the heading it backed in on, no turn, onto the x = 132 line; turn
     // and drive to (120, 82), below goal 2 and closer to the free pin; then the claw onto the yellow pin at (96, 96)
-    // (moveClawTo, slowing to 30 within 9 in) with the lift 5 cm up, grab it, then back onto red goal 2 and score it; the yellow pin at (120, 120) the
+    // (moveClawTo, slowing to 30 within 10 in) with the lift 5 cm up, grab it, then back onto red goal 2 and score it; the yellow pin at (120, 120) the
     // same way, scored at L3; then the right loader's pin, and the run stops there for now.
     {
         const lemlib::Pose at = chassis.getPose();
@@ -160,7 +160,7 @@ void skills_loop_test_transition() {
     lift_to(5.0); // the lift ~5 cm up for the free pin (2026-12-15)
     chassis.turnToPoint(120, 82, 700);
     chassis.moveToPoint(120, 82, 900, {.minSpeed = 30, .earlyExitRange = 2}); // ~10 in
-    chassis.moveClawTo(96, 96, claw_reach, 1500, {.minSpeed = 30, .earlyExitRange = 9.0}); // full speed until the claw is within 9 in
+    chassis.moveClawTo(96, 96, claw_reach, 1500, {.minSpeed = 30, .earlyExitRange = 10.0}); // full speed until the claw is within 10 in
     chassis.moveClawTo(96, 96, claw_reach, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5}); // the rest at 30
     chassis.waitUntilDone();
     grab_now(); // at the lift's 5 cm (grab_claw_near would drop it to 0 first)
@@ -180,7 +180,7 @@ void skills_loop_test_transition() {
     score(goal2_level == 3 ? kSkillsL3Score : kSkillsScore);
 
     // Yellow pin (120, 120) the same way (2026-12-15): 6 in straight off the goal along the heading it backed in on,
-    // the arm home and the lift 5 cm up, turn to the pin, the claw onto it (full speed until within 9 in, then 30), grab;
+    // the arm home and the lift 5 cm up, up to (108, 112) clear of the goal, turn to the pin, the claw onto it (full speed until within 10 in, then 30), grab;
     // turn its back to red goal 2, back on and score it at L3.
     {
         const lemlib::Pose at = chassis.getPose();
@@ -190,8 +190,12 @@ void skills_loop_test_transition() {
     chassis.waitUntilDone();
     wait_claw_low();
     lift_to(5.0);
-    chassis.turnToPoint(120, 120, 700);
-    chassis.moveClawTo(120, 120, claw_reach, 1500, {.minSpeed = 30, .earlyExitRange = 9.0}); // full speed until the claw is within 9 in
+    // Up the goal's -X side to (108, 112), clear of the goal, before turning onto the pin (straight at it from the goal
+    // the robot's side passed ~1.6 in from the goal).
+    chassis.turnToPoint(108, 112, 700);
+    chassis.moveToPoint(108, 112, 900, {.minSpeed = 30, .earlyExitRange = 2}); // ~16 in
+    chassis.turnToPoint(120, 120, 600);
+    chassis.moveClawTo(120, 120, claw_reach, 1500, {.minSpeed = 30, .earlyExitRange = 10.0}); // full speed until the claw is within 10 in
     chassis.moveClawTo(120, 120, claw_reach, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5}); // the rest at 30
     chassis.waitUntilDone();
     grab_now();
