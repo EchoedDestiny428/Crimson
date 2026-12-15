@@ -147,7 +147,7 @@ void skills_loop_test_transition() {
     score(kSkillsPreloadScore); // on red goal 2 where it backed in, no donut (2026-12-13)
     // Then (2026-12-15) straight off the goal along the heading it backed in on, no turn, onto the x = 130 line; turn
     // and drive to (120, 82), below goal 2 and closer to the free pin; then the claw onto the yellow pin at (96, 96)
-    // (moveClawTo, slowing to 30 within 4 in), grab it, and the run stops there for now.
+    // (moveClawTo, slowing to 30 within 4 in), and grab it.
     {
         const lemlib::Pose at = chassis.getPose();
         const float h = static_cast<float>(util::deg_to_rad(at.theta)); // facing h points along (cos h, -sin h)
@@ -242,12 +242,12 @@ void run() {
     drop_at_deadline(kSkillsRunMs);
     skills_loop_test_start();
     // Test (2026-12-15): the start without the wall pin, a 3 s pause holding the left loader's pin, then the transition:
-    // the preload onto red goal 2, off the goal to x = 130, to (120, 82), the claw onto the yellow pin at (96, 96), and
-    // stop there.
+    // the preload onto red goal 2, off the goal to x = 130, to (120, 82), the claw onto the yellow pin at (96, 96); then
+    // one right loop.
     // skills_loop_test_left_loop();
     pros::delay(3000);
     skills_loop_test_transition();
-    // skills_loop_test_right_loop();
+    skills_loop_test_right_loop(); // once (2026-12-15): the (96, 96) pin onto red goal 2, then the right loader's pin; stop
     // skills_loop_test_right_loop(); // red goal 2's 6th pin: skills_pose() has levels up to 5, so this one aims at L5's pose
     // skills_loop_test_ending();     // the loader pin onto goal 0 (the center), and done
 }
