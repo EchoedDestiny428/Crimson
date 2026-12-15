@@ -147,7 +147,8 @@ void skills_loop_test_transition() {
     score(kSkillsPreloadScore); // on red goal 2 where it backed in, no donut (2026-12-13)
     // Then (2026-12-15) straight off the goal along the heading it backed in on, no turn, onto the x = 132 line; turn
     // and drive to (120, 82), below goal 2 and closer to the free pin; then the claw onto the yellow pin at (96, 96)
-    // (moveClawTo, slowing to 30 within 9 in) with the lift 5 cm up, grab it, then back onto red goal 2 and score it; the run stops there for now.
+    // (moveClawTo, slowing to 30 within 9 in) with the lift 5 cm up, grab it, then back onto red goal 2 and score it; the yellow pin at (120, 120) the
+    // same way, scored at L3; then the right loader's pin, and the run stops there for now.
     {
         const lemlib::Pose at = chassis.getPose();
         const float h = static_cast<float>(util::deg_to_rad(at.theta)); // facing h points along (cos h, -sin h)
@@ -177,6 +178,51 @@ void skills_loop_test_transition() {
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
     telemetry::mark(3019);
     score(goal2_level == 3 ? kSkillsL3Score : kSkillsScore);
+
+    // Yellow pin (120, 120) the same way (2026-12-15): 6 in straight off the goal along the heading it backed in on,
+    // the arm home and the lift 5 cm up, turn to the pin, the claw onto it (full speed until within 9 in, then 30), grab;
+    // turn its back to red goal 2, back on and score it at L3.
+    {
+        const lemlib::Pose at = chassis.getPose();
+        chassis.moveToPoint(at.x + 6.0f * std::cos(util::deg_to_rad(at.theta)),
+                            at.y - 6.0f * std::sin(util::deg_to_rad(at.theta)), 600);
+    }
+    chassis.waitUntilDone();
+    wait_claw_low();
+    lift_to(5.0);
+    chassis.turnToPoint(120, 120, 700);
+    chassis.moveClawTo(120, 120, claw_reach, 1500, {.minSpeed = 30, .earlyExitRange = 9.0}); // full speed until the claw is within 9 in
+    chassis.moveClawTo(120, 120, claw_reach, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5}); // the rest at 30
+    chassis.waitUntilDone();
+    grab_now();
+    telemetry::mark(3020);
+    pros::delay(100);
+    chassis.turnToPoint(120, 96, 700, {.forwards = false});
+    chassis.moveToPoint(120, 96, 550, {.forwards = false});
+    aim_score(++goal2_level, Goal::Alliance);
+    chassis.waitUntil(5.31);
+    chassis.cancelMotion();
+    chassis.moveToPoint(120, 96, 550, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8});
+    chassis.waitUntilDone();
+    chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
+    telemetry::mark(3021);
+    score(goal2_level == 3 ? kSkillsL3Score : kSkillsScore); // the third pin on goal 2: L3
+
+    // In front of the red right loader, as the right loops end: to (124, 131.5), lift to the loader height, face the
+    // wall, in to the loader, push, grab; the run stops there for now, ready to cycle.
+    chassis.moveToPoint(124, 131.5, 1350, {.minSpeed = 1, .earlyExitRange = 2.5});
+    telemetry::mark(3029);
+    chassis.waitUntilDone();
+    wait_claw_low();
+    lift_to(kSkillsLoaderLiftCm);
+    pros::delay(150);
+    chassis.turnToHeading(0, 900, {.minSpeed = 1, .earlyExitRange = 3});
+    chassis.moveToPose(135.3, 132.5, 0, 750); // claw on red right loader (141.6, 132.5)
+    chassis.waitUntilDone();
+    chassis.pushUntilStopped(true, 45, 350);
+    grab_now();
+    pros::delay(kLoaderGripMs);
+    telemetry::mark(3036);
 }
 
 // skills-loop-test/right loop
