@@ -219,6 +219,12 @@ void opcontrol() {
     const bool odom_check = config::driver::kOdomCheckMode && !config::driver::kBenchMode;
     chassis.setPose(135.4, 78, 180); // the default's x, 6 in up the wall (was 2.75), facing blue
     const bool pose_check = config::driver::kPoseCheckMode && !config::driver::kBenchMode && !odom_check;
+    if (config::driver::kLiftTestMode && !config::driver::kBenchMode) {
+        logger.begin_run("lifttest", false);
+        chassis.cancelAllMotions();
+        elevator::enable();
+        autons::skills::run_lift_test(); // never returns
+    }
     logger.begin_run(odom_check ? "odomcheck" : (pose_check ? "posecheck" : "driver"), false);
     chassis.cancelAllMotions();
     elevator::enable();

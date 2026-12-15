@@ -16,6 +16,9 @@ inline constexpr bool kOdomCheckMode = false;
 // true: driver control is the pose check (bench/pose_check.hpp): odometry set to Astraea's start, every motor coasting,
 // the pose on the controller. Ignored with kBenchMode or kOdomCheckMode.
 inline constexpr bool kPoseCheckMode = false;
+// true: driver control is the lift test (autons::skills::run_lift_test): Up / Down spin the lift at 20%, its motor
+// degrees on the controller. Ignored with kBenchMode.
+inline constexpr bool kLiftTestMode = false;
 
 // Side toggle power while Y is held (out of 127). Negative spins them the way Y has to.
 inline constexpr int kSideTogglePower = -127;
