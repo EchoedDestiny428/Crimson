@@ -321,4 +321,24 @@ void run() {
     // skills_loop_test_ending();     // the loader pin onto goal 0 (the center), and done
 }
 
+
+// Lift test (2026-12-15): the lift motor open-loop at 20% (25/127) up 1.5 s, stopped 0.5 s, down 1.5 s, stopped 0.5 s,
+// three times, so the log shows where the string's slack ends (the motor's current and speed change when it takes the
+// lift's weight). Marks 9001-9006: each up and down start.
+void run_lift_test() {
+    telemetry::route("lifttest");
+    for (int i = 0; i < 3; ++i) {
+        telemetry::mark(9001 + 2 * i);
+        elevator::set_lift_power(25);
+        pros::delay(1500);
+        elevator::set_lift_power(0);
+        pros::delay(500);
+        telemetry::mark(9002 + 2 * i);
+        elevator::set_lift_power(-25);
+        pros::delay(1500);
+        elevator::set_lift_power(0);
+        pros::delay(500);
+    }
+    elevator::hold_lift();
+}
 }

@@ -32,6 +32,7 @@ namespace skills {
 
 void setup();
 void run();
+void run_lift_test();
 
 }
 
