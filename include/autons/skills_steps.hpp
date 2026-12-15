@@ -16,7 +16,7 @@ using mech::Score;
 
 // The arm aims kLeaveLoaderMs after the robot leaves a loader, and kWallPinAimDelayMs after it leaves a wall pin; the
 // center preload's back-stop swing starts kSlamSwingDelayMs into its drive.
-inline constexpr std::uint32_t kLeaveLoaderMs = 450;
+inline constexpr std::uint32_t kLeaveLoaderMs = 800; // 450 + 350 (2026-12-15): the arm and lift wait longer after leaving
 inline constexpr std::uint32_t kWallPinAimDelayMs = 500;
 inline constexpr std::uint32_t kSlamSwingDelayMs = 350;
 // The claw's bite on a loader pin.
@@ -27,7 +27,7 @@ inline constexpr float kHomeBelowY = 30.0f;
 inline constexpr double kSkillsPreloadRaiseCm = util::in_to_cm(0.5);
 // The arm's angle for a skills wall pin, and the lift's height for a loader pin.
 inline constexpr double kSkillsWallPinArmDeg = 37.5;
-inline constexpr double kSkillsLoaderLiftCm = util::in_to_cm(1.0);
+inline constexpr double kSkillsLoaderLiftCm = 1.0; // 1 cm (2026-12-15; was 1 in)
 // Where a parking score leaves the arm.
 inline constexpr double kParkArmDeg = 135.0;
 

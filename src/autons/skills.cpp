@@ -76,7 +76,7 @@ void skills_loop_test_start() {
     telemetry::mark(1028);
     chassis.pushUntilStopped(true, 45, 350);
     telemetry::mark(1029);
-    grab_now();
+    elevator::close_claw(); // no carry lift: the arm and lift stay put until kLeaveLoaderMs after it leaves
     pros::delay(kLoaderGripMs);
     telemetry::mark(1030);
 }
@@ -113,13 +113,14 @@ void skills_loop_test_left_loop() {
     telemetry::mark(2012);
     chassis.pushUntilStopped(true, 45, 350);
     telemetry::mark(2013);
-    grab_now();
+    elevator::close_claw(); // no carry lift: the arm and lift stay put until kLeaveLoaderMs after it leaves
     pros::delay(kLoaderGripMs);
     telemetry::mark(2014);
 }
 
 // skills-loop-test/transition
 void skills_loop_test_transition() {
+    after(kLeaveLoaderMs, [] { lift_to(config::elevator::kSwingCarryLiftCm); }); // the loader pin up to carry once it has left
     chassis.moveToPoint(128.5, 13, 900, {.forwards = false});
     telemetry::mark(3001);
     chassis.turnToHeading(65, 800, {.minSpeed = 1, .earlyExitRange = 3});
@@ -147,7 +148,7 @@ void skills_loop_test_transition() {
     score(kSkillsPreloadScore); // on red goal 2 where it backed in, no donut (2026-12-13)
     // Then (2026-12-15) straight off the goal along the heading it backed in on, no turn, onto the x = 132 line; turn
     // and drive to (120, 82), below goal 2 and closer to the free pin; then the claw onto the yellow pin at (96, 96)
-    // (moveClawTo, slowing to 30 within 10 in) with the lift 5 cm up, grab it, then back onto red goal 2 and score it; the yellow pin at (120, 120) the
+    // (moveClawTo, slowing to 30 within 10 in) with the lift all the way down, grab it, then back onto red goal 2 and score it; the yellow pin at (120, 120) the
     // same way, scored at L3; then the right loader's pin, and the run stops there for now.
     {
         const lemlib::Pose at = chassis.getPose();
@@ -157,13 +158,13 @@ void skills_loop_test_transition() {
     }
     chassis.waitUntilDone();
     wait_claw_low();
-    lift_to(5.0); // the lift ~5 cm up for the free pin (2026-12-15)
+    lift_to(0.0); // all the way down for the free pin (2026-12-15)
     chassis.turnToPoint(120, 82, 700);
     chassis.moveToPoint(120, 82, 900, {.minSpeed = 30, .earlyExitRange = 2}); // ~10 in
     chassis.moveClawTo(96, 96, claw_reach, 1500, {.minSpeed = 30, .earlyExitRange = 10.0}); // full speed until the claw is within 10 in
     chassis.moveClawTo(96, 96, claw_reach, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5}); // the rest at 30
     chassis.waitUntilDone();
-    grab_now(); // at the lift's 5 cm (grab_claw_near would drop it to 0 first)
+    grab_now();
     telemetry::mark(3018);
     pros::delay(100);
 
@@ -180,7 +181,7 @@ void skills_loop_test_transition() {
     score(goal2_level == 3 ? kSkillsL3Score : kSkillsScore);
 
     // Yellow pin (120, 120) the same way (2026-12-15): 6 in straight off the goal along the heading it backed in on,
-    // the arm home and the lift 5 cm up, up to (108, 112) clear of the goal, turn to the pin, the claw onto it (full speed until within 10 in, then 30), grab;
+    // the arm home and the lift all the way down, up to (108, 112) clear of the goal, turn to the pin, the claw onto it (full speed until within 10 in, then 30), grab;
     // turn its back to red goal 2, back on and score it at L3.
     {
         const lemlib::Pose at = chassis.getPose();
@@ -189,7 +190,7 @@ void skills_loop_test_transition() {
     }
     chassis.waitUntilDone();
     wait_claw_low();
-    lift_to(5.0);
+    lift_to(0.0); // all the way down for the free pin
     // Up the goal's -X side to (108, 112), clear of the goal, before turning onto the pin (straight at it from the goal
     // the robot's side passed ~1.6 in from the goal).
     chassis.turnToPoint(108, 112, 700);
@@ -224,7 +225,7 @@ void skills_loop_test_transition() {
     chassis.moveToPose(135.3, 132.5, 0, 750); // claw on red right loader (141.6, 132.5)
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 45, 350);
-    grab_now();
+    elevator::close_claw(); // no carry lift: the arm and lift stay put until kLeaveLoaderMs after it leaves
     pros::delay(kLoaderGripMs);
     telemetry::mark(3036);
 }
@@ -261,7 +262,7 @@ void skills_loop_test_right_loop() {
     telemetry::mark(4012);
     chassis.pushUntilStopped(true, 45, 350);
     telemetry::mark(4013);
-    grab_now();
+    elevator::close_claw(); // no carry lift: the arm and lift stay put until kLeaveLoaderMs after it leaves
     pros::delay(kLoaderGripMs);
     telemetry::mark(4014);
 }
