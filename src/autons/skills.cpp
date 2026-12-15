@@ -322,23 +322,24 @@ void run() {
 }
 
 
-// Lift test (2026-12-15): the lift motor open-loop at 20% (25/127) up 1.5 s, stopped 0.5 s, down 1.5 s, stopped 0.5 s,
-// three times, so the log shows where the string's slack ends (the motor's current and speed change when it takes the
-// lift's weight). Marks 9001-9006: each up and down start.
+// Lift test (2026-12-15): Up / Down on the controller spin the lift motor open-loop at 20% (25/127), nothing held
+// stops it; the controller shows the lift motor's degrees from its zero. Runs until the program stops.
 void run_lift_test() {
     telemetry::route("lifttest");
-    for (int i = 0; i < 3; ++i) {
-        telemetry::mark(9001 + 2 * i);
-        elevator::set_lift_power(25);
-        pros::delay(1500);
-        elevator::set_lift_power(0);
-        pros::delay(500);
-        telemetry::mark(9002 + 2 * i);
-        elevator::set_lift_power(-25);
-        pros::delay(1500);
-        elevator::set_lift_power(0);
-        pros::delay(500);
+    std::uint32_t next_print = 0;
+    while (true) {
+        if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_UP)) {
+            elevator::set_lift_power(25);
+        } else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_DOWN)) {
+            elevator::set_lift_power(-25);
+        } else {
+            elevator::set_lift_power(0);
+        }
+        if (pros::millis() >= next_print) {
+            next_print = pros::millis() + 100;
+            controller.print(0, 0, "LIFT %7.1f deg   ", elevator::pose().lift_cm * 360.0 * config::elevator::kLiftMotorTurnsPerCm);
+        }
+        pros::delay(10);
     }
-    elevator::hold_lift();
 }
 }
