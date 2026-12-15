@@ -41,13 +41,13 @@ void skills_loop_test_start() {
     telemetry::mark(1008);
     score(kSkillsPreloadScore); // on goal 1 where it backed in, no donut (2026-12-13)
     // No wall pin for now (2026-12-15): straight off the goal along the heading it backed in on, no turn, until it is
-    // on the x = 130 line; turn its back to (132, 24), the start of the flower line, and back there; then (below) turn
+    // on the x = 132 line; turn its back to (132, 24), the start of the flower line, and back there; then (below) turn
     // its back to the flower and back through it.
     {
         const lemlib::Pose at = chassis.getPose();
         const float h = static_cast<float>(util::deg_to_rad(at.theta)); // facing h points along (cos h, -sin h)
-        const float along = (130.0f - at.x) / std::cos(h);
-        chassis.moveToPoint(130, at.y - along * std::sin(h), 900); // ~12 in forward off the goal
+        const float along = (132.0f - at.x) / std::cos(h);
+        chassis.moveToPoint(132, at.y - along * std::sin(h), 900); // ~12 in forward off the goal
     }
     chassis.waitUntilDone();
     telemetry::mark(1019);
@@ -59,7 +59,7 @@ void skills_loop_test_start() {
     telemetry::mark(1021);
     chassis.turnToPoint(118.5, 15, 850, {.forwards = false, .minSpeed = 1, .earlyExitRange = 3});
     telemetry::mark(1022);
-    chassis.moveToPoint(118.5, 15, 1250, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2.5}); // note: Ends 2.5 in early (then the 150 ms settle) instead of waiting for LemLib's settle, like the loops' turn spots. Reached backwards from (134, 36), shoving the flower with the back on the way. y 15 (was 13, 2026-12-04): it ended 2.0-2.3 in past (y 10.7) in run 170.
+    chassis.moveToPoint(118.5, 15, 1500, {.forwards = false, .minSpeed = 40}); // note: Ends 2.5 in early (then the 150 ms settle) instead of waiting for LemLib's settle, like the loops' turn spots. Reached backwards from (134, 36), shoving the flower with the back on the way. y 15 (was 13, 2026-12-04): it ended 2.0-2.3 in past (y 10.7) in run 170.
     telemetry::mark(1023);
     home_when_below_y(kHomeBelowY);
     chassis.waitUntilDone();
@@ -145,14 +145,14 @@ void skills_loop_test_transition() {
     wait_until(preload_ready, 800);
     telemetry::mark(3011);
     score(kSkillsPreloadScore); // on red goal 2 where it backed in, no donut (2026-12-13)
-    // Then (2026-12-15) straight off the goal along the heading it backed in on, no turn, onto the x = 130 line; turn
+    // Then (2026-12-15) straight off the goal along the heading it backed in on, no turn, onto the x = 132 line; turn
     // and drive to (120, 82), below goal 2 and closer to the free pin; then the claw onto the yellow pin at (96, 96)
     // (moveClawTo, slowing to 30 within 4 in), grab it, and the run stops there for now.
     {
         const lemlib::Pose at = chassis.getPose();
         const float h = static_cast<float>(util::deg_to_rad(at.theta)); // facing h points along (cos h, -sin h)
-        const float along = (130.0f - at.x) / std::cos(h);
-        chassis.moveToPoint(130, at.y - along * std::sin(h), 800); // ~9 in forward off the goal
+        const float along = (132.0f - at.x) / std::cos(h);
+        chassis.moveToPoint(132, at.y - along * std::sin(h), 800); // ~12 in forward off the goal
     }
     chassis.waitUntilDone();
     wait_claw_low();
@@ -243,7 +243,7 @@ void run() {
     skills_loop_test_start();
     // Test (2026-12-15): the start without the wall pin, one left loop (the loader pin onto goal 1, back to the left
     // loader for another), a 3 s pause holding that pin, then the transition: the preload onto red goal 2, off the goal
-    // to x = 130, to (120, 82), the claw onto the yellow pin at (96, 96), and stop there.
+    // to x = 132, to (120, 82), the claw onto the yellow pin at (96, 96), and stop there.
     skills_loop_test_left_loop();
     pros::delay(3000);
     skills_loop_test_transition();
