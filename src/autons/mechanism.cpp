@@ -1,6 +1,5 @@
 #include "autons/mechanism.hpp"
 #include "config/elevator.hpp"
-#include "devices.hpp"
 #include "pros/rtos.hpp"
 #include "subsystems/side_toggle.hpp"
 #include "util/angle.hpp"
@@ -219,110 +218,6 @@ float claw_reach_at_arm() {
     const double now = util::deg_to_rad(elevator::pose().arm_deg - cfg::kArmHardstopDeg + cfg::kArmAtHardstopDeg);
     return static_cast<float>(cfg::kClawReachIn + util::cm_to_in(static_cast<float>(
                                                        cfg::kArmLengthCm * (std::sin(now) - std::sin(on_stop)))));
-}
-
-/** How far the claw (reach() ahead of the robot's centre along its facing) is from (x, y), in. */
-float claw_distance(float x, float y, float (*reach)()) {
-    const lemlib::Pose pose = chassis.getPose();
-    const float h = static_cast<float>(util::deg_to_rad(pose.theta)); // facing h in the field frame points along (cos h, -sin h)
-    const float claw_in = reach();
-    return std::hypot(pose.x + claw_in * std::cos(h) - x, pose.y - claw_in * std::sin(h) - y);
-}
-
-/**
- * moveClawTo (x, y) at full speed until the claw is within slow_within_in of it, then the rest at slow_speed (done
- * within 0.5 in, as the pin drives). brake_ms > 0: in between, both sides brake in HOLD for that long (back to BRAKE
- * after), a hard stop before the slow part; slow_speed 0 stops there instead. Returns as soon as the slow part starts,
- * so grab_claw_near() can follow.
- */
-void claw_to_slowing(float x, float y, float (*reach)(), int timeout, float slow_within_in, int slow_speed,
-                     int slow_timeout, int brake_ms) {
-    chassis.moveClawTo(x, y, reach, timeout);
-    wait_until([x, y, reach, slow_within_in] { return !chassis.isInMotion() || claw_distance(x, y, reach) < slow_within_in; },
-               static_cast<std::uint32_t>(timeout));
-    chassis.cancelMotion();
-    if (brake_ms > 0) {
-        chassis.setBrakeMode(pros::E_MOTOR_BRAKE_HOLD);
-        left_motors.brake();
-        right_motors.brake();
-        pros::delay(brake_ms);
-        chassis.setBrakeMode(pros::E_MOTOR_BRAKE_BRAKE);
-    }
-    if (slow_speed <= 0) {
-        return;
-    }
-    chassis.moveClawTo(x, y, reach, slow_timeout, {.maxSpeed = slow_speed, .minSpeed = 1, .earlyExitRange = 0.5});
-}
-
-/**
- * Drives straight along `heading` at `power` (out of 127), holding the heading (2 power per degree off, no steering at
- * a point), until it can't go further (under 0.1 in in 150 ms, after the first 300 ms) or timeout_ms. Then stops.
- */
-void push_straight(double heading, int power, int timeout_ms) {
-    chassis.cancelMotion();
-    const std::uint32_t start = pros::millis();
-    lemlib::Pose window = chassis.getPose();
-    std::uint32_t window_ms = start;
-    while (pros::millis() - start < static_cast<std::uint32_t>(timeout_ms)) {
-        const lemlib::Pose pose = chassis.getPose();
-        const double off = util::wrap_signed_degrees(heading - pose.theta); // > 0: turn clockwise, the left side faster
-        const int turn = static_cast<int>(std::clamp(2.0 * off, -20.0, 20.0));
-        left_motors.move(power + turn);
-        right_motors.move(power - turn);
-        const std::uint32_t now = pros::millis();
-        if (now - window_ms >= 150) {
-            if (now - start >= 300 && std::hypot(pose.x - window.x, pose.y - window.y) < 0.1f) {
-                break;
-            }
-            window = pose;
-            window_ms = now;
-        }
-        pros::delay(kPollMs);
-    }
-    left_motors.move(0);
-    right_motors.move(0);
-}
-
-/**
- * Turns in place to face (x, y), forcefully: at least 25 power (3 per degree off, at most 60), not LemLib's turn,
- * whose exit lets it stop short of a small correction. Done within 0.5 deg for 80 ms, or at timeout_ms; it brakes in
- * HOLD inside that band (back to BRAKE after). offset_deg turns that much past facing it (< 0: left, counterclockwise).
- * Returns the heading it aimed at.
- */
-double face_point(float x, float y, int timeout_ms, double offset_deg) {
-    chassis.cancelMotion();
-    chassis.setBrakeMode(pros::E_MOTOR_BRAKE_HOLD);
-    const auto heading_to = [x, y, offset_deg] {
-        const lemlib::Pose pose = chassis.getPose(); // facing h points along (cos h, -sin h)
-        return util::wrap_degrees(util::rad_to_deg(std::atan2(-(y - pose.y), x - pose.x)) + offset_deg);
-    };
-    const std::uint32_t start = pros::millis();
-    std::uint32_t within_since = 0;
-    double target = heading_to();
-    while (pros::millis() - start < static_cast<std::uint32_t>(timeout_ms)) {
-        target = heading_to();
-        const double off = util::wrap_signed_degrees(target - chassis.getPose().theta); // > 0: clockwise
-        const std::uint32_t now = pros::millis();
-        if (std::fabs(off) < 0.5) {
-            left_motors.brake();
-            right_motors.brake();
-            if (within_since == 0) {
-                within_since = now;
-            } else if (now - within_since >= 80) {
-                break;
-            }
-        } else {
-            within_since = 0;
-            const int power = static_cast<int>(std::copysign(std::clamp(3.0 * std::fabs(off), 25.0, 60.0), off));
-            left_motors.move(power);
-            right_motors.move(-power);
-        }
-        pros::delay(kPollMs);
-    }
-    left_motors.brake();
-    right_motors.brake();
-    chassis.setBrakeMode(pros::E_MOTOR_BRAKE_BRAKE);
-    return target;
 }
 
 /**

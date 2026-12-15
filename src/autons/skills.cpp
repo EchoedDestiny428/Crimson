@@ -158,7 +158,8 @@ void skills_loop_test_transition() {
     wait_claw_low();
     chassis.turnToPoint(120, 82, 700);
     chassis.moveToPoint(120, 82, 900, {.minSpeed = 30, .earlyExitRange = 2}); // ~10 in
-    claw_to_slowing(96, 96, claw_reach, 1500, 5.0, 30, 800); // moveClawTo at full speed, then at 30 once the claw is within 5 in
+    chassis.moveClawTo(96, 96, claw_reach, 1500, {.minSpeed = 30, .earlyExitRange = 5}); // full speed until the claw is within 5 in
+    chassis.moveClawTo(96, 96, claw_reach, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5}); // the rest at 30
     grab_claw_near(96, 96);
     chassis.waitUntilDone();
     telemetry::mark(3018);
