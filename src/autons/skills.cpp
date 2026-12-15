@@ -249,13 +249,18 @@ void run() {
     telemetry::route("skills-full #b3e5b8fb");
     drop_at_deadline(kSkillsRunMs);
     skills_loop_test_start();
-    // Test (2026-12-15): the start without the wall pin, the left loops skipped, and the transition without its middle,
-    // ending when it grabs the right loader's pin.
+    // Test (2026-12-15): the start without the wall pin, then a full pause holding the left loader's pin (the
+    // transition skipped). Move the robot to the right loader holding a pin and press A on the controller: odometry is
+    // set to the right loader's grab pose and one right loop runs, ending at its loader grab.
     // skills_loop_test_left_loop();
-    // skills_loop_test_left_loop();
-    // skills_loop_test_left_loop();
-    skills_loop_test_transition();
-    // skills_loop_test_right_loop();
+    // skills_loop_test_transition();
+    chassis.setBrakeMode(pros::E_MOTOR_BRAKE_COAST); // free to push by hand during the pause
+    while (!controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_A)) {
+        pros::delay(20);
+    }
+    chassis.setBrakeMode(pros::E_MOTOR_BRAKE_BRAKE);
+    chassis.setPose(135.3, 132.5, 0);
+    skills_loop_test_right_loop();
     // skills_loop_test_right_loop(); // red goal 2's 6th pin: skills_pose() has levels up to 5, so this one aims at L5's pose
     // skills_loop_test_ending();     // the loader pin onto goal 0 (the center), and done
 }
