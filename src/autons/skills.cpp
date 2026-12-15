@@ -40,6 +40,7 @@ void skills_loop_test_start() {
     telemetry::mark(1007);
     wait_until(preload_ready, 800);
     telemetry::mark(1008);
+    slam_preload(); // forced down onto the post at the lift's down power until it stalls
     score(kSkillsPreloadScore); // on goal 1 where it backed in, no donut (2026-12-13)
     // No wall pin for now (2026-12-15): straight off the goal along the heading it backed in on, no turn, until it is
     // on the x = 132 line; turn its back to (132, 24), the start of the flower line, and back there; then (below) turn
@@ -146,6 +147,7 @@ void skills_loop_test_transition() {
     telemetry::mark(3010);
     wait_until(preload_ready, 800);
     telemetry::mark(3011);
+    slam_preload(); // forced down onto the post at the lift's down power until it stalls
     score(kSkillsPreloadScore); // on red goal 2 where it backed in, no donut (2026-12-13)
     // Then (2026-12-15) straight off the goal along the heading it backed in on, no turn, onto the x = 132 line; turn
     // and drive to (120, 82), below goal 2 and closer to the free pin; then the claw onto the yellow pin at (96, 96)
@@ -301,6 +303,7 @@ void skills_loop_test_ending() {
     wait_until(preload_ready, 800);
     chassis.donut(-45, 1000, {.forwards = false, .earlyExitRange = 2, .kP = 40, .kD = 240, .exitHold = 80}); // facing point 5
     telemetry::mark(5013);
+    slam_preload(); // forced down onto the post at the lift's down power until it stalls
     score(kSkillsPreloadScore);
     // Done (2026-12-13): the pin at (96, 96) now scores on red goal 2 in the transition, so the ending stops at the
     // preload on goal 0.

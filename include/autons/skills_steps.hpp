@@ -50,8 +50,8 @@ inline constexpr Score kSkillsParkScore{
     .drop_ms = kSkillsDropMs, .raise_cm = kSkillsRaiseCm, .park_arm_deg = kParkArmDeg, .settle_ms = 100};
 inline constexpr Score kSkillsCupPin2Score{
     .drop_ms = kSkillsDropMs, .lower_below_arm_deg = 260.0, .wait_rocking = true, .settle_ms = 200};
+// After slam_preload() (2026-12-15): the slam forces the lift down onto the post, so no push_down_cm.
 inline constexpr Score kSkillsPreloadScore{.drop_ms = mech::kPreloadScore.drop_ms,
-                                           .push_down_cm = mech::kPreloadLiftCm,
                                            .lower_below_arm_deg = 0.0,
                                            .settle_ms = 100};
 
