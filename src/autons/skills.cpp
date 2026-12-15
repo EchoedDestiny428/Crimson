@@ -147,7 +147,7 @@ void skills_loop_test_transition() {
     score(kSkillsPreloadScore); // on red goal 2 where it backed in, no donut (2026-12-13)
     // Then (2026-12-15) straight off the goal along the heading it backed in on, no turn, onto the x = 132 line; turn
     // and drive to (120, 82), below goal 2 and closer to the free pin; then the claw onto the yellow pin at (96, 96)
-    // (moveClawTo, slowing to 30 within 9 in), grab it, and the run stops there for now.
+    // (moveClawTo, slowing to 30 within 9 in) with the lift 5 cm up, grab it, and the run stops there for now.
     {
         const lemlib::Pose at = chassis.getPose();
         const float h = static_cast<float>(util::deg_to_rad(at.theta)); // facing h points along (cos h, -sin h)
@@ -156,12 +156,13 @@ void skills_loop_test_transition() {
     }
     chassis.waitUntilDone();
     wait_claw_low();
+    lift_to(5.0); // the lift ~5 cm up for the free pin (2026-12-15)
     chassis.turnToPoint(120, 82, 700);
     chassis.moveToPoint(120, 82, 900, {.minSpeed = 30, .earlyExitRange = 2}); // ~10 in
     chassis.moveClawTo(96, 96, claw_reach, 1500, {.minSpeed = 30, .earlyExitRange = 9.0}); // full speed until the claw is within 9 in
     chassis.moveClawTo(96, 96, claw_reach, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5}); // the rest at 30
-    grab_claw_near(96, 96);
     chassis.waitUntilDone();
+    grab_now(); // at the lift's 5 cm (grab_claw_near would drop it to 0 first)
     telemetry::mark(3018);
 }
 
