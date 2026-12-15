@@ -20,10 +20,12 @@ struct Routine {
     void (*run)();
 };
 
-// Every routine on the selector, in screen order: skills, PointWeaver's 15 s match auton and its mirror (red goal 3's
-// side), the donut bench on red goal 2 (settings A-E) and on goal 1 (settings A, C, E), and none.
+// Every routine on the selector, in screen order: skills and skills with no donuts, PointWeaver's 15 s match auton and
+// its mirror (red goal 3's side), the donut bench on red goal 2 (settings A-E) and on goal 1 (settings A, C, E), and
+// none.
 constexpr std::array kRoutines{
     Routine{"Skills", skills::setup, skills::run},
+    Routine{"Skills no donut", skills::no_donut::setup, skills::no_donut::run},
     Routine{"Default", match::default_match::setup, match::default_match::run},
     Routine{"Default mirror", match::default_match::setup_mirror, match::default_match::run_mirror},
     Routine{"Donut bench", donut_bench::setup, donut_bench::run},

@@ -27,6 +27,16 @@ lemlib::Pose start_pose();
 
 }
 
+// Skills with no donuts, PointWeaver's skills-no-donut (new-new-robot's tested route): the start onto goal 1, one left
+// loop, then red goal 2 and the claw onto the (96, 96) pin, where it ends for now.
+namespace skills::no_donut {
+
+void setup();
+void run();
+lemlib::Pose start_pose();
+
+}
+
 // Bench: today's donut against the donut-only PD (DonutParams::kP / kD). run() on red goal 2, run_1() on goal 1.
 namespace donut_bench {
 

@@ -164,13 +164,16 @@ void grab_wait(bool carry) {
 
 /**
  * Runs alongside the drive to a free-standing pin at (x, y): the lift to 0 within kLowerWithinIn, then grab_now()
- * within kGrabWithinIn or when the drive ends.
+ * within kGrabWithinIn or when the drive ends. Distances are from the robot's centre, or with `reach` (claw_reach for a
+ * moveClawTo drive) from the claw, reach() ahead of it along its facing (facing h points along (cos h, -sin h)).
  */
-void grab_near(float x, float y) {
+void grab_near(float x, float y, float (*reach)()) {
     bool lowered = false;
     while (chassis.isInMotion()) {
         const lemlib::Pose pose = chassis.getPose();
-        const float distance = std::hypot(pose.x - x, pose.y - y);
+        const float ahead = reach != nullptr ? reach() : 0.0f;
+        const float h = lemlib::degToRad(pose.theta);
+        const float distance = std::hypot(pose.x + ahead * std::cos(h) - x, pose.y - ahead * std::sin(h) - y);
         if (!lowered && distance <= kLowerWithinIn) {
             lift_to(0.0);
             lowered = true;
