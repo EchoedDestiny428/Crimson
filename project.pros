@@ -1,7 +1,7 @@
 {
   "py/object": "pros.conductor.project.Project",
   "py/state": {
-    "project_name": "roy",
+    "project_name": "snack",
     "target": "v5",
     "templates": {
       "hot-cold-asset": {
@@ -642,7 +642,7 @@
       }
     },
     "upload_options": {
-      "description": "",
+      "description": "snack",
       "remote_name": "snack",
       "slot": 3
     },
