@@ -75,11 +75,13 @@ inline constexpr int kDownPower = 89;
 inline constexpr int kZeroPower = 127;
 // The zero (elevator::zero_lift(), at power-on): forced down at kZeroPower until it moves less than kZeroStallDeg in
 // kZeroStallMs (at most kZeroTimeoutMs), the lift reads kZeroForcedDeg, which puts 0 where its string relaxes after
-// being forced down (13.2 motor degrees of spring, measured 2026-12-11). The presets are measured from there, when the
-// lift started rising 130.8 deg above that 0 (144 deg above the bottom). Measured again 2026-12-15 (lift test): the
-// lift starts rising 140 deg above the bottom, so the bottom reads 130.8 - 140 = -9.2 and the presets' rise point
-// stays where they were measured.
-inline constexpr double kZeroForcedDeg = -9.2;
+// being forced down. Since 2026-12-15 that is 0: the bottom, with the string pulled down. Going up from there the
+// motor first takes up kSlackDeg of string slack before the lift rises, so every height above 0 is that much more
+// motor turn (lift::to_motor_deg); a height is the lift's real height above the bottom.
+inline constexpr double kZeroForcedDeg = 0.0;
+// The string's slack going up from the bottom: motor degrees before the lift starts rising (measured 2026-12-15 with
+// the lift test).
+inline constexpr double kSlackDeg = 140.0;
 inline constexpr double kZeroStallDeg = 3.0;
 inline constexpr std::uint32_t kZeroStallMs = 100;
 inline constexpr std::uint32_t kZeroTimeoutMs = 1500;

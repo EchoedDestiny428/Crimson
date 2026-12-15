@@ -17,14 +17,18 @@ std::atomic<float> power_fraction_now{1.0f};
 // The target is the bottom (0 or under), where the lift rests on a push down instead of the PID.
 std::atomic<bool> target_at_bottom{false};
 
-/** Motor degrees for a lift height in cm. */
+/** Motor degrees for a lift height in cm: above the bottom, plus the string's slack (cfg::kSlackDeg) taken up first. */
 double to_motor_deg(double cm) {
-    return cm * config::elevator::kLiftMotorTurnsPerCm * 360.0;
+    const double deg = cm * config::elevator::kLiftMotorTurnsPerCm * 360.0;
+    return cm > 0.0 ? deg + cfg::kSlackDeg : deg;
 }
 
-/** Lift height in cm for a motor position in degrees. */
+/** Lift height in cm for a motor position in degrees: 0 while the motor is still in the slack. */
 double to_cm(double motor_deg) {
-    return motor_deg / 360.0 / config::elevator::kLiftMotorTurnsPerCm;
+    if (motor_deg > cfg::kSlackDeg) {
+        return (motor_deg - cfg::kSlackDeg) / 360.0 / config::elevator::kLiftMotorTurnsPerCm;
+    }
+    return motor_deg > 0.0 ? 0.0 : motor_deg / 360.0 / config::elevator::kLiftMotorTurnsPerCm;
 }
 
 /**
