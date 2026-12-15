@@ -145,31 +145,23 @@ void skills_loop_test_transition() {
     wait_until(preload_ready, 800);
     telemetry::mark(3011);
     score(kSkillsPreloadScore); // on red goal 2 where it backed in, no donut (2026-12-13)
-    // The middle skipped for now (2026-12-15): no wall pin, no yellow pins; from the goal straight to the right loader,
-    // turning to face it first (it backed in facing away from it).
-    chassis.turnToPoint(124, 131.5, 800);
-
-    // In front of the red right loader, as the right loops end: to (124, 131.5), lift to the loader height, face the
-    // wall, in to the loader, push, grab. The run stops here for now (2026-12-15), holding the right loops' first pin.
-    chassis.moveToPoint(124, 131.5, 1350, {.minSpeed = 1, .earlyExitRange = 2.5});
-    telemetry::mark(3029);
+    // Then (2026-12-15) straight off the goal along the heading it backed in on, no turn, onto the x = 130 line; turn
+    // and drive to (120, 82), below goal 2 and closer to the free pin; then the claw onto the yellow pin at (96, 96)
+    // (moveClawTo, slowing to 30 within 4 in), grab it, and the run stops there for now.
+    {
+        const lemlib::Pose at = chassis.getPose();
+        const float h = static_cast<float>(util::deg_to_rad(at.theta)); // facing h points along (cos h, -sin h)
+        const float along = (130.0f - at.x) / std::cos(h);
+        chassis.moveToPoint(130, at.y - along * std::sin(h), 800); // ~9 in forward off the goal
+    }
     chassis.waitUntilDone();
-    telemetry::mark(3030);
     wait_claw_low();
-    lift_to(kSkillsLoaderLiftCm);
-    pros::delay(150);
-    telemetry::mark(3031);
-    chassis.turnToHeading(0, 900, {.minSpeed = 1, .earlyExitRange = 3});
-    telemetry::mark(3032);
-    chassis.moveToPose(135.3, 132.5, 0, 750); // claw on red right loader (141.6, 132.5)
-    telemetry::mark(3033);
+    chassis.turnToPoint(120, 82, 700);
+    chassis.moveToPoint(120, 82, 900, {.minSpeed = 30, .earlyExitRange = 2}); // ~10 in
+    claw_to_slowing(96, 96, claw_reach, 1500, 4.0, 30, 800);
+    grab_claw_near(96, 96);
     chassis.waitUntilDone();
-    telemetry::mark(3034);
-    chassis.pushUntilStopped(true, 45, 350);
-    telemetry::mark(3035);
-    grab_now();
-    pros::delay(kLoaderGripMs);
-    telemetry::mark(3036);
+    telemetry::mark(3018);
 }
 
 // skills-loop-test/right loop
@@ -249,18 +241,13 @@ void run() {
     telemetry::route("skills-full #b3e5b8fb");
     drop_at_deadline(kSkillsRunMs);
     skills_loop_test_start();
-    // Test (2026-12-15): the start without the wall pin, then a full pause holding the left loader's pin (the
-    // transition skipped). Move the robot to the right loader holding a pin and press A on the controller: odometry is
-    // set to the right loader's grab pose and one right loop runs, ending at its loader grab.
+    // Test (2026-12-15): the start without the wall pin, a 3 s pause holding the left loader's pin, then the transition:
+    // the preload onto red goal 2, off the goal to x = 130, to (120, 82), the claw onto the yellow pin at (96, 96), and
+    // stop there.
     // skills_loop_test_left_loop();
-    // skills_loop_test_transition();
-    chassis.setBrakeMode(pros::E_MOTOR_BRAKE_COAST); // free to push by hand during the pause
-    while (!controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_A)) {
-        pros::delay(20);
-    }
-    chassis.setBrakeMode(pros::E_MOTOR_BRAKE_BRAKE);
-    chassis.setPose(135.3, 132.5, 0);
-    skills_loop_test_right_loop();
+    pros::delay(3000);
+    skills_loop_test_transition();
+    // skills_loop_test_right_loop();
     // skills_loop_test_right_loop(); // red goal 2's 6th pin: skills_pose() has levels up to 5, so this one aims at L5's pose
     // skills_loop_test_ending();     // the loader pin onto goal 0 (the center), and done
 }
