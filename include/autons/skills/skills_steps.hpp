@@ -2,9 +2,6 @@
 
 #include "autons/mechanism.hpp"
 #include "util/units.hpp"
-#include <algorithm>
-#include <array>
-#include <cstddef>
 #include <cstdint>
 
 // The steps and numbers skills' route uses on top of mechanism.hpp. Each function is documented in skills_steps.cpp.
@@ -55,28 +52,7 @@ inline constexpr Score kSkillsPreloadScore{.drop_ms = mech::kPreloadScore.drop_m
                                            .lower_below_arm_deg = 0.0,
                                            .settle_ms = 100};
 
-// Where skills scores on each goal at levels 2-5, as the lift and arm are told: the driver's stages an inch lower,
-// with skills' own adjustments (neutral L3 with the lift down, L4 3 deg and L5 2 deg closer to vertical, L5 an inch
-// higher, center L2 1.5 in higher, neutral L5 its own pose).
-inline constexpr int kFirstLevel = 2;
-inline constexpr std::array<std::array<Pose, 3>, 4> kSkillsPoses{{
-    {{{17.46, 308.5}, {22.555, 308.5}, {35.27, 308.5}}},
-    {{{34.0, 308.5}, {0.0, 217.5}, {14.0, 224.5}}},
-    {{{13.26, 220.5}, {18.355, 220.5}, {27.26, 220.5}}},
-    {{{28.72, 222.5}, {35.8, 223.5}, {42.72, 222.5}}},
-}};
-/** Where skills scores a level (2-5) on a goal. */
-constexpr Pose skills_pose(int level, Goal goal) {
-    const auto row = static_cast<std::size_t>(std::clamp(level, kFirstLevel, kFirstLevel + 3) - kFirstLevel);
-    return kSkillsPoses[row][static_cast<std::size_t>(goal)];
-}
-
-// The level each goal is at; the route counts them up as it scores.
-inline int goal1a_level = 0;
-inline int goal2_level = 0;
-inline int goal0_level = 0;
-
-const Score& goal1a_score();
+const Score& goal1_score(int level);
 void aim_score(int level, Goal goal);
 void aim_score_after(int level, Goal goal, std::uint32_t delay_ms);
 void aim_wall_pin_after(int level, Goal goal, std::uint32_t delay_ms);

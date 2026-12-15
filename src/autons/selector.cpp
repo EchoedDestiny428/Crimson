@@ -1,4 +1,5 @@
 #include "autons/autons.hpp"
+#include "config/drivetrain.hpp"
 #include "devices.hpp"
 #include "pros/screen.hpp"
 #include <array>
@@ -20,13 +21,13 @@ struct Routine {
 };
 
 // Every routine on the selector, in screen order: skills, PointWeaver's 15 s match auton and its mirror (red goal 3's
-// side), the donut bench on red goal 2 (settings A-E) and on goal 1a (settings A, C, E), and none.
+// side), the donut bench on red goal 2 (settings A-E) and on goal 1 (settings A, C, E), and none.
 constexpr std::array kRoutines{
     Routine{"Skills", skills::setup, skills::run},
     Routine{"Default", match::default_match::setup, match::default_match::run},
-    Routine{"Default mirror", match::default_match::setup, match::default_match::run_mirror},
+    Routine{"Default mirror", match::default_match::setup_mirror, match::default_match::run_mirror},
     Routine{"Donut bench", donut_bench::setup, donut_bench::run},
-    Routine{"Donut bench 1a", donut_bench::setup, donut_bench::run_1a},
+    Routine{"Donut bench 1", donut_bench::setup_1, donut_bench::run_1},
     Routine{"None", nullptr, nullptr},
 };
 
@@ -58,15 +59,13 @@ bool prepared = false;
 bool auton_ran = false;
 std::uint32_t auton_started_ms = 0;
 
-/** Runs the selected routine's setup. */
+/** Runs the selected routine's setup (place_at_start()). */
 void prepare() {
-    if (kRoutines[selected].setup != nullptr) {
-        kRoutines[selected].setup();
-    }
+    place_at_start();
     prepared = true;
 }
 
-/** Selects a routine and runs its setup. */
+/** Selects a routine and runs its setup, which puts odometry where it starts. */
 void change_selection(std::size_t index) {
     selected = index;
     prepare();
@@ -99,6 +98,25 @@ std::uint32_t auton_start_ms() {
     return auton_started_ms;
 }
 
+/** An auton's setup: the drive brakes between motions, and odometry is at `pose`, the auton's start_pose(). */
+void start_at(const lemlib::Pose& pose) {
+    chassis.setBrakeMode(pros::E_MOTOR_BRAKE_BRAKE);
+    chassis.setPose(pose);
+}
+
+/**
+ * Runs the selected routine's setup, which puts odometry at its start_pose() (start_at()), or for one with none puts
+ * odometry at config::drivetrain's kStart pose: at power-on, on picking a routine, as its auton starts, and as driver
+ * control starts (its start, not where its auton ended).
+ */
+void place_at_start() {
+    if (kRoutines[selected].setup != nullptr) {
+        kRoutines[selected].setup();
+        return;
+    }
+    chassis.setPose(config::drivetrain::kStartXIn, config::drivetrain::kStartYIn, config::drivetrain::kStartHeadingDeg);
+}
+
 /** Draws the routine buttons and the pose on the brain screen. */
 void draw_selector() {
     const lemlib::Pose pose = chassis.getPose();
@@ -107,7 +125,7 @@ void draw_selector() {
 
 /**
  * Runs the selected routine: notes the start time (before setup and the log file, which take a few ms), runs its
- * setup, starts a log file named after it, then runs it.
+ * setup (odometry at its start), starts a log file named after it, then runs it.
  */
 void run_selected() {
     auton_started_ms = pros::millis();

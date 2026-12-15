@@ -1,7 +1,6 @@
 #include "main.h"
 #include "autons/autons.hpp"
 #include "config/driver.hpp"
-#include "config/drivetrain.hpp"
 #include "devices.hpp"
 #include "display/controller_hud.hpp"
 #include "display/screen.hpp"
@@ -31,7 +30,10 @@ void stop_mechanisms() {
 
 }
 
-/** Runs once at power-on: devices, odometry, the elevator, the side toggles, the logger, the screen and the camera. */
+/**
+ * Runs once at power-on: devices, odometry (at the selected auton's start), the elevator, the side toggles, the logger,
+ * the screen and the camera.
+ */
 void initialize() {
     controller.clear();
     init_devices();
@@ -39,7 +41,7 @@ void initialize() {
     dashboard.show_status("CALIBRATING");
 
     subsystems::drive::calibrate();
-    chassis.setPose(config::drivetrain::kStartXIn, config::drivetrain::kStartYIn, config::drivetrain::kStartHeadingDeg);
+    autons::place_at_start();
     elevator::init();
     subsystems::side_toggle::init();
     telemetry::register_robot_fields();
@@ -66,10 +68,15 @@ void autonomous() {
     autons::run_selected();
 }
 
-/** Driver control: the mechanisms and the HUD in their own tasks, the drive here on the main task. */
+/**
+ * Driver control: odometry back at the selected auton's start (not where the auton ended), the drive coasting, the
+ * mechanisms and the HUD in their own tasks, the drive here on the main task.
+ */
 void opcontrol() {
     logger.begin_run("driver", false);
     chassis.cancelAllMotions();
+    autons::place_at_start();
+    chassis.setBrakeMode(pros::E_MOTOR_BRAKE_COAST);
     elevator::enable();
     util::start_driver_task("Mechanisms", update_mechanisms, stop_mechanisms);
     util::start_driver_task("HUD", display::controller_hud::update);

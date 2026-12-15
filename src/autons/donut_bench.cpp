@@ -10,7 +10,7 @@
 // (A B C D E A B C D E ...) so battery and tile wear spread over all of them.
 //
 // Marks: base + 100 * setting (0 = A) + 10 * repeat, then +1 right before the donut, +2 when it ended, +3 after the
-// 600 ms coast. Goal 2: base 2000 (A's first donut is 2001-2003, E's last 2421-2423). Goal 1a: base 3000.
+// 600 ms coast. Goal 2: base 2000 (A's first donut is 2001-2003, E's last 2421-2423). Goal 1: base 3000.
 namespace autons::donut_bench {
 
 namespace {
@@ -31,8 +31,8 @@ struct Bench {
 
 // Red goal 2 the way p1 leaves it: backed in from below, facing heading 90 (as the match auton starts).
 constexpr Bench kGoal2{"donut bench", 120.0f, 96.0f, 90.0f, 2000};
-// Neutral goal 1a the way p7 leaves it: backed in from above, facing heading -90.
-constexpr Bench kGoal1a{"donut bench 1a", 120.0f, 48.0f, -90.0f, 3000};
+// Neutral goal 1 the way p7 leaves it: backed in from above, facing heading -90.
+constexpr Bench kGoal1{"donut bench 1", 120.0f, 48.0f, -90.0f, 3000};
 
 // A (today), B (exit 9), C (own PD 40 / 200, exit 2), D (C, kD 180), E (C, kD 240).
 constexpr std::array<crimson::DonutParams, 5> kGoal2Settings{{
@@ -44,19 +44,23 @@ constexpr std::array<crimson::DonutParams, 5> kGoal2Settings{{
 }};
 
 // A, C and E (E won on goal 2), at 127/25 like every goal. Marks: setting 0 = A, 1 = C, 2 = E.
-constexpr std::array<crimson::DonutParams, 3> kGoal1aSettings{
+constexpr std::array<crimson::DonutParams, 3> kGoal1Settings{
     {kGoal2Settings[0], kGoal2Settings[2], kGoal2Settings[4]}};
 
+/** Where the robot sits seated on the bench's goal, kSeatIn out. Facing heading h points along (cos h, -sin h). */
+lemlib::Pose seat_pose(const Bench& bench) {
+    const float h = lemlib::degToRad(bench.start_heading);
+    return {bench.goal_x + kSeatIn * std::cos(h), bench.goal_y - kSeatIn * std::sin(h), bench.start_heading};
+}
+
 /**
- * Seats the robot on the bench's goal, then runs every setting kRepeats times, interleaved, each donut turning ~90 deg
- * (alternating start heading -> +90 and back), with marks before, after and 600 ms after each. Facing heading h points
- * along (cos h, -sin h).
+ * Runs every setting kRepeats times on the bench's goal (odometry already on its seat: autons::place_at_start()),
+ * interleaved, each donut turning ~90 deg (alternating start heading -> +90 and back), with marks before, after and
+ * 600 ms after each.
  */
 template <std::size_t N>
 void run_bench(const Bench& bench, const std::array<crimson::DonutParams, N>& settings) {
     telemetry::route(bench.route);
-    const float h = lemlib::degToRad(bench.start_heading);
-    chassis.setPose(bench.goal_x + kSeatIn * std::cos(h), bench.goal_y - kSeatIn * std::sin(h), bench.start_heading);
 
     int index = 0;
     for (int repeat = 0; repeat < kRepeats; ++repeat) {
@@ -76,9 +80,14 @@ void run_bench(const Bench& bench, const std::array<crimson::DonutParams, N>& se
 
 }
 
-/** Brakes the drive between motions. */
+/** The goal 2 bench's setup: the drive braking between motions, and odometry seated on red goal 2 (start_pose()). */
 void setup() {
-    chassis.setBrakeMode(pros::E_MOTOR_BRAKE_BRAKE);
+    start_at(start_pose());
+}
+
+/** The goal 1 bench's setup: the same, seated on goal 1 (start_pose_1()). */
+void setup_1() {
+    start_at(start_pose_1());
 }
 
 /** The bench on red goal 2, settings A-E. */
@@ -86,9 +95,19 @@ void run() {
     run_bench(kGoal2, kGoal2Settings);
 }
 
-/** The bench on goal 1a, settings A, C and E. */
-void run_1a() {
-    run_bench(kGoal1a, kGoal1aSettings);
+/** The bench on goal 1, settings A, C and E. */
+void run_1() {
+    run_bench(kGoal1, kGoal1Settings);
+}
+
+/** Where the goal 2 bench starts: seated on red goal 2. */
+lemlib::Pose start_pose() {
+    return seat_pose(kGoal2);
+}
+
+/** Where the goal 1 bench starts: seated on goal 1. */
+lemlib::Pose start_pose_1() {
+    return seat_pose(kGoal1);
 }
 
 }

@@ -6,8 +6,9 @@
 #include <cstdint>
 #include <functional>
 
-// Elevator, claw and side-toggle steps shared by the autons (the match auton and skills). Every pose here is what the
-// lift and arm are told; each function is documented in mechanism.cpp.
+// Elevator, claw and side-toggle steps shared by the autons (the match auton and skills). Autons score at the driver's
+// presets (elevator::preset()); every other pose here is what the lift and arm are told. Each function is documented in
+// mechanism.cpp.
 namespace autons::mech {
 
 using subsystems::elevator::Aim;
