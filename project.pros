@@ -1,7 +1,7 @@
 {
   "py/object": "pros.conductor.project.Project",
   "py/state": {
-    "project_name": "Max Left",
+    "project_name": "zach",
     "target": "v5",
     "templates": {
       "hot-cold-asset": {
@@ -642,9 +642,9 @@
       }
     },
     "upload_options": {
-      "description": "Z for a reason",
+      "description": "zach",
       "remote_name": "snack",
-      "slot": 1
+      "slot": 2
     },
     "use_early_access": false
   }

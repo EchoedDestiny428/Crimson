@@ -11,9 +11,10 @@ using mech::Goal;
 using mech::Pose;
 using mech::Score;
 
-// The arm aims kLeaveLoaderMs after the robot leaves a loader, and kWallPinAimDelayMs after it leaves a wall pin; the
-// center preload's back-stop swing starts kSlamSwingDelayMs into its drive.
-inline constexpr std::uint32_t kLeaveLoaderMs = 450;
+// The arm aims kLeaveLoaderMs after the robot leaves a loader (800, from new-new-robot 2026-12-15; was 450), and
+// kWallPinAimDelayMs after it leaves a wall pin; the center preload's back-stop swing starts kSlamSwingDelayMs into its
+// drive.
+inline constexpr std::uint32_t kLeaveLoaderMs = 800;
 inline constexpr std::uint32_t kWallPinAimDelayMs = 500;
 inline constexpr std::uint32_t kSlamSwingDelayMs = 350;
 // The claw's bite on a loader pin.
@@ -22,9 +23,10 @@ inline constexpr std::uint32_t kLoaderGripMs = 150;
 inline constexpr float kHomeBelowY = 30.0f;
 // The preloads go this much over mechanism's preload height.
 inline constexpr double kSkillsPreloadRaiseCm = util::in_to_cm(0.5);
-// The arm's angle for a skills wall pin, and the lift's height for a loader pin.
+// The arm's angle for a skills wall pin, and the lift's height for a loader pin (1 cm, from new-new-robot 2026-12-15;
+// was 1 in).
 inline constexpr double kSkillsWallPinArmDeg = 37.5;
-inline constexpr double kSkillsLoaderLiftCm = util::in_to_cm(1.0);
+inline constexpr double kSkillsLoaderLiftCm = 1.0;
 // Where a parking score leaves the arm.
 inline constexpr double kParkArmDeg = 135.0;
 
@@ -51,6 +53,11 @@ inline constexpr Score kSkillsPreloadScore{.drop_ms = mech::kPreloadScore.drop_m
                                            .push_down_cm = mech::kPreloadLiftCm,
                                            .lower_below_arm_deg = 0.0,
                                            .settle_ms = 100};
+
+// A preload's score after slam_preload() has forced the lift down onto the post (skills with no donut, as
+// new-new-robot), so no push down.
+inline constexpr Score kSkillsSlammedScore{
+    .drop_ms = mech::kPreloadScore.drop_ms, .lower_below_arm_deg = 0.0, .settle_ms = 100};
 
 const Score& goal1_score(int level);
 void aim_score(int level, Goal goal);
