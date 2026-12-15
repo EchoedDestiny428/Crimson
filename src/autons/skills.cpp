@@ -40,9 +40,9 @@ void skills_loop_test_start() {
     wait_until(preload_ready, 800);
     telemetry::mark(1008);
     score(kSkillsPreloadScore); // on goal 1 where it backed in, no donut (2026-12-13)
-    // No wall pin for now (2026-12-15): forward along the heading it backed in on until it is on the x = 130 line,
-    // turn to face -90 (+Y), then back straight down x = 130 to y 24, where the old route turned its back to the
-    // flower.
+    // No wall pin for now (2026-12-15): straight off the goal along the heading it backed in on, no turn, until it is
+    // on the x = 130 line; turn its back to (132, 24), the start of the flower line, and back there; then (below) turn
+    // its back to the flower and back through it.
     {
         const lemlib::Pose at = chassis.getPose();
         const float h = static_cast<float>(util::deg_to_rad(at.theta)); // facing h points along (cos h, -sin h)
@@ -51,8 +51,8 @@ void skills_loop_test_start() {
     }
     chassis.waitUntilDone();
     telemetry::mark(1019);
-    chassis.turnToHeading(-90, 700);
-    chassis.moveToPoint(130, 24, 1300, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2.5}); // ~40 in back down x = 130
+    chassis.turnToPoint(132, 24, 700, {.forwards = false});
+    chassis.moveToPoint(132, 24, 1300, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2.5}); // ~40 in back
     chassis.waitUntilDone();
     telemetry::mark(1020);
     pros::delay(150);
