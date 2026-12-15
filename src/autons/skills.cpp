@@ -158,7 +158,7 @@ void skills_loop_test_transition() {
     wait_claw_low();
     chassis.turnToPoint(120, 82, 700);
     chassis.moveToPoint(120, 82, 900, {.minSpeed = 30, .earlyExitRange = 2}); // ~10 in
-    chassis.moveClawTo(96, 96, claw_reach, 1500, {.minSpeed = 30, .earlyExitRange = 5}); // full speed until the claw is within 5 in
+    chassis.moveClawTo(96, 96, claw_reach, 1500, {.minSpeed = 30, .earlyExitRange = 9.0}); // full speed until the claw is within 5 in
     chassis.moveClawTo(96, 96, claw_reach, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5}); // the rest at 30
     grab_claw_near(96, 96);
     chassis.waitUntilDone();
@@ -242,9 +242,11 @@ void run() {
     telemetry::route("skills-full #b3e5b8fb");
     drop_at_deadline(kSkillsRunMs);
     skills_loop_test_start();
-    // Test (2026-12-15): the start without the wall pin, one left loop (the loader pin onto goal 1, back to the left
-    // loader for another), a 3 s pause holding that pin, then the transition: the preload onto red goal 2, off the goal
+    // Test (2026-12-15): the start without the wall pin, the three left loops (each a loader pin onto goal 1, back to the
+    // left loader for another), a 3 s pause holding that pin, then the transition: the preload onto red goal 2, off the goal
     // to x = 132, to (120, 82), the claw onto the yellow pin at (96, 96), and stop there.
+    skills_loop_test_left_loop();
+    skills_loop_test_left_loop();
     skills_loop_test_left_loop();
     pros::delay(3000);
     skills_loop_test_transition();
