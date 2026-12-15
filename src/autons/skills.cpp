@@ -243,12 +243,11 @@ void run() {
     drop_at_deadline(kSkillsRunMs);
     skills_loop_test_start();
     // Test (2026-12-15): the start without the wall pin, the three left loops (each a loader pin onto goal 1, back to the
-    // left loader for another), a 3 s pause holding that pin, then the transition: the preload onto red goal 2, off the goal
+    // left loader for another), then straight into the transition: the preload onto red goal 2, off the goal
     // to x = 132, to (120, 82), the claw onto the yellow pin at (96, 96), and stop there.
     skills_loop_test_left_loop();
     skills_loop_test_left_loop();
     skills_loop_test_left_loop();
-    pros::delay(3000);
     skills_loop_test_transition();
     // skills_loop_test_right_loop(); // red goal 2's 6th pin: skills_pose() has levels up to 5, so this one aims at L5's pose
     // skills_loop_test_ending();     // the loader pin onto goal 0 (the center), and done
