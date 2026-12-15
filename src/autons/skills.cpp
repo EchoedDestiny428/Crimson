@@ -168,7 +168,7 @@ void skills_loop_test_transition() {
     elevator::close_claw();
     after(175, [] { lift_to(5.0); }); // 5 cm up 175 ms after the grab
     telemetry::mark(3018);
-    pros::delay(100);
+    pros::delay(375); // held at the free pin through the grab (2026-12-15; was 100)
 
     // Turn its back to red goal 2, back on (slow for the last part), score the free pin, and stop (2026-12-15).
     chassis.turnToPoint(120, 96, 700, {.forwards = false});
@@ -204,7 +204,7 @@ void skills_loop_test_transition() {
     elevator::close_claw();
     after(175, [] { lift_to(5.0); }); // 5 cm up 175 ms after the grab
     telemetry::mark(3020);
-    pros::delay(100);
+    pros::delay(375); // held at the free pin through the grab (2026-12-15; was 100)
     chassis.turnToPoint(120, 96, 700, {.forwards = false});
     chassis.moveToPoint(120, 96, 550, {.forwards = false});
     aim_score(++goal2_level, Goal::Alliance);
