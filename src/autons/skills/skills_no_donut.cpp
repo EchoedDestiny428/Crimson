@@ -65,12 +65,12 @@ void skills_no_donut_start() {
 
 // skills-no-donut/left loop
 void skills_no_donut_left_loop(int level, std::uint32_t lift_delay_ms) {
-    chassis.moveToPoint(120, 48, 1600, {.forwards = false, .maxSpeed = kLoaderExitSpeed, .minSpeed = 1, .earlyExitRange = 17.2}); // goal 1, exits 10 in short of the stack (seated 7.17 in from the centre) into the slow move (the user, 2026-12-17). Note: Slowdown 0.5 at 30/127 (was 0.4 at 40): in runs 149/150 the robot reached goal 1a ~1.3 s after leaving the loader at 13-19 in/s with the arm still swinging, and wobbled (the user: "we hit the goal a bit too fast"); this arrives ~0.4 s later and gentler, after the arm has settled. Timeout 1600 (was 1200) so the slower slow part (~1.2 s) isn't cut short. No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
+    chassis.moveToPoint(120, 48, 1600, {.forwards = false, .maxSpeed = kLoaderExitSpeed, .minSpeed = 1, .earlyExitRange = 19.2}); // goal 1, exits 12 in short of the stack (seated 7.17 in from the centre; was 10) into the slow move (the user, 2026-12-17). Note: Slowdown 0.5 at 30/127 (was 0.4 at 40): in runs 149/150 the robot reached goal 1a ~1.3 s after leaving the loader at 13-19 in/s with the arm still swinging, and wobbled (the user: "we hit the goal a bit too fast"); this arrives ~0.4 s later and gentler, after the arm has settled. Timeout 1600 (was 1200) so the slower slow part (~1.2 s) isn't cut short. No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
     telemetry::mark(2001);
     aim_score_after(level, Goal::Neutral, loop_aim_ms(level, Goal::Neutral), true);
     telemetry::mark(2002);
     telemetry::mark(2003);
-    chassis.moveToPoint(120, 48, 1600, {.forwards = false, .maxSpeed = 45, .minSpeed = 1, .earlyExitRange = 8}); // the last 10 in into the stack at 45 (the user, 2026-12-17; was min(kLoaderExitSpeed, entry_speed) from 18.76 in in)
+    chassis.moveToPoint(120, 48, 1600, {.forwards = false, .maxSpeed = 35, .minSpeed = 1, .earlyExitRange = 8}); // the last 12 in into the stack at 35 (the user, 2026-12-17; was 10 in at 45; was min(kLoaderExitSpeed, entry_speed) from 18.76 in in)
     telemetry::mark(2004);
     finish_held_aim(level, Goal::Neutral);
     chassis.waitUntilDone();
@@ -155,8 +155,8 @@ void skills_no_donut_transition() {
     lift_to(config::elevator::kRestLiftCm);
     chassis.turnToPoint(120, 82, 1000);
     chassis.moveToPoint(120, 82, 900, {.minSpeed = 30, .earlyExitRange = 2});
-    chassis.moveClawTo(96, 96, [] { return claw_reach() + 2.2f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move (new-new-robot's, the user 2026-12-17); reach +2.2 in, it went 2.2 in too far (the user, 2026-12-17)
-    chassis.moveClawTo(96, 96, [] { return claw_reach() + 2.2f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.moveClawTo(96, 95.5, [] { return claw_reach() + 2.2f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move (new-new-robot's, the user 2026-12-17); reach +2.2 in, it went 2.2 in too far (the user, 2026-12-17)
+    chassis.moveClawTo(96, 95.5, [] { return claw_reach() + 2.2f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
@@ -176,8 +176,8 @@ void skills_no_donut_transition() {
     drive_straight(9.0f, 800);
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
-    chassis.turnToPoint(106, 112, 1000);
-    chassis.moveToPoint(106, 112, 900, {.minSpeed = 30, .earlyExitRange = 2});
+    chassis.turnToPoint(105, 108, 1000);
+    chassis.moveToPoint(105, 108, 900, {.minSpeed = 30, .earlyExitRange = 2});
     chassis.turnToPoint(120, 120, 600); // the second free pin at (120, 120)
     chassis.moveClawTo(120, 120, [] { return claw_reach() + 2.7f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move (new-new-robot's, the user 2026-12-17); reach +2.2 in, it went 2.2 in too far (the user, 2026-12-17)
     chassis.moveClawTo(120, 120, [] { return claw_reach() + 2.7f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
@@ -214,12 +214,12 @@ void skills_no_donut_transition() {
 
 // skills-no-donut/right loop
 void skills_no_donut_right_loop(int level) {
-    chassis.moveToPoint(120, 96, 1600, {.forwards = false, .maxSpeed = kLoaderExitSpeed, .minSpeed = 1, .earlyExitRange = 17.2}); // red goal 2, exits 10 in short of the stack into the slow move, as the left loop (the user, 2026-12-17). Note: Slowdown 0.5 at 30/127 (was 0.4 at 40), timeout 1600, as the left loops (run 152): in run 159 the robot reached goal 2 ~1.1-1.3 s after leaving the loader with the arm still swinging (56 rpm), and the claw opened 810 / 470 ms after the reset (the user: "large delay on the first right-loop pin"); this arrives ~0.4 s later, after the arm has settled. No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
+    chassis.moveToPoint(120, 96, 1600, {.forwards = false, .maxSpeed = kLoaderExitSpeed, .minSpeed = 1, .earlyExitRange = 19.2}); // red goal 2, exits 12 in short of the stack (was 10) into the slow move, as the left loop (the user, 2026-12-17). Note: Slowdown 0.5 at 30/127 (was 0.4 at 40), timeout 1600, as the left loops (run 152): in run 159 the robot reached goal 2 ~1.1-1.3 s after leaving the loader with the arm still swinging (56 rpm), and the claw opened 810 / 470 ms after the reset (the user: "large delay on the first right-loop pin"); this arrives ~0.4 s later, after the arm has settled. No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
     telemetry::mark(4001);
     aim_score_after(level, Goal::Alliance, loop_aim_ms(level, Goal::Alliance), true);
     telemetry::mark(4002);
     telemetry::mark(4003);
-    chassis.moveToPoint(120, 96, 1600, {.forwards = false, .maxSpeed = 45, .minSpeed = 1, .earlyExitRange = 8}); // the last 10 in into the stack at 45, as the left loop
+    chassis.moveToPoint(120, 96, 1600, {.forwards = false, .maxSpeed = 35, .minSpeed = 1, .earlyExitRange = 8}); // the last 12 in into the stack at 35, as the left loop
     telemetry::mark(4004);
     finish_held_aim(level, Goal::Alliance);
     chassis.waitUntilDone();
