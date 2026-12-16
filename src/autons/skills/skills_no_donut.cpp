@@ -178,9 +178,9 @@ void skills_no_donut_transition() {
     lift_to(config::elevator::kRestLiftCm);
     chassis.turnToPoint(105, 108, 1000);
     chassis.moveToPoint(105, 108, 900, {.minSpeed = 30, .earlyExitRange = 2});
-    chassis.turnToPoint(120, 119.5, 600); // the second free pin at (120, 119.5)
-    chassis.moveClawTo(120, 119.5, [] { return claw_reach() + 3.45f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move (new-new-robot's, the user 2026-12-17); reach +3.45 in, it went 3.45 in too far (the user, 2026-12-17)
-    chassis.moveClawTo(120, 119.5, [] { return claw_reach() + 3.45f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.turnToPoint(120, 120, 600); // the second free pin at (120, 120)
+    chassis.moveClawTo(120, 120, [] { return claw_reach() + 3.45f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move (new-new-robot's, the user 2026-12-17); reach +3.45 in, it went 3.45 in too far (the user, 2026-12-17)
+    chassis.moveClawTo(120, 120, [] { return claw_reach() + 3.45f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
