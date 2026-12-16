@@ -1,4 +1,5 @@
 #include "autons/skills/skills_steps.hpp"
+#include "subsystems/side_toggle.hpp"
 #include <algorithm>
 #include <cmath>
 
@@ -20,6 +21,7 @@ lemlib::Pose start_pose() { return {135, 72, -90}; }
 void skills_no_donut_start() {
     grab_now();
     flick_side_toggles();
+    wait_until(subsystems::side_toggle::flick_down_done, 1600); // up and down first, then the turn with the last up (the user, 2026-12-17)
     chassis.turnToHeading(-100, 500);
     pros::delay(1000);
     telemetry::mark(1001);
@@ -44,14 +46,14 @@ void skills_no_donut_start() {
     telemetry::mark(1009);
     chassis.moveToPoint(132, 36, 1050, {.forwards = false, .minSpeed = 40, .earlyExitRange = 4}); // note: skills-no-donut (2026-12-15): back down the x = 132 line, steering as it goes (no turn in place)
     telemetry::mark(1010);
-    chassis.moveToPoint(110, 17, 1500, {.forwards = false, .maxSpeed = 80, .minSpeed = 1, .earlyExitRange = 1}); // note: skills-no-donut (2026-12-15): back through the flower at (120, 24) without stopping at (132, 36); ends within 1 in (2026-12-17: it ran its 1.5 s timeout every run)
+    chassis.moveToPoint(110, 17.25, 1500, {.forwards = false, .maxSpeed = 80, .minSpeed = 1, .earlyExitRange = 1}); // note: skills-no-donut (2026-12-15): back through the flower at (120, 24) without stopping at (132, 36); ends within 1 in (2026-12-17: it ran its 1.5 s timeout every run)
     telemetry::mark(1011);
     home_when_below_y(kHomeBelowY);
     chassis.turnToHeading(0, 650, {.minSpeed = 1, .earlyExitRange = 3});
     telemetry::mark(1012);
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
-    chassis.moveToPose(135.3, 14.75, 0, 950); // claw on red left loader (141.6, 14.75), note: skills-no-donut (2026-12-15): into the left loader, square, after turning to face it at (110, 17)
+    chassis.moveToPose(135.3, 15, 0, 950); // claw on red left loader (141.6, 14.75), note: skills-no-donut (2026-12-15): into the left loader, square, after turning to face it at (110, 17)
     telemetry::mark(1013);
     chassis.waitUntilDone();
     telemetry::mark(1014);

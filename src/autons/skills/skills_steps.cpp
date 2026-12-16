@@ -7,7 +7,6 @@ namespace {
 
 constexpr int kTwoMoveFromLevel = 3;
 constexpr double kTwoMoveBelowDeg = 270.0;
-constexpr double kSlowFinishDeg = 10.0;
 
 }
 
@@ -21,8 +20,8 @@ const Score& goal1_score(int level) {
 
 /**
  * Aims at a level's preset on a goal. From kTwoMoveFromLevel up, a high swing (arm under kTwoMoveBelowDeg) goes in two
- * moves: at full speed to kSlowFinishDeg short of its angle (not below vertical), then, once the lift is 75% up, the
- * last kSlowFinishDeg at mech::kTwoMoveSwing's steady speed with no hang (the user, 2026-12-17: hanging at vertical
+ * moves: at full speed to vertical, then, once the lift is 75% up, the rest at mech::kTwoMoveSwing's steady speed with
+ * no hang (the user, 2026-12-17: from 10 deg short it overshot 222 by 7-9 deg, run 575; before that, hanging at vertical
  * then swinging 180 -> 222 at 120 deg/s took ~0.5 s, and the arm reached 222 0.6-0.7 s after the robot stopped at goal
  * 1, runs 547-548). A low one (L3 at 315) waits at vertical for the lift (mech::kLiftFirstSwing); lower levels go in
  * one move. With hold_low, a low-angle one (arm past kTwoMoveBelowDeg) only goes to kLowAimHoldDeg with the lift at its
@@ -36,7 +35,7 @@ void aim_score(int level, Goal goal, bool hold_low) {
         elevator::aim(pose);
     } else if (pose.arm_deg < kTwoMoveBelowDeg) {
         mech::Aim aim = mech::kTwoMoveSwing;
-        aim.via_arm_deg = std::max(config::elevator::kArmVerticalDeg, pose.arm_deg - kSlowFinishDeg);
+        aim.via_arm_deg = config::elevator::kArmVerticalDeg; // slow from vertical (the user, 2026-12-17: it overshot 222 by 7-9 deg from 212, run 575)
         aim.via_hang_ms = 0;
         elevator::aim(pose, aim);
     } else {

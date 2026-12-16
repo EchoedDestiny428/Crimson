@@ -7,5 +7,6 @@ void init();
 void update();
 void stop();
 void flick();
+bool flick_down_done();
 
 }

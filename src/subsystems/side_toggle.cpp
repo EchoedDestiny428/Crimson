@@ -6,6 +6,7 @@
 #include "pros/motors.hpp"
 #include "pros/rtos.hpp"
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -27,6 +28,8 @@ constexpr std::uint32_t kFlickMaxMs = 1600;
 constexpr std::uint32_t kFlickPollMs = 5;
 
 bool spinning = false;
+// Whether the last flick has finished its down stroke on both toggles (or given up).
+std::atomic<bool> down_done{true};
 
 // One side toggle's three strokes (up, down, up), stepped by update() from the flick's loop.
 struct Strokes {
@@ -90,8 +93,14 @@ void stop() {
     side_toggle_motors.brake();
 }
 
+/** Whether the last flick() has finished its down stroke on both toggles (its last up stroke may still be running). */
+bool flick_down_done() {
+    return down_done.load();
+}
+
 /** In the background: both toggles stroke up, down and up together, then brake. */
 void flick() {
+    down_done = false;
     pros::Task task([] {
         Strokes left{pros::Motor(config::ports::kSideToggleLeft)};
         Strokes right{pros::Motor(config::ports::kSideToggleRight)};
@@ -100,8 +109,12 @@ void flick() {
             const std::uint32_t elapsed = pros::millis() - start;
             left.update(elapsed);
             right.update(elapsed);
+            if (left.step >= 2 && right.step >= 2) {
+                down_done = true;
+            }
             pros::delay(kFlickPollMs);
         }
+        down_done = true;
         side_toggle_motors.brake();
     });
 }
