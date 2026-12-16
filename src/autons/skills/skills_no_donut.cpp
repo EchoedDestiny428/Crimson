@@ -310,14 +310,13 @@ void skills_no_donut_ending() {
 void run() {
     telemetry::route("skills-no-donut #577c61b0");
     drop_at_deadline(kSkillsRunMs);
-    // Left loop test (2026-12-16): the transition and the right loops commented out for now.
     skills_no_donut_start();
     skills_no_donut_left_loop(2, kLoaderLiftDelayMs);
     skills_no_donut_left_loop(3, kLoaderLiftDelayMs);
     skills_no_donut_left_loop(4, kGoal2PinLiftDelayMs, true); // the left loader's last pin
-    // skills_no_donut_transition();
-    // skills_no_donut_right_loop(4);
-    // skills_no_donut_right_loop(5, true); // the right loader's last pin
+    skills_no_donut_transition();
+    skills_no_donut_right_loop(4);
+    skills_no_donut_right_loop(5, true); // the right loader's last pin
     // skills_no_donut_ending();
 }
 
