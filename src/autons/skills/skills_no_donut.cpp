@@ -163,39 +163,39 @@ void skills_no_donut_transition() {
     telemetry::mark(3018);
     pros::delay(375);
     chassis.turnToPoint(120, 96, 700, {.forwards = false});
-    chassis.moveToPoint(120, 96, 700, {.forwards = false});
+    chassis.moveToPoint(120, 96, 700, {.forwards = false, .minSpeed = 1, .earlyExitRange = 19.2}); // red goal 2, exits 12 in short of the stack into the slow move, as the loops (the user, 2026-12-17)
     aim_score(2, Goal::Alliance, true);
-    chassis.waitUntil(7.08);
-    chassis.cancelMotion();
-    chassis.moveToPoint(120, 96, 550, {.forwards = false, .maxSpeed = entry_speed(elevator::preset(2, Goal::Alliance).lift_cm), .minSpeed = 1, .earlyExitRange = 8});
+    chassis.moveToPoint(120, 96, 1000, {.forwards = false, .maxSpeed = 35, .minSpeed = 1, .earlyExitRange = 8}); // the last 12 in into the stack at 35
     finish_held_aim(2, Goal::Alliance);
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
     telemetry::mark(3019);
-    score(kSkillsScore);
+    score(kSkillsLoopScore); // as goal 1's L2 in the left loop (the user, 2026-12-17; was kSkillsScore)
     drive_straight(9.0f, 800);
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
     chassis.turnToPoint(105, 108, 1000);
     chassis.moveToPoint(105, 108, 900, {.minSpeed = 30, .earlyExitRange = 2});
-    chassis.turnToPoint(120, 121, 600); // the second free pin at (120, 121)
-    chassis.moveClawTo(120, 121, [] { return claw_reach() + 4.2f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move (new-new-robot's, the user 2026-12-17); reach +4.2 in, it went 4.2 in too far (the user, 2026-12-17)
-    chassis.moveClawTo(120, 121, [] { return claw_reach() + 4.2f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.turnToPoint(120, 122, 600); // the second free pin at (120, 122)
+    chassis.moveClawTo(120, 122, [] { return claw_reach() + 4.2f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move (new-new-robot's, the user 2026-12-17); reach +4.2 in, it went 4.2 in too far (the user, 2026-12-17)
+    chassis.moveClawTo(120, 122, [] { return claw_reach() + 4.2f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
     telemetry::mark(3020);
     pros::delay(375);
     chassis.turnToPoint(120, 96, 700, {.forwards = false}); // note: back at (120, 96) (the user, 2026-12-17). Was aimed at (123, 96), 3 in +x of red goal 2 (the user, 2026-12-17: x too small going back into the goal): after the (120, 120) trip odometry reads ~2.9 in high in x, so backing in at ~240 deg the robot met the goal 2.5-2.8 in to the -x side (runs 549-552). The goal reset still uses (120, 96).
-    chassis.moveToPoint(120, 96, 550, {.forwards = false});
+    chassis.moveToPoint(120, 96, 550, {.forwards = false, .minSpeed = 1, .earlyExitRange = 19.2}); // exits 12 in short of the stack into the slow move, as the loops (the user, 2026-12-17)
     aim_score(3, Goal::Alliance);
-    chassis.waitUntil(5.31);
-    chassis.cancelMotion();
-    chassis.moveToPoint(120, 96, 550, {.forwards = false, .maxSpeed = entry_speed(elevator::preset(3, Goal::Alliance).lift_cm), .minSpeed = 1, .earlyExitRange = 8});
+    chassis.moveToPoint(120, 96, 1000, {.forwards = false, .maxSpeed = 35, .minSpeed = 1, .earlyExitRange = 8}); // the last 12 in into the stack at 35
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
     telemetry::mark(3021);
-    score(kSkillsL3Score);
+    // As goal 1's L3 in the left loop: slammed down onto the stack once the arm is there, then scored (the user,
+    // 2026-12-17; was kSkillsL3Score). The arm stays at goal 2's low-angle L3 (315).
+    wait_until(arrived, 1000);
+    slam_preload();
+    score(kSkillsLoopScore);
     wait_arm_forward();
     drive_straight(4.0f, 600);
     chassis.moveToPoint(118.3, 129.4, 1500, {.minSpeed = 1, .earlyExitRange = 1.5});
