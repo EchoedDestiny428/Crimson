@@ -89,7 +89,10 @@ void skills_no_donut_left_loop(int level, std::uint32_t lift_delay_ms, bool last
     telemetry::mark(2009);
     chassis.turnToHeading(0, 350, {.minSpeed = 1, .earlyExitRange = 3});
     telemetry::mark(2010);
-    chassis.moveToPose(134, 14.25, 0, 1100); // claw on red left loader (141.6, 14.75), x 134 (2026-12-16; was 135.3), y 14.25 (was 14.75); no push after it now, so it runs to the point (1100 ms, was 650), note: Loader drive cut at 650 ms, about 5 in out (runs 31/34: 5 in out at 0.59-0.60 s), then chassis.pushUntilStopped at 45/127 finishes it. Before, LemLib crept the last inches to the timeout. Wait 100 ms for the claw grab (was 250; the user, 2026-12-01).
+    // Fast, then the last 4 in at 30 (2026-12-16): our point drive, which keeps a low max speed (LemLib's moveToPose
+    // raises it to 60 inside 7.5 in). No push after it, so it runs to the point.
+    chassis.moveClawTo(134, 14.25, [] { return 0.0f; }, 900, {.minSpeed = 30, .earlyExitRange = 4}); // claw on red left loader (141.6, 14.75); fast until 4 in out
+    chassis.moveClawTo(134, 14.25, [] { return 0.0f; }, 700, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5}); // the last 4 in at 30
     telemetry::mark(2011);
     chassis.waitUntilDone();
     telemetry::mark(2012);
