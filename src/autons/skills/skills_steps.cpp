@@ -19,10 +19,11 @@ const Score& goal1_score(int level) {
 }
 
 /**
- * Aims at a level's preset on a goal. Below kTwoMoveFromLevel, and a high swing (arm under kTwoMoveBelowDeg), go in
- * one move with no stop: full speed to vertical, then at 120 deg/s at most past it (the user, 2026-12-17: the arm fell
- * past vertical at full speed and slammed into the 222s; before, full speed to 212 then the last 10 deg slow). A low
- * one at L3 and up (315) waits at vertical for the lift (mech::kLiftFirstSwing). With hold_low, a low-angle one (arm
+ * Aims at a level's preset on a goal. Below kTwoMoveFromLevel it goes in one move with no stop: full speed to
+ * vertical, then at 120 deg/s at most past it. From kTwoMoveFromLevel up, a high swing (arm under kTwoMoveBelowDeg)
+ * is mech::kTwoMoveSwing: full speed to vertical, 100 ms there once the lift is 75% up, then 120 deg/s to its angle
+ * (the user, 2026-12-17: consistency over time; at full speed past vertical the arm slammed into the 222s). A low one
+ * at L3 and up (315) waits at vertical for the lift (mech::kLiftFirstSwing). With hold_low, a low-angle one (arm
  * past kTwoMoveBelowDeg) only goes to kLowAimHoldDeg with the lift at its height, until finish_held_aim(). Returns at
  * once.
  */
@@ -30,8 +31,10 @@ void aim_score(int level, Goal goal, bool hold_low) {
     const Pose pose = elevator::preset(level, goal);
     if (hold_low && pose.arm_deg >= kTwoMoveBelowDeg) {
         elevator::aim({.lift_cm = pose.lift_cm, .arm_deg = kLowAimHoldDeg});
-    } else if (level < kTwoMoveFromLevel || pose.arm_deg < kTwoMoveBelowDeg) {
+    } else if (level < kTwoMoveFromLevel) {
         elevator::aim(pose, {.slow_past_deg = 180.0, .slow_past_deg_per_s = 120.0f});
+    } else if (pose.arm_deg < kTwoMoveBelowDeg) {
+        elevator::aim(pose, mech::kTwoMoveSwing);
     } else {
         elevator::aim(pose, mech::kLiftFirstSwing);
     }
