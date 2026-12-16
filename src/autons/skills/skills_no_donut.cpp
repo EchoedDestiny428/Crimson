@@ -112,7 +112,7 @@ void skills_no_donut_transition() {
     telemetry::mark(3003);
     chassis.moveToPoint(129.5, 77, 1550, {.forwards = false, .minSpeed = 20, .earlyExitRange = 2});
     telemetry::mark(3004);
-    swing_preload(kPreloadLiftCm + kSkillsPreloadRaiseCm);
+    swing_preload(kPreloadLiftCm + kSkillsPreloadRaiseCm + 3.0); // hover 3 cm higher (2026-12-16)
     chassis.moveToPoint(115, 96, 350, {.forwards = false, .maxSpeed = 100, .earlyExitRange = 11.5}); // red goal 2, note: skills-no-donut (2026-12-15), from new-new-robot's skills.cpp: back into red goal 2 (aimed 5 in off the wall) and score the loader pin seated: no donut
     telemetry::mark(3005);
     chassis.waitUntil(5.26);
@@ -127,7 +127,7 @@ void skills_no_donut_transition() {
     telemetry::mark(3010);
     wait_until(preload_ready, 800);
     telemetry::mark(3011);
-    slam_preload();
+    slam_preload(50); // counts as down after 50 ms still (2026-12-16; was 100)
     score(kSkillsSlammedScore);
     {
         const lemlib::Pose at = chassis.getPose();
