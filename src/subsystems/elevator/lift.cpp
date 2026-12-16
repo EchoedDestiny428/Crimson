@@ -56,7 +56,7 @@ control::SmartMotor motor(lift_motors,
                            .settle_time_ms = cfg::kSettleTimeMs,
                            .hold_range = cfg::kHoldRangeDeg,
                            .hold_time_ms = cfg::kHoldTimeMs,
-                           .max_reverse_power = static_cast<float>(cfg::kDownPower)},
+                           .max_reverse_power = static_cast<float>(cfg::kMoveDownPower)},
                           high_slow_filter);
 
 }
@@ -74,7 +74,7 @@ void tick() {
 
 /**
  * Drives the lift to `cm`. Above L5's height the move runs at most `power_fraction` of full power (driver control's
- * stage moves); 1 leaves it uncapped. Going down is always capped at cfg::kDownPower.
+ * stage moves); 1 leaves it uncapped. Going down is always capped at cfg::kMoveDownPower.
  */
 void set_target_cm(double cm, float power_fraction) {
     manual = false;

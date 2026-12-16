@@ -72,9 +72,12 @@ inline constexpr float kSettleRangeDeg = 20.0f;
 inline constexpr std::uint32_t kSettleTimeMs = 100;
 inline constexpr float kHoldRangeDeg = 30.0f;
 inline constexpr std::uint32_t kHoldTimeMs = 1000;
-// The lift never comes down faster than this, in every mode: full power (2026-12-15, the user: "all moves -127";
-// was 89, 70% of 127). The preload slam drives down at it too.
+// Down power. kDownPower, full (2026-12-15, the user), for the zero, the preload slam and driver control's manual down.
+// kMoveDownPower caps the PID's height moves, autons' and driver presets' (2026-12-17, the user): lowered from 28-40
+// cm at 127 while the robot drove, the lift's landing stopped the vertical tracking wheel for 110-170 ms and odometry
+// lost 2-4 in (runs 540-542); at 89 before 2026-12-15 it lost about 1 in at most.
 inline constexpr int kDownPower = 127;
+inline constexpr int kMoveDownPower = 89;
 // Lift heights are real heights (2026-12-15, as new-new-robot): 0 is the bottom, the lift forced all the way down, and
 // going up the motor first takes up kSlackDeg of string slack before the lift rises, so every height above 0 is that
 // much more motor turn (lift::to_motor_deg); a height in cm is how far the lift has risen. 360 deg (the user,

@@ -15,7 +15,9 @@ inline constexpr float kDriveRpm = 360.0f;
 inline constexpr float kHorizontalDrift = 2.0f;
 inline constexpr float kTrackingWheelDiameterIn = 2.0f;
 inline constexpr float kVerticalWheelOffsetIn = 0.0f;
-inline constexpr float kHorizontalWheelOffsetIn = 1.4f;
+// In front of the turning centre (LemLib: + is in front). Measured 2.3 on 2026-12-17; at 1.4 every turn in place moved
+// odometry sideways ~0.9 in per radian (~1.4 in per 90 deg), the same at any turn speed (runs 535-542, 32 turns).
+inline constexpr float kHorizontalWheelOffsetIn = 2.3f;
 
 // The tracking wheels report every 5 ms instead of the default 10: at 10 they changed only every 20 ms and a few ms
 // behind the IMU, which LemLib pairs them with, so fast turns drifted.
