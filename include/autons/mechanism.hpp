@@ -83,6 +83,11 @@ struct Score {
     bool hold_steady = true;
     // The arm swings home once the lift is this fraction of the way up its raise; 1 waits for the lift to arrive.
     double raise_wait_fraction = 1.0;
+    // > 0: the lift is held up until the arm has swung this far back from where it scored (and past
+    // lower_below_arm_deg, if that is lower).
+    double lower_after_arm_deg = 0.0;
+    // score() returns this long after the arm starts back, so the drive away waits for the arm to get going.
+    std::uint32_t arm_lead_ms = 0;
 };
 inline constexpr Score kPreloadScore{.drop_ms = 350, .lower_below_arm_deg = 0.0};
 inline constexpr Score kCupPin1Score{.drop_ms = 75};
