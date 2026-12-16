@@ -231,6 +231,9 @@ void skills_no_donut_right_loop(int level) {
     slammed.raise_wait_ms = 250;
     score(slammed);
     drive_straight(5.0f, 700, {.minSpeed = 60, .earlyExitRange = 2});
+    if (level == 6) {
+        return; // the last loop: no reload, run() goes straight to mid from here (the user, 2026-12-17)
+    }
     chassis.moveToPoint(118.3, 129.4, 1500, {.minSpeed = 1, .earlyExitRange = 1.5}); // note: ends within 1.5 in, then the 150 ms settle before the turn (2026-12-17: stopping fully it sat ~0.3 s at rest each visit, run 547). Aimed at y 129.4 because it coasts ~1 in toward the wall and lands near 130.4, keeping the turn ~3 in off the wall (run 443: 1.8 in past, the corner on the wall)
     telemetry::mark(4007);
     chassis.waitUntilDone();
@@ -335,16 +338,15 @@ void run() {
     // From 2026-12-17 (Jard, on refactor) skills no longer scores on the middle goal (goal 0, (72, 72)). Instead of
     // the mid scoring in skills_no_donut_ending() (the loader pin on goal 0, then cups (48, 48) and (24, 24) onto it),
     // the robot runs a THIRD right loop and scores one more cup-pin combo from the red right loader onto red goal 2 at
-    // L6. After that it only DRIVES to mid along the ending's route ((128.5, 131), (108.5, 101), down the x = 108.5
-    // lane, then (60, 60) beside goal 0) and stops there. Nothing is scored on mid. It still holds the pin it pulled off
-    // the loader at the end of that third loop.
+    // L6. After that it does not reload: it only DRIVES from goal 2 to mid (back across to (108.5, 108), down the
+    // x = 108.5 lane, then (60, 60) beside goal 0) and stops there. Nothing is scored on mid.
     //
     // skills_no_donut_ending() is kept as it was, uncalled, if the mid scoring is ever wanted back.
     // =================================================================================================================
     skills_no_donut_right_loop(6); // the extra cup-pin combo, on red goal 2 at L6, in place of scoring on mid
-    // To mid, no scoring (the first leg of skills_no_donut_ending(), up to beside goal 0).
-    chassis.moveToPoint(128.5, 131, 850, {.forwards = false, .maxSpeed = 40, .minSpeed = 30, .earlyExitRange = 0.5});
-    chassis.moveToPoint(108.5, 101, 1900, {.forwards = false, .maxSpeed = 70, .minSpeed = 50, .earlyExitRange = 4});
+    // Straight to mid from goal 2 once the last pin is scored and the arm is heading home, no reload and no scoring
+    // (the user, 2026-12-17): back across above goal 2 to the x = 108.5 lane, then the ending's route to beside goal 0.
+    chassis.moveToPoint(108.5, 108, 1200, {.forwards = false, .minSpeed = 50, .earlyExitRange = 4});
     chassis.moveToPoint(108.5, 60.5, 1950, {.forwards = false});
     chassis.turnToHeading(180, 900, {.minSpeed = 1, .earlyExitRange = 3});
     chassis.moveToPoint(60, 60, 2250);
