@@ -16,9 +16,10 @@ namespace {
 
 // flick(): each toggle goes kFlickFirstUpDeg up from where it rests, then strokes kFlickStrokeDeg down and back up, at
 // kFlickRpm. A stroke ends within kFlickDoneDeg of its target or after kFlickStrokeMaxMs; the whole flick after
-// kFlickMaxMs. Positions are motor degrees.
+// kFlickMaxMs. Positions are motor degrees, 4 per toggle degree: 120 up, 150 down, 150 up (the user, 2026-12-16, to
+// clip the double toggle; was 135 down and up). A 540 stroke took ~0.3 s in runs 534-535.
 constexpr double kFlickFirstUpDeg = 480.0;
-constexpr double kFlickStrokeDeg = 540.0;
+constexpr double kFlickStrokeDeg = 600.0;
 constexpr double kFlickDoneDeg = 30.0;
 constexpr std::int32_t kFlickRpm = 200;
 constexpr std::uint32_t kFlickStrokeMaxMs = 500;

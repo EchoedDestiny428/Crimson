@@ -1,6 +1,7 @@
 #include "main.h"
 #include "autons/autons.hpp"
 #include "config/driver.hpp"
+#include "config/elevator.hpp"
 #include "devices.hpp"
 #include "display/controller_hud.hpp"
 #include "display/screen.hpp"
@@ -66,14 +67,14 @@ void competition_initialize() {
 /** Runs the selected auton. */
 void autonomous() {
     elevator::enable();
-    elevator::set_rest_lift_cm(0.0);
+    elevator::set_rest_lift_cm(config::elevator::kRestLiftCm);
     autons::run_selected();
 }
 
 /**
  * Driver control: odometry back at the selected auton's start (not where the auton ended), the drive coasting, the lift
  * zeroed again at the bottom (at power-on the robot may be disabled, so that zero can't force it down) and then homed
- * to its driver rest height (config::driver::kRestLiftCm; the carry height with a piece held), the mechanisms and the
+ * to its rest height (config::elevator::kRestLiftCm; the carry height with a piece held), the mechanisms and the
  * HUD in their own tasks, the drive here on the main task.
  */
 void opcontrol() {
@@ -83,7 +84,7 @@ void opcontrol() {
     chassis.setBrakeMode(pros::E_MOTOR_BRAKE_COAST);
     elevator::enable();
     elevator::zero_lift();
-    elevator::set_rest_lift_cm(config::driver::kRestLiftCm);
+    elevator::set_rest_lift_cm(config::elevator::kRestLiftCm);
     elevator::home();
     util::start_driver_task("Mechanisms", update_mechanisms, stop_mechanisms);
     util::start_driver_task("HUD", display::controller_hud::update);

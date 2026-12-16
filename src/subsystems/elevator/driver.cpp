@@ -78,14 +78,14 @@ void go_to_stage(int stage) {
     to_stage(std::clamp(stage, 0, kTopStage), goal_now, lift_cap);
 }
 
-/** After a clamp: lifts to cfg::kClampLiftCm if the lift is headed lower, remembering where it was headed. */
+/** After a clamp: lifts to the carry height if the lift is headed lower, remembering where it was headed. */
 void lift_off_floor() {
     const double before = lift::target_cm();
-    if (!(before >= cfg::kClampLiftCm)) {
-        lift::set_target_cm(cfg::kClampLiftCm, lift_cap);
+    if (!(before >= config::elevator::kCarryLiftCm)) {
+        lift::set_target_cm(config::elevator::kCarryLiftCm, lift_cap);
         clamp_raised = true;
         clamp_from_cm = std::isfinite(before) ? before : 0.0;
-        clamp_to_cm = cfg::kClampLiftCm;
+        clamp_to_cm = config::elevator::kCarryLiftCm;
     }
 }
 
@@ -299,8 +299,8 @@ void update_carry() {
     if (carry_command != command_count() || !claw_closed() || !at_home) {
         return;
     }
-    if (!(lift::target_cm() >= cfg::kCarryLiftCm)) {
-        lift::set_target_cm(cfg::kCarryLiftCm, lift_cap);
+    if (!(lift::target_cm() >= config::elevator::kCarryLiftCm)) {
+        lift::set_target_cm(config::elevator::kCarryLiftCm, lift_cap);
     }
 }
 

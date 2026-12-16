@@ -77,7 +77,7 @@ void skills_loop_test_start() {
     chassis.turnToHeading(0, 700, {.minSpeed = 1, .earlyExitRange = 3});
     telemetry::mark(1026);
     wait_claw_low();
-    lift_to(kSkillsLoaderLiftCm);
+    lift_to(config::elevator::kRestLiftCm);
     chassis.moveToPose(135.3, 13.75, 0, 950); // claw on red left loader (141.6, 13.8), note: Loader drive cut at 800 ms, about 5 in out (runs 31/34: 5 in out at 0.74-0.77 s), then chassis.pushUntilStopped at 45/127 finishes it. Before, LemLib crept the last inches to the timeout. The 0.2 slowdown is gone: the push makes the gentle contact now. Wait 100 ms for the claw grab (was 250; the user, 2026-12-01). Timeout 950 (was 800, 2026-12-04): in run 170 it timed out ~8 in out and the claw ended 1.7 in short. Not a min speed: that ends moveToPose within 7.5 in, so the push would start further out.
     telemetry::mark(1027);
     chassis.waitUntilDone();
@@ -110,7 +110,7 @@ void skills_loop_test_left_loop(int level) {
     chassis.waitUntilDone();
     telemetry::mark(2008);
     wait_claw_low();
-    lift_to(kSkillsLoaderLiftCm);
+    lift_to(config::elevator::kRestLiftCm);
     pros::delay(150);
     telemetry::mark(2009);
     chassis.turnToHeading(0, 350, {.minSpeed = 1, .earlyExitRange = 3});
@@ -201,7 +201,7 @@ void skills_loop_test_transition() {
     chassis.waitUntilDone();
     telemetry::mark(3030);
     wait_claw_low();
-    lift_to(kSkillsLoaderLiftCm);
+    lift_to(config::elevator::kRestLiftCm);
     pros::delay(150);
     telemetry::mark(3031);
     chassis.turnToHeading(0, 900, {.minSpeed = 1, .earlyExitRange = 3});
@@ -238,7 +238,7 @@ void skills_loop_test_right_loop(int level) {
     chassis.waitUntilDone();
     telemetry::mark(4008);
     wait_claw_low();
-    lift_to(kSkillsLoaderLiftCm);
+    lift_to(config::elevator::kRestLiftCm);
     pros::delay(150);
     telemetry::mark(4009);
     chassis.turnToHeading(0, 900, {.minSpeed = 1, .earlyExitRange = 3});

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "autons/routine.hpp"
+#include "lemlib/chassis/chassis.hpp"
 #include "subsystems/elevator/elevator.hpp"
 #include "util/wait.hpp"
 #include <cstdint>
@@ -50,6 +51,13 @@ inline constexpr Aim kTwoMoveSwing{.via_arm_deg = 180.0,
                                    .via_hang_ms = 100,
                                    .via_swing_deg_per_s = 120.0f,
                                    .via_timeout_ms = 3000};
+// A high level at the low angle (L3 at 315): the arm waits at vertical until the lift is 90% up, then swings on at a
+// steady 200 deg/s. In one move the arm got there first and went in under the goal's top (runs 525 and before).
+inline constexpr Aim kLiftFirstSwing{.via_arm_deg = 180.0,
+                                     .via_lift_fraction = 0.9,
+                                     .via_hang_ms = 0,
+                                     .via_swing_deg_per_s = 200.0f,
+                                     .via_timeout_ms = 3000};
 
 // How score() scores: the claw opens once the arm is steady (or pressed on its back stop) and the lift has arrived.
 struct Score {
@@ -67,6 +75,8 @@ struct Score {
     bool wait_rocking = false;
     // Then this much longer before the claw opens.
     std::uint32_t settle_ms = 0;
+    // Wait for the arm to hold steady first (wait_ready); false after a slam, which has seated the pin already.
+    bool wait_ready = true;
 };
 inline constexpr Score kPreloadScore{.drop_ms = 350, .lower_below_arm_deg = 0.0};
 inline constexpr Score kCupPin1Score{.drop_ms = 75};
@@ -80,6 +90,7 @@ void after(std::uint32_t delay_ms, std::function<void()> fn);
 void grab_now();
 void grab_wait(bool carry = true);
 void grab_near(float x, float y, float (*reach)() = nullptr);
+void drive_straight(float in, int timeout_ms, lemlib::MoveToPointParams params = {});
 float claw_reach();
 float claw_reach_at_arm();
 void wait_claw_low();

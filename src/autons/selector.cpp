@@ -2,6 +2,7 @@
 #include "config/drivetrain.hpp"
 #include "devices.hpp"
 #include "pros/screen.hpp"
+#include "subsystems/elevator/elevator.hpp"
 #include <array>
 #include <atomic>
 #include <cstddef>
@@ -126,8 +127,10 @@ void draw_selector() {
 }
 
 /**
- * Runs the selected routine: notes the start time (before setup and the log file, which take a few ms), runs its
- * setup (odometry at its start), starts a log file named after it, then runs it.
+ * Runs the selected routine: notes the start time (before setup, the log file and the lift's zero, so a deadline counts
+ * from the real start), runs its setup (odometry at its start), starts a log file named after it, zeroes the lift at
+ * the bottom (at power-on the robot is often disabled, so that zero lands wherever the lift rests: runs 465-524 had it
+ * 110-416 deg up), then runs it.
  */
 void run_selected() {
     auton_started_ms = pros::millis();
@@ -136,6 +139,7 @@ void run_selected() {
     auton_ran = true;
 
     logger.begin_run(kRoutines[selected].name, true);
+    subsystems::elevator::zero_lift();
 
     if (kRoutines[selected].run != nullptr) {
         kRoutines[selected].run();

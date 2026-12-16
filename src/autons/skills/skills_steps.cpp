@@ -17,13 +17,19 @@ const Score& goal1_score(int level) {
     return level >= 5 ? kSkillsL5Score : kSkillsScore;
 }
 
-/** Aims at a level's preset on a goal: in two moves for a high swing, else in one. Returns at once. */
+/**
+ * Aims at a level's preset on a goal. From kTwoMoveFromLevel up, a high swing (arm under kTwoMoveBelowDeg) goes in two
+ * moves, and a low one (L3 at 315) waits at vertical for the lift (mech::kLiftFirstSwing); lower levels in one move.
+ * Returns at once.
+ */
 void aim_score(int level, Goal goal) {
     const Pose pose = elevator::preset(level, goal);
-    if (level >= kTwoMoveFromLevel && pose.arm_deg < kTwoMoveBelowDeg) {
+    if (level < kTwoMoveFromLevel) {
+        elevator::aim(pose);
+    } else if (pose.arm_deg < kTwoMoveBelowDeg) {
         elevator::aim(pose, mech::kTwoMoveSwing);
     } else {
-        elevator::aim(pose);
+        elevator::aim(pose, mech::kLiftFirstSwing);
     }
 }
 
@@ -41,6 +47,18 @@ void aim_wall_pin_after(int level, Goal goal, std::uint32_t delay_ms) {
 /** The center preload's swing onto the back stop, delay_ms from now, in the background. */
 void swing_slam_after(std::uint32_t delay_ms) {
     mech::after(delay_ms, [] { elevator::aim({mech::preload_lift_cm(Goal::Center), 0.0}, mech::kBackStopSwing); });
+}
+
+/**
+ * Takes the pin after the push into a loader: closes the claw, then backs kLoaderBackOffIn straight off at
+ * kLoaderBackOffSpeed as its least speed too, so the next drive chains on without a stop; the lift goes to the carry
+ * height lift_delay_ms after the close.
+ */
+void pull_off_loader(std::uint32_t lift_delay_ms) {
+    elevator::close_claw();
+    mech::after(lift_delay_ms, [] { mech::lift_to(config::elevator::kCarryLiftCm); });
+    mech::drive_straight(-kLoaderBackOffIn, kLoaderBackOffMs,
+                         {.maxSpeed = kLoaderBackOffSpeed, .minSpeed = kLoaderBackOffSpeed});
 }
 
 }

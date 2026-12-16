@@ -48,7 +48,7 @@ void carry_after_grip() {
     elevator::when(
         nullptr,
         [] {
-            const double carry = config::elevator::kSwingCarryLiftCm;
+            const double carry = config::elevator::kCarryLiftCm;
             if (elevator::claw_closed() && elevator::pose().arm_deg < kArmLowDeg &&
                 elevator::target().lift_cm < carry) {
                 lift_to(carry);
@@ -101,14 +101,16 @@ void wait_ready(std::uint32_t timeout_ms) {
     }
 }
 
-/** Holds the lift at held_cm, then drops it to 0 once the arm swings back past arm_deg (unless retargeted meanwhile).
+/**
+ * Holds the lift at held_cm, then drops it to the rest height once the arm swings back past arm_deg (unless retargeted
+ * meanwhile).
  */
 void lower_lift_once_arm_below(double held_cm, double arm_deg) {
     lift_to(held_cm);
     elevator::when([arm_deg] { return !(elevator::pose().arm_deg >= arm_deg); },
                    [held_cm] {
                        if (std::fabs(elevator::target().lift_cm - held_cm) < 0.01) {
-                           lift_to(0.0);
+                           lift_to(config::elevator::kRestLiftCm);
                        }
                    },
                    kLowerLiftMaxMs, false);
@@ -156,7 +158,7 @@ void grab_now() {
 void grab_wait(bool carry) {
     elevator::close_claw();
     pros::delay(kGripMs);
-    const double carry_cm = config::elevator::kSwingCarryLiftCm;
+    const double carry_cm = config::elevator::kCarryLiftCm;
     if (carry && elevator::target().lift_cm < carry_cm) {
         lift_to(carry_cm);
     }
@@ -175,7 +177,7 @@ void grab_near(float x, float y, float (*reach)()) {
         const float h = lemlib::degToRad(pose.theta);
         const float distance = std::hypot(pose.x + ahead * std::cos(h) - x, pose.y - ahead * std::sin(h) - y);
         if (!lowered && distance <= kLowerWithinIn) {
-            lift_to(0.0);
+            lift_to(config::elevator::kRestLiftCm);
             lowered = true;
         }
         if (distance <= kGrabWithinIn) {
@@ -184,10 +186,23 @@ void grab_near(float x, float y, float (*reach)()) {
         pros::delay(kPollMs);
     }
     if (!lowered) {
-        lift_to(0.0);
+        lift_to(config::elevator::kRestLiftCm);
         wait_until(lift_arrived, kLowerFirstMaxMs);
     }
     grab_now();
+}
+
+/**
+ * Drives straight `in` along the robot's live heading (backwards when `in` is negative, which sets params.forwards),
+ * blocking until it gets there, exits early (params.minSpeed / earlyExitRange, to chain into the next move) or
+ * timeout_ms passes. Facing h points along (cos h, -sin h).
+ */
+void drive_straight(float in, int timeout_ms, lemlib::MoveToPointParams params) {
+    const lemlib::Pose at = chassis.getPose();
+    const float h = lemlib::degToRad(at.theta);
+    params.forwards = in >= 0;
+    chassis.moveToPoint(at.x + in * std::cos(h), at.y - in * std::sin(h), timeout_ms, params);
+    chassis.waitUntilDone();
 }
 
 /** The claw's reach ahead of the robot's centre (in), for chassis.moveClawTo. */
@@ -248,9 +263,10 @@ void home_when_below_y(float y) {
 
 /**
  * Scores the held pin as `how` says: waits for the arm to be sent to its pose and for any slam_preload() to finish,
- * pushes the lift down push_down_cm, waits until ready (wait_ready) and, with wait_rocking, for the robot to stop
- * rocking, waits settle_ms, opens the claw, waits drop_ms, raises the lift (not at the low angle), then homes or parks
- * the arm with the lift held until the arm is back past lower_below_arm_deg. Returns once the arm starts back.
+ * pushes the lift down push_down_cm, waits until ready (unless how.wait_ready is off) and, with wait_rocking, for the
+ * robot to stop rocking, waits settle_ms, opens the claw, waits drop_ms, raises the lift (not at the low angle), then
+ * homes or parks the arm with the lift held until the arm is back past lower_below_arm_deg. Returns once the arm
+ * starts back.
  */
 void score(const Score& how) {
     wait_until(arm_sent, kArmSentMaxMs);
@@ -258,7 +274,9 @@ void score(const Score& how) {
     if (how.push_down_cm > 0.0) {
         lift_to(std::max(0.0, elevator::target().lift_cm - how.push_down_cm));
     }
-    wait_ready(kScoreReadyMaxMs);
+    if (how.wait_ready) {
+        wait_ready(kScoreReadyMaxMs);
+    }
     if (how.wait_rocking) {
         elevator::wait_steady();
     }

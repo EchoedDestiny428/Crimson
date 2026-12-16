@@ -34,11 +34,14 @@ inline constexpr double kArmAtHardstopDeg = 30.0;
 // The lift counts as arrived within this of its target.
 inline constexpr double kLiftArrivedCm = 1.5;
 
-// While the claw holds a piece and the arm is below kFloorClearDeg, a swing to a pose whose lift is under
-// kSwingCarryLiftCm holds the lift there until the arm passes kFloorClearDeg (at most kFloorClearMaxMs), so the piece
-// doesn't drag on the floor. At 60 deg the claw is already 25 cm up, higher than at home with the lift at the carry
-// height.
-inline constexpr double kSwingCarryLiftCm = 5.0;
+// The lift's two pickup heights, real heights over the slack, shared by driver control and the autons (the user,
+// 2026-12-16): kRestLiftCm, where it waits before a grab (home with the claw open, the approach to a loader or a free
+// pin), and kCarryLiftCm, where it lifts a grabbed piece (the clamp, holding a piece at home, after an auton grab).
+inline constexpr double kRestLiftCm = 3.5;
+inline constexpr double kCarryLiftCm = 8.5;
+// While the claw holds a piece and the arm is below kFloorClearDeg, a swing to a pose whose lift is under kCarryLiftCm
+// holds the lift there until the arm passes kFloorClearDeg (at most kFloorClearMaxMs), so the piece doesn't drag on the
+// floor. At 60 deg the claw is already 25 cm up, higher than at home with the lift at the carry height.
 inline constexpr double kFloorClearDeg = 60.0;
 inline constexpr std::uint32_t kFloorClearMaxMs = 2000;
 

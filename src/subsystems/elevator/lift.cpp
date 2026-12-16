@@ -107,6 +107,11 @@ void set_height_cm(double cm) {
     motor.set_position(static_cast<float>(to_motor_deg(cm)));
 }
 
+/** The lift motors' position in degrees from the bottom (0), the string's slack included. */
+double motor_deg() {
+    return motor.position();
+}
+
 /** Lift height now, in cm. */
 double height_cm() {
     return to_cm(motor.position());

@@ -11,17 +11,13 @@ inline constexpr std::uint32_t kLoopMs = 20;
 // Side toggle power while Y is held (out of 127). Negative spins them the way Y has to.
 inline constexpr int kSideTogglePower = -127;
 
-// Driver control's home: the lift waits kRestLiftCm over the slack with the claw open (the user, 2026-12-16), after
-// the zero at driver start and on every home.
-inline constexpr double kRestLiftCm = 2.5;
-// Closing the claw (L2 or X) raises the lift to at least kClampLiftCm, kClampLiftDelayMs later, so the cup doesn't drag
-// on the floor; opening it puts the lift back if nothing has moved it more than kClampStillThereCm since.
-inline constexpr double kClampLiftCm = 5.0;
+// The lift's rest and carry heights are config::elevator's kRestLiftCm and kCarryLiftCm, shared with the autons. After
+// the zero at driver start, and on every home with the claw open, it waits at the rest height. Closing the claw (L2 or
+// X) raises it to at least the carry height kClampLiftDelayMs later, so the cup doesn't drag on the floor; opening it
+// puts the lift back if nothing has moved it more than kClampStillThereCm since. Holding a piece at home, it stays at
+// least at the carry height; closing the claw at home raises it there kCarryDelayMs later, once the claw has hold.
 inline constexpr std::uint32_t kClampLiftDelayMs = 200;
 inline constexpr double kClampStillThereCm = 0.9;
-// Holding a piece at home, the lift stays at least kCarryLiftCm up so a cup-pin hanging from the claw stays off the
-// floor. Closing the claw at home raises it there kCarryDelayMs later, so the claw has hold of the piece first.
-inline constexpr double kCarryLiftCm = 5.0;
 inline constexpr std::uint32_t kCarryDelayMs = 500;
 // B homes, then opens the claw once the arm is on the hard stop and the lift is home, or after this long.
 inline constexpr std::uint32_t kHomeReleaseTimeoutMs = 2000;

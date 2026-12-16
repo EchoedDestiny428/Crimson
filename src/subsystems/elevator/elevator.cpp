@@ -84,16 +84,16 @@ void run() {
 
 /**
  * Starts the lift toward lift_cm for a swing that has just been commanded. With a piece in the claw and the arm low,
- * a lift under cfg::kSwingCarryLiftCm would set the piece on the floor, so the lift holds that height until the arm
+ * a lift under cfg::kCarryLiftCm would set the piece on the floor, so the lift holds that height until the arm
  * passes cfg::kFloorClearDeg (cfg::kFloorClearMaxMs at most).
  */
 void lift_for_swing(double lift_cm) {
-    const bool held_low = claw_closed() && lift_cm < cfg::kSwingCarryLiftCm && arm::angle_deg() < cfg::kFloorClearDeg;
+    const bool held_low = claw_closed() && lift_cm < cfg::kCarryLiftCm && arm::angle_deg() < cfg::kFloorClearDeg;
     if (!held_low) {
         lift::set_target_cm(lift_cm);
         return;
     }
-    lift::set_target_cm(cfg::kSwingCarryLiftCm);
+    lift::set_target_cm(cfg::kCarryLiftCm);
     when([] { return !(arm::angle_deg() < cfg::kFloorClearDeg); }, [lift_cm] { lift::set_target_cm(lift_cm); },
          cfg::kFloorClearMaxMs, true);
 }
@@ -118,21 +118,20 @@ void init() {
  * While the robot is disabled the lift can't move, so this zeroes it where it rests.
  */
 void zero_lift() {
-    const double cm_per_deg = 1.0 / (360.0 * cfg::kLiftMotorTurnsPerCm);
     lift::set_manual(-cfg::lift::kDownPower);
     const std::uint32_t start_ms = pros::millis();
     std::uint32_t window_ms = start_ms;
-    double window_cm = lift::height_cm();
+    double window_deg = lift::motor_deg();
     while (pros::millis() - start_ms < cfg::lift::kZeroTimeoutMs) {
         pros::delay(kPollMs);
         if (pros::millis() - window_ms < cfg::lift::kZeroStallMs) {
             continue;
         }
-        const double now_cm = lift::height_cm();
-        if (std::fabs(now_cm - window_cm) < cfg::lift::kZeroStallDeg * cm_per_deg) {
+        const double now_deg = lift::motor_deg();
+        if (std::fabs(now_deg - window_deg) < cfg::lift::kZeroStallDeg) {
             break;
         }
-        window_cm = now_cm;
+        window_deg = now_deg;
         window_ms = pros::millis();
     }
     lift::set_height_cm(0.0);
@@ -300,10 +299,10 @@ bool wait_steady() {
 
 /**
  * Home's lift height: the carry height while the claw holds a piece, so it stays off the floor; else the rest height
- * (set_rest_lift_cm(): 0 in autons, config::driver::kRestLiftCm in driver control).
+ * (set_rest_lift_cm(): cfg::kRestLiftCm in driver control and the autons).
  */
 double home_lift_cm() {
-    return claw_closed() ? config::driver::kCarryLiftCm : rest_lift_cm.load();
+    return claw_closed() ? cfg::kCarryLiftCm : rest_lift_cm.load();
 }
 
 /** Where home leaves the lift with the claw open (0 is the bottom). */
