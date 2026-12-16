@@ -11,7 +11,7 @@ using mech::Goal;
 using mech::Pose;
 using mech::Score;
 
-// The arm aims kLeaveLoaderMs after the robot leaves a loader (800, from new-new-robot 2026-12-15; was 450), and
+// The arm aims kLeaveLoaderMs after the robot leaves a loader (600, the user 2026-12-16; was 800 from new-new-robot, 450 before), and
 // kWallPinAimDelayMs after it leaves a wall pin; the center preload's back-stop swing starts kSlamSwingDelayMs into its
 // drive.
 inline constexpr std::uint32_t kLeaveLoaderMs = 600; // 600 (the user, 2026-12-16; was 800)
