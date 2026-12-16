@@ -72,11 +72,10 @@ inline constexpr std::uint32_t kHoldTimeMs = 1000;
 // The lift never comes down faster than this, in every mode: full power (2026-12-15, the user: "all moves -127";
 // was 89, 70% of 127). The preload slam drives down at it too.
 inline constexpr int kDownPower = 127;
-// Lift heights are real heights (2026-12-15, as new-new-robot): 0 is the bottom, the lift forced all the way down, and
-// going up the motor first takes up kSlackDeg of string slack before the lift rises, so every height above 0 is that
-// much more motor turn (lift::to_motor_deg); a height in cm is how far the lift has risen. 360 deg (the user,
-// 2026-12-16; 90, then 180 after L3 scored about 2 in low, then 315; new-new-robot measured 140). Heights from before,
-// counted from the lift's rest at power-on with the rise 130.8 deg above it, were 3.92 cm higher.
+// Lift heights are real heights from the limit switch (ports::kLiftLimit, 2026-12-16): 0 is where it releases as the
+// lift starts up, and lift::tick() re-zeroes the encoder there every time, so 5 cm is 5 cm with no slack added. Below 0
+// is slack let out with the lift at the bottom (the slams). kSlackDeg is only the guess zero_lift() starts from (its
+// forced-down bottom reads -kSlackDeg) until the switch first releases.
 inline constexpr double kSlackDeg = 280.0; // 280 (the user, 2026-12-16; was 360)
 // The zero (elevator::zero_lift(), at power-on): forced down at kDownPower until it moves less than kZeroStallDeg in
 // kZeroStallMs (at most kZeroTimeoutMs), and that bottom is 0.

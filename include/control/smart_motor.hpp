@@ -41,6 +41,7 @@ public:
     void tick();
     void reset();
     void set_position(float position);
+    void rebase(float position);
 
     float position() const;
     float target() const;

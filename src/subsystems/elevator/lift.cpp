@@ -14,19 +14,19 @@ namespace cfg = config::elevator::lift;
 
 std::atomic<bool> manual{false};
 std::atomic<float> power_fraction_now{1.0f};
+bool limit_was_pressed = false;
 
-/** Motor degrees for a lift height in cm: above the bottom, plus the string's slack (cfg::kSlackDeg) taken up first. */
+/**
+ * Motor degrees for a lift height in cm. 0 is where the limit switch releases (tick() re-zeroes there), so from there
+ * up the motor turns straight into height; below 0 is the string's slack, let out with the lift at the bottom.
+ */
 double to_motor_deg(double cm) {
-    const double deg = cm * config::elevator::kLiftMotorTurnsPerCm * 360.0;
-    return cm > 0.0 ? deg + cfg::kSlackDeg : deg;
+    return cm * config::elevator::kLiftMotorTurnsPerCm * 360.0;
 }
 
-/** Lift height in cm for a motor position in degrees: 0 while the motor is still in the slack. */
+/** Lift height in cm for a motor position in degrees: under 0 while the motor lets out slack at the bottom. */
 double to_cm(double motor_deg) {
-    if (motor_deg > cfg::kSlackDeg) {
-        return (motor_deg - cfg::kSlackDeg) / 360.0 / config::elevator::kLiftMotorTurnsPerCm;
-    }
-    return motor_deg > 0.0 ? 0.0 : motor_deg / 360.0 / config::elevator::kLiftMotorTurnsPerCm;
+    return motor_deg / 360.0 / config::elevator::kLiftMotorTurnsPerCm;
 }
 
 /**
@@ -67,8 +67,13 @@ void init() {
     motor.reset();
 }
 
-/** One control step; the elevator task calls it. */
+/** One control step; the elevator task calls it. The moment the limit switch releases, the lift is at 0. */
 void tick() {
+    const bool pressed = lift_limit.get_value() != 0;
+    if (limit_was_pressed && !pressed) {
+        motor.rebase(static_cast<float>(to_motor_deg(0.0)));
+    }
+    limit_was_pressed = pressed;
     motor.tick();
 }
 

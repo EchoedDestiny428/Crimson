@@ -114,8 +114,9 @@ void init() {
 
 /**
  * Zeroes the lift at the bottom, blocking for up to cfg::lift::kZeroTimeoutMs: forced down at cfg::lift::kDownPower
- * until it moves less than cfg::lift::kZeroStallDeg in cfg::lift::kZeroStallMs, then that is 0 and it holds there.
- * While the robot is disabled the lift can't move, so this zeroes it where it rests.
+ * until it moves less than cfg::lift::kZeroStallDeg in cfg::lift::kZeroStallMs. That bottom, with the slack let out,
+ * reads -cfg::lift::kSlackDeg (only until the limit switch first releases, which re-zeroes it exactly), and the lift
+ * goes to 0, the switch's edge. While the robot is disabled the lift can't move, so this zeroes it where it rests.
  */
 void zero_lift() {
     const double cm_per_deg = 1.0 / (360.0 * cfg::kLiftMotorTurnsPerCm);
@@ -135,7 +136,7 @@ void zero_lift() {
         window_cm = now_cm;
         window_ms = pros::millis();
     }
-    lift::set_height_cm(0.0);
+    lift::set_height_cm(-cfg::lift::kSlackDeg / 360.0 / cfg::kLiftMotorTurnsPerCm);
     lift::set_target_cm(0.0);
 }
 

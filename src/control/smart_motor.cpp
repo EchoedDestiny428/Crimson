@@ -38,6 +38,21 @@ void SmartMotor::set_position(float position) {
     set_target(position);
 }
 
+/**
+ * Shifts the encoder so it reads `position` from here, keeping the current target and mode (a re-zero mid-move, from
+ * tick()'s thread: the lift's limit switch).
+ */
+void SmartMotor::rebase(float position) {
+    const float now = this->position();
+    if (!std::isfinite(now)) {
+        return;
+    }
+    const float shift = position - now;
+    encoder_offset_ = encoder_offset_ + shift;
+    profile_position_ += shift;
+    last_pid_position_ += shift;
+}
+
 /** The motors' average position, NaN if none reads. */
 float SmartMotor::position() const {
     if (config_.degrees_per_count > 0.0f) {

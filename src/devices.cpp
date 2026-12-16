@@ -34,6 +34,7 @@ pros::Rotation vertical_odom(ports::kVerticalOdom);
 pros::Rotation horizontal_odom(ports::kHorizontalOdom);
 
 pros::adi::Pneumatics claw_piston(ports::kClawPiston, false);
+pros::adi::DigitalIn lift_limit(ports::kLiftLimit);
 
 namespace {
 

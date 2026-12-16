@@ -22,6 +22,7 @@ extern pros::MotorGroup side_toggle_motors;
 extern pros::Rotation vertical_odom;
 extern pros::Rotation horizontal_odom;
 extern pros::adi::Pneumatics claw_piston;
+extern pros::adi::DigitalIn lift_limit;
 
 extern crimson::Chassis chassis;
 
