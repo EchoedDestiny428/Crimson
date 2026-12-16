@@ -177,8 +177,8 @@ void skills_no_donut_transition() {
     chassis.turnToPoint(105, 108, 1000);
     chassis.moveToPoint(105, 108, 900, {.minSpeed = 30, .earlyExitRange = 2});
     chassis.turnToPoint(120, 122, 600); // the second free pin at (120, 122)
-    chassis.moveClawTo(120, 122, [] { return claw_reach() + 4.2f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move (new-new-robot's, the user 2026-12-17); reach +4.2 in, it went 4.2 in too far (the user, 2026-12-17)
-    chassis.moveClawTo(120, 122, [] { return claw_reach() + 4.2f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.moveClawTo(120, 122, [] { return claw_reach() + 4.95f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move (new-new-robot's, the user 2026-12-17); reach +4.95 in, it went 4.95 in too far (the user, 2026-12-17)
+    chassis.moveClawTo(120, 122, [] { return claw_reach() + 4.95f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
@@ -191,11 +191,7 @@ void skills_no_donut_transition() {
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
     telemetry::mark(3021);
-    // As goal 1's L3 in the left loop: slammed down onto the stack once the arm is there, then scored (the user,
-    // 2026-12-17; was kSkillsL3Score). The arm stays at goal 2's low-angle L3 (315).
-    wait_until(arrived, 1000);
-    slam_preload();
-    score(kSkillsLoopScore);
+    score(kSkillsLoopScore); // the gentle approach only, no slam (the user, 2026-12-17; was kSkillsL3Score). The arm stays at goal 2's low-angle L3 (315)
     wait_arm_forward();
     drive_straight(4.0f, 600);
     chassis.moveToPoint(118.3, 129.4, 1500, {.minSpeed = 1, .earlyExitRange = 1.5});
