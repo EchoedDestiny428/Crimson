@@ -91,8 +91,8 @@ void skills_no_donut_left_loop(int level, std::uint32_t lift_delay_ms, bool last
     telemetry::mark(2010);
     // Fast, then the last 4 in at 30 (2026-12-16): our point drive, which keeps a low max speed (LemLib's moveToPose
     // raises it to 60 inside 7.5 in). No push after it, so it runs to the point.
-    chassis.moveClawTo(134.5, 14.25, [] { return 0.0f; }, 900, {.minSpeed = 30, .earlyExitRange = 4}); // claw on red left loader (141.6, 14.75); fast until 4 in out
-    chassis.moveClawTo(134.5, 14.25, [] { return 0.0f; }, 700, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5}); // the last 4 in at 30
+    chassis.moveClawTo(134.5, 14.75, [] { return 0.0f; }, 900, {.minSpeed = 30, .earlyExitRange = 4}); // claw on red left loader (141.6, 14.75); y 14.75 (2026-12-16; was 14.25); fast until 4 in out
+    chassis.moveClawTo(134.5, 14.75, [] { return 0.0f; }, 700, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5}); // the last 4 in at 30
     telemetry::mark(2011);
     chassis.waitUntilDone();
     telemetry::mark(2012);
