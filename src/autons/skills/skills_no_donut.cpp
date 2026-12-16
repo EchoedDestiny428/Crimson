@@ -185,13 +185,13 @@ void skills_no_donut_transition() {
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
     telemetry::mark(3021);
     score(kSkillsL3Score);
-    chassis.moveToPoint(120, 131.5, 1350); // y 131.5 with the loader drive (2026-12-16)
+    chassis.moveToPoint(120, 130, 1350); // y 130 with the loader drive (2026-12-16; was 131.5, the loops stay 131.5)
     telemetry::mark(3029);
     chassis.waitUntilDone();
     wait_claw_low();
     lift_to(kSkillsLoaderLiftCm);
     chassis.turnToHeading(0, 900, {.minSpeed = 1, .earlyExitRange = 3});
-    chassis.moveToPose(135.3, 131.5, 0, 750); // claw on red right loader (141.6, 133.5), y 131.5 (2026-12-16; was 133.5)
+    chassis.moveToPose(135.3, 130, 0, 750); // claw on red right loader (141.6, 133.5), y 130, the first right grab (2026-12-16; was 131.5, the loops stay 131.5)
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 45, 350);
     elevator::close_claw();
