@@ -47,15 +47,16 @@ struct Stage {
 // L1-L3 score with the arm low, at the back limit; L4-L6 with it high (226.8), L4's 5 deg less (it swung 14-19 deg
 // past and rested 8-17 past in driver runs 323 and 327). Neutral and center are the alliance heights plus the goals'
 // risers (the manual: 2.52 and 5.52 in), not measured. L6 is L5 plus the L4-L5 step (its arm motor dropped out).
+// 2026-12-16: L4-L7 lift heights 0.5 in (1.27 cm) lower.
 // clang-format off
 inline constexpr std::array<Stage, 7> kStages{{
     {.on = {{{3.04, 315.0}, {8.03, 315.0}, {13.97, 315.0}}}, .raise = kRaise, .slow_finish = true}, // placeholder: N C
     {.on = {{{21.29, 315.0}, {26.27, 315.0}, {32.22, 315.0}}}, .raise = kRaise},                    // placeholder: N C
     {.on = {{{36.41, 315.0}, {41.40, 315.0}, {47.34, 315.0}}}, .raise = kRaise},                    // placeholder: N C
-    {.on = {{{9.31, 219.3}, {14.29, 219.3}, {20.23, 219.3}}}, .raise = kRaise},                    // placeholder: N C
-    {.on = {{{26.91, 219.3}, {31.90, 219.3}, {37.84, 219.3}}}, .raise = kRaise},                    // placeholder: N C
-    {.on = {{{44.51, 219.3}, {49.50, 219.3}, {55.44, 219.3}}}, .raise = kHighRaise, .via_vertical = true}, // placeholder
-    {.on = {{{53.17, 159.5}, {58.26, 159.5}, {67.17, 159.5}}}, .raise = kRaise, .front = true},     // placeholder
+    {.on = {{{8.04, 219.3}, {13.02, 219.3}, {18.96, 219.3}}}, .raise = kRaise},                    // placeholder: N C
+    {.on = {{{25.64, 219.3}, {30.63, 219.3}, {36.57, 219.3}}}, .raise = kRaise},                    // placeholder: N C
+    {.on = {{{43.24, 219.3}, {48.23, 219.3}, {54.17, 219.3}}}, .raise = kHighRaise, .via_vertical = true}, // placeholder
+    {.on = {{{51.90, 159.5}, {56.99, 159.5}, {65.90, 159.5}}}, .raise = kRaise, .front = true},     // placeholder
 }};
 // clang-format on
 inline constexpr int kTopStage = static_cast<int>(kStages.size());
