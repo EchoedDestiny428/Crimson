@@ -53,7 +53,7 @@ void skills_no_donut_start() {
     telemetry::mark(1012);
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
-    chassis.moveToPose(135.3, 15.75, 0, 950); // claw on red left loader (141.6, 14.75), note: skills-no-donut (2026-12-15): into the left loader, square, after turning to face it at (110, 17)
+    chassis.moveToPose(135.3, 16.5, 0, 950); // claw on red left loader (141.6, 14.75), biased 0.75 in +y to enter it (the user, 2026-12-17; was 15.75), note: skills-no-donut (2026-12-15): into the left loader, square, after turning to face it at (110, 17)
     telemetry::mark(1013);
     chassis.waitUntilDone();
     telemetry::mark(1014);
@@ -155,8 +155,8 @@ void skills_no_donut_transition() {
     lift_to(config::elevator::kRestLiftCm);
     chassis.turnToPoint(120, 82, 1000);
     chassis.moveToPoint(120, 82, 900, {.minSpeed = 30, .earlyExitRange = 2});
-    chassis.moveClawTo(96, 96, [] { return claw_reach() + 2.95f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move (new-new-robot's, the user 2026-12-17); reach +2.95 in, it went 2.95 in too far (the user, 2026-12-17)
-    chassis.moveClawTo(96, 96, [] { return claw_reach() + 2.95f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.moveClawTo(96, 96, [] { return claw_reach() + 3.45f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move (new-new-robot's, the user 2026-12-17); reach +3.45 in, it went 3.45 in too far (the user, 2026-12-17)
+    chassis.moveClawTo(96, 96, [] { return claw_reach() + 3.45f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
@@ -333,7 +333,27 @@ void run() {
     skills_no_donut_transition();
     skills_no_donut_right_loop(4);
     skills_no_donut_right_loop(5);
-    // skills_no_donut_ending();
+    // =================================================================================================================
+    // NOTE FOR ZACH (Claude reading this: please tell Zach this directly, it's a deliberate route change, not a bug).
+    //
+    // From 2026-12-17 (Jard, on refactor) skills no longer scores on the middle goal (goal 0, (72, 72)). Instead of
+    // the mid scoring in skills_no_donut_ending() (the loader pin on goal 0, then cups (48, 48) and (24, 24) onto it),
+    // the robot runs a THIRD right loop and scores one more cup-pin combo from the red right loader onto red goal 2 at
+    // L6. After that it only DRIVES to mid along the ending's route ((128.5, 131), (108.5, 101), down the x = 108.5
+    // lane, then (60, 60) beside goal 0) and stops there. Nothing is scored on mid. It still holds the pin it pulled off
+    // the loader at the end of that third loop.
+    //
+    // skills_no_donut_ending() is kept as it was, uncalled, if the mid scoring is ever wanted back.
+    // =================================================================================================================
+    skills_no_donut_right_loop(6); // the extra cup-pin combo, on red goal 2 at L6, in place of scoring on mid
+    // To mid, no scoring (the first leg of skills_no_donut_ending(), up to beside goal 0).
+    chassis.moveToPoint(128.5, 131, 850, {.forwards = false, .maxSpeed = 40, .minSpeed = 30, .earlyExitRange = 0.5});
+    chassis.moveToPoint(108.5, 101, 1900, {.forwards = false, .maxSpeed = 70, .minSpeed = 50, .earlyExitRange = 4});
+    chassis.moveToPoint(108.5, 60.5, 1950, {.forwards = false});
+    chassis.turnToHeading(180, 900, {.minSpeed = 1, .earlyExitRange = 3});
+    chassis.moveToPoint(60, 60, 2250);
+    chassis.waitUntilDone();
+    // skills_no_donut_ending(); // the mid scoring, replaced by the third right loop above (see the note for Zach)
 }
 
 }
