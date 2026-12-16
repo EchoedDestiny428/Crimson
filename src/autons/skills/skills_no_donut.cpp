@@ -50,7 +50,7 @@ void skills_no_donut_start() {
     telemetry::mark(1012);
     wait_claw_low();
     lift_to(kSkillsLoaderLiftCm);
-    chassis.moveToPose(134.5, 14.5, 0, 950); // claw on red left loader (141.6, 14.75), x 134.5 like the loops (2026-12-16; was 135.3), y 14.5 (2026-12-16; was 14.75), note: skills-no-donut (2026-12-15): into the left loader, square, after turning to face it at (110, 17)
+    chassis.moveToPose(135.5, 14.5, 0, 950); // claw on red left loader (141.6, 14.75), x 135.5 like the loops (2026-12-16; was 134.5), y 14.5 (2026-12-16; was 14.75), note: skills-no-donut (2026-12-15): into the left loader, square, after turning to face it at (110, 17)
     telemetry::mark(1013);
     chassis.waitUntilDone();
     telemetry::mark(1014);
@@ -90,8 +90,8 @@ void skills_no_donut_left_loop(int level, std::uint32_t lift_delay_ms, bool last
     telemetry::mark(2010);
     // Fast, then the last 4 in at 30 (2026-12-16): our point drive, which keeps a low max speed (LemLib's moveToPose
     // raises it to 60 inside 7.5 in). No push after it, so it runs to the point.
-    chassis.moveClawTo(134.5, 14.5, [] { return 0.0f; }, 900, {.minSpeed = 30, .earlyExitRange = 4}); // claw on red left loader (141.6, 14.75); y 14.5 (2026-12-16; was 14.25); fast until 4 in out
-    chassis.moveClawTo(134.5, 14.5, [] { return 0.0f; }, 700, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5}); // the last 4 in at 30
+    chassis.moveClawTo(135.5, 14.5, [] { return 0.0f; }, 900, {.minSpeed = 30, .earlyExitRange = 4}); // claw on red left loader (141.6, 14.75); x 135.5 (2026-12-16; was 134.5), y 14.5 (2026-12-16; was 14.25); fast until 4 in out
+    chassis.moveClawTo(135.5, 14.5, [] { return 0.0f; }, 700, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5}); // the last 4 in at 30
     telemetry::mark(2011);
     chassis.waitUntilDone();
     telemetry::mark(2012);
