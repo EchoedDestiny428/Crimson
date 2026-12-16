@@ -140,7 +140,7 @@ void skills_no_donut_transition() {
     lift_to(1.0); // 1 cm up for the free pin (2026-12-16; lift_to adds the slack)
     chassis.turnToPoint(120, 82, 700);
     chassis.moveToPoint(120, 82, 900, {.minSpeed = 30, .earlyExitRange = 2});
-    chassis.moveClawTo(96, 96, claw_reach, 1500, {.minSpeed = 30, .earlyExitRange = 10.0});
+    chassis.moveClawTo(96, 96, claw_reach, 1500, {.minSpeed = 30, .earlyExitRange = 12.0}); // slow from 12 in out (2026-12-16; was 10)
     chassis.moveClawTo(96, 96, claw_reach, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
     elevator::close_claw();
