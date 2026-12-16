@@ -22,11 +22,8 @@ enum class BackPush { Idle, Approach, Push };
 std::atomic<float> swing_accel_now{static_cast<float>(cfg::kSwingAccelLiftDownDegPerS2)};
 std::atomic<Home> home_state{Home::Idle};
 std::atomic<BackPush> back_push{BackPush::Idle};
-std::atomic<bool> resting{false};
 std::atomic<bool> fast_swing{false};
 std::atomic<float> swing_speed_override{0.0f};
-std::atomic<bool> paced{false};
-std::atomic<float> paced_target_deg{0.0f};
 std::uint32_t push_start_ms = 0;
 std::uint32_t window_start_ms = 0;
 float window_pos = 0.0f;
@@ -50,13 +47,9 @@ float clamped_target(double arm_deg) {
 /**
  * Last say on every output: anything driving toward the back limit within its slow range (shorter on a fast swing),
  * or toward the front hard stop within cfg::kLimitSlowRangeDeg, is capped at cfg::kLimitSlowPower; below
- * cfg::kFrontSlowBelowDeg, anything driving toward the front is capped at cfg::kFrontSlowPower. Not while resting on
- * the front stop after a home or zero.
+ * cfg::kFrontSlowBelowDeg, anything driving toward the front is capped at cfg::kFrontSlowPower.
  */
 float limit_filter(float motor_deg, float output) {
-    if (resting.load()) {
-        return output; // pressed onto the front stop at cfg::kHomeRestPower, uncapped
-    }
     const double arm_deg = to_arm_deg(motor_deg);
     const double back_range = fast_swing.load() ? cfg::kFastLimitSlowRangeDeg : cfg::kLimitSlowRangeDeg;
     if (output > 0.0f && arm_deg >= kArmMaxDeg - back_range) {
@@ -107,16 +100,9 @@ void update_profile() {
                       cfg::kSwingAheadFadeDeg, brake);
 }
 
-/** Presses the arm down onto the front hard stop at cfg::kHomeRestPower until the next arm command. */
-void rest_on_hard_stop() {
-    motor.set_manual(cfg::kHomeRestPower);
-    resting = true;
-}
-
 /**
  * The home's push onto the front hard stop: once the arm is within cfg::kHomeHandoffDeg of the home angle, push down
- * until it stalls (or times out), then keep it pressed down, re-zeroing the encoder on the hard stop if it stalled near
- * it.
+ * until it stalls (or times out), then hold, re-zeroing the encoder on the hard stop if it stalled near it.
  */
 void update_home(float pos, std::uint32_t now) {
     const Home state = home_state.load();
@@ -136,7 +122,7 @@ void update_home(float pos, std::uint32_t now) {
                 if (stalled && std::fabs(pos - hardstop) < cfg::kRezeroWindowDeg) {
                     motor.set_position(static_cast<float>(hardstop));
                 }
-                rest_on_hard_stop();
+                motor.hold_current();
             }
         }
         window_start_ms = now;
@@ -155,45 +141,26 @@ void update_back_push(float pos) {
     }
 }
 
-/** Ends any home, rest on the hard stop, back push or speed override, so a new command starts clean. */
+/** Ends any home, back push or speed override, so a new command starts clean. */
 void clear_modes() {
     swing_speed_override = 0.0f;
-    paced = false;
     home_state = Home::Idle;
     back_push = BackPush::Idle;
-    resting = false;
-}
-
-/**
- * A paced swing's speed cap at `arm_deg` heading for `target_deg`: climbing toward vertical, cfg::kPaceFastDegPerS
- * beyond cfg::kPaceFastBeyondDeg of it and cfg::kPaceClimbDegPerS closer; within cfg::kPaceHandoffDeg of it, or moving
- * away from it, cfg::kPaceOverDegPerS.
- */
-float pace_speed(double arm_deg, double target_deg) {
-    const double from = arm_deg - cfg::kPaceVerticalDeg;
-    const bool toward_vertical = from * (target_deg - arm_deg) < 0.0;
-    if (!toward_vertical || std::fabs(from) < cfg::kPaceHandoffDeg) {
-        return cfg::kPaceOverDegPerS;
-    }
-    return std::fabs(from) > cfg::kPaceFastBeyondDeg ? cfg::kPaceFastDegPerS : cfg::kPaceClimbDegPerS;
 }
 
 }
 
-/** Holds (HOLD brake) from power-on and zeroes the encoder on the hard stop, where the arm rests. disable() coasts. */
+/** Coasts (it starts disabled) and zeroes the encoder on the hard stop, where the arm rests at power-on. */
 void init() {
-    arm_motor.set_brake_mode_all(pros::E_MOTOR_BRAKE_HOLD);
+    arm_motor.set_brake_mode_all(pros::E_MOTOR_BRAKE_COAST);
     motor.reset();
     update_profile();
 }
 
 /** One control step; the elevator task calls it. */
 void tick() {
-    const float pos = motor.position();
-    if (paced && std::isfinite(pos)) {
-        swing_speed_override = pace_speed(to_arm_deg(pos), paced_target_deg);
-    }
     update_profile();
+    const float pos = motor.position();
     const std::uint32_t now = pros::millis();
     update_home(pos, now);
     update_back_push(pos);
@@ -201,12 +168,13 @@ void tick() {
 }
 
 /**
- * Brake mode: coast while disabled, hold in auton and driver control. Turning hold on also retargets the PID to where
- * the arm is now, so a coasted arm isn't yanked back on enable.
+ * Brake mode: coast while disabled, BRAKE (not HOLD: the PID holds the angle, the user 2026-12-16) in auton and driver
+ * control. Turning hold on also retargets the PID to where the arm is now, so a coasted arm isn't yanked back on
+ * enable.
  */
 void set_hold(bool hold) {
     clear_modes();
-    arm_motor.set_brake_mode_all(hold ? pros::E_MOTOR_BRAKE_HOLD : pros::E_MOTOR_BRAKE_COAST);
+    arm_motor.set_brake_mode_all(hold ? pros::E_MOTOR_BRAKE_BRAKE : pros::E_MOTOR_BRAKE_COAST);
     if (hold) {
         motor.hold_current();
     }
@@ -216,18 +184,6 @@ void set_hold(bool hold) {
 void stop() {
     clear_modes();
     motor.hold_current();
-}
-
-/** Open-loop power (-127..127) until the next move or stop(); limit_filter still slows it near either stop. */
-void set_manual(int power) {
-    clear_modes();
-    motor.set_manual(power);
-}
-
-/** Declares the arm to be at `deg` now (re-zeroing its encoder), and holds there. */
-void set_angle_deg(double deg) {
-    clear_modes();
-    motor.set_position(static_cast<float>(to_motor_deg(deg)));
 }
 
 /**
@@ -259,13 +215,6 @@ void move_steady(double deg, float max_speed_deg_s) {
     }
 }
 
-/** A paced swing to `deg`: aimed straight there, its speed cap following where the arm is (pace_speed()). */
-void move_paced(double deg) {
-    move_steady(deg, pace_speed(angle_deg(), deg));
-    paced_target_deg = static_cast<float>(deg);
-    paced = true;
-}
-
 /**
  * A steady swing to the back soft limit, where the arm meets a hard stop, then a push into the stop, held until the
  * next arm command so it can't bounce back off it. Only with a light claw: with a cup-pin the claw hits something
@@ -281,53 +230,10 @@ void home(double deg) {
     swing_speed_override = 0.0f;
     fast_swing = false;
     back_push = BackPush::Idle;
-    resting = false;
     motor.set_slow_zone(0.0f, cfg::kSlowPower);
     motor.set_profile_finish(cfg::kHomeFinishFraction, cfg::kHomeFinishSpeedDegPerS);
     motor.set_target(clamped_target(deg));
     home_state = Home::Approach;
-}
-
-/**
- * Zeroes the arm, blocking for up to cfg::kHomePushTimeoutMs: pushed down at cfg::kHomePushPower until it moves less
- * than cfg::kHomeStallDeg over cfg::kHomeStallWindowMs, it reads the hard stop there, and stays pressed down onto it.
- * While the robot is disabled the arm can't move, so this zeroes it where it rests.
- */
-void zero() {
-    clear_modes();
-    motor.set_manual(cfg::kHomePushPower);
-    const std::uint32_t start_ms = pros::millis();
-    std::uint32_t stall_ms = start_ms;
-    float stall_pos = motor.position();
-    while (pros::millis() - start_ms < cfg::kHomePushTimeoutMs) {
-        pros::delay(10);
-        if (pros::millis() - stall_ms < cfg::kHomeStallWindowMs) {
-            continue;
-        }
-        const float pos = motor.position();
-        if (std::fabs(pos - stall_pos) < cfg::kHomeStallDeg) {
-            break;
-        }
-        stall_pos = pos;
-        stall_ms = pros::millis();
-    }
-    motor.set_position(static_cast<float>(to_motor_deg(kArmHardstopDeg)));
-    rest_on_hard_stop();
-}
-
-/** The arm's minimum push toward its target (cfg::kMinPower by default); negative puts the default back. */
-void set_min_power(float power) {
-    motor.set_min_power(power);
-}
-
-/** The SmartMotor's active hold with the arm's gains (cfg::kHold*), or off. */
-void set_active_hold(bool on) {
-    if (on) {
-        motor.set_active_hold(cfg::kHoldNearRangeDeg, cfg::kHoldNearKp, cfg::kHoldNearKd, cfg::kHoldGravityPower,
-                              static_cast<float>(config::elevator::kArmAtHardstopDeg - config::elevator::kArmHardstopDeg));
-    } else {
-        motor.set_active_hold(0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
-    }
 }
 
 /** Whether a home is still on its way to, or pushing onto, the hard stop. */
@@ -340,9 +246,9 @@ bool on_back_stop() {
     return back_push == BackPush::Push;
 }
 
-/** Settled on its target and not mid-home, or pressing on either stop. */
+/** Settled on its target and not mid-home, or pressing on the back stop. */
 bool is_settled() {
-    return back_push == BackPush::Push || resting || (home_state == Home::Idle && motor.is_settled());
+    return back_push == BackPush::Push || (home_state == Home::Idle && motor.is_settled());
 }
 
 /** Arm angle now. */

@@ -11,38 +11,28 @@ using Button = pros::controller_digital_e_t;
 inline constexpr Axis kThrottle = pros::E_CONTROLLER_ANALOG_LEFT_Y;
 inline constexpr Axis kTurn = pros::E_CONTROLLER_ANALOG_RIGHT_X;
 
-// Pick the next level up (to config::driver::kTopStage) or down (to L1).
-inline constexpr Button kStageUp = pros::E_CONTROLLER_DIGITAL_L1;
-inline constexpr Button kStageDown = pros::E_CONTROLLER_DIGITAL_L2;
-// Hold: the elevator goes to the picked level's scoring height (the lift first, then the arm). Let go: it drops the
-// piece and homes.
-inline constexpr Button kScore = pros::E_CONTROLLER_DIGITAL_R1;
-// Toggle the claw: closing grabs (and carries the piece off the floor), opening drops it where it is.
-inline constexpr Button kClaw = pros::E_CONTROLLER_DIGITAL_A;
-// Home and reset: cancels any score, homes the arm (re-zeroing it on its hard stop), brings the lift down and forces the
-// last inch at full power until it stalls, re-zeroing it there (as at power-on), then the lift goes to its home height.
-// The claw is left as it is.
-inline constexpr Button kHomeReset = pros::E_CONTROLLER_DIGITAL_B;
-// Test, like R1: hold to swing the preload to the 15 s auton's hover, let go to slam and score it (no driving).
-inline constexpr Button kPreloadTest = pros::E_CONTROLLER_DIGITAL_X;
+// Select the next stage up (to L7) or down (to L1). Holding both tunes the selected preset instead.
+inline constexpr Button kStageUp = pros::E_CONTROLLER_DIGITAL_R1;
+inline constexpr Button kStageDown = pros::E_CONTROLLER_DIGITAL_R2;
+// Hold: go to the selected stage. Release: score.
+inline constexpr Button kScore = pros::E_CONTROLLER_DIGITAL_L1;
+// Cycle the goal: alliance, neutral, center.
+inline constexpr Button kGoalCycle = pros::E_CONTROLLER_DIGITAL_RIGHT;
+// Home, then open the claw once there.
+inline constexpr Button kHomeOpenClaw = pros::E_CONTROLLER_DIGITAL_B;
+// Home now with the claw left as it is, overriding a held L1 until it is let go.
+inline constexpr Button kHomeKeepClaw = pros::E_CONTROLLER_DIGITAL_A;
+// Toggle the claw.
+inline constexpr Button kClawToggle = pros::E_CONTROLLER_DIGITAL_L2;
+inline constexpr Button kClawToggleAlt = pros::E_CONTROLLER_DIGITAL_X;
+// Hold: the lift alone, by hand; it holds where it is let go. Also the lift steps while tuning.
+inline constexpr Button kLiftUp = pros::E_CONTROLLER_DIGITAL_UP;
+inline constexpr Button kLiftDown = pros::E_CONTROLLER_DIGITAL_DOWN;
+// While tuning: the arm steps.
+inline constexpr Axis kTuneArm = pros::E_CONTROLLER_ANALOG_RIGHT_Y;
 // Hold: both side toggles spin.
 inline constexpr Button kSideToggleSpin = pros::E_CONTROLLER_DIGITAL_Y;
 // Press: print every log file on the SD card over the terminal (tools/pull-logs.ps1 collects them).
 inline constexpr Button kLogDump = pros::E_CONTROLLER_DIGITAL_LEFT;
-
-// Odometry check (config::driver::kOdomCheckMode): A marks the next checkpoint.
-inline constexpr Button kOdomCheckpoint = pros::E_CONTROLLER_DIGITAL_A;
-// Bench tuning (main.cpp, with config::driver::kBenchMode): the left stick swings the arm, the right stick drives the
-// lift, A toggles the claw.
-inline constexpr Axis kBenchArm = pros::E_CONTROLLER_ANALOG_LEFT_Y;
-inline constexpr Axis kBenchLift = pros::E_CONTROLLER_ANALOG_RIGHT_Y;
-inline constexpr Button kBenchClaw = pros::E_CONTROLLER_DIGITAL_A;
-// Bench tuning (bench/seat_test.cpp): Y starts the stack run (A hands it each piece), and B stops it (so does either
-// stick).
-inline constexpr Button kBenchSeatTest = pros::E_CONTROLLER_DIGITAL_Y;
-inline constexpr Button kBenchStop = pros::E_CONTROLLER_DIGITAL_B;
-// Bench tuning: R1 / R2 step the elevator up / down through home and the alliance presets.
-inline constexpr Button kBenchStageUp = pros::E_CONTROLLER_DIGITAL_R1;
-inline constexpr Button kBenchStageDown = pros::E_CONTROLLER_DIGITAL_R2;
 
 }

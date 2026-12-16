@@ -20,9 +20,11 @@ why and lists the code conventions.
 
 ## Layout
 
-- `include/config/`: every tuning number outside the autons. The driver presets are in `config/presets.hpp`.
+- `include/config/`: every tuning number outside the autons. The stage presets (driver control and autons) are in
+  `config/presets.hpp`.
 - `src/subsystems/elevator/`: `elevator` (the public API), `driver`, `lift`, `arm`.
-- `src/autons/`: the selector, the shared steps in `mechanism`, the 15 s match auton, skills and the donut bench.
+- `src/autons/`: the selector, the shared steps in `mechanism`, the 15 s match auton (`match/`), skills (`skills/`) and
+  the donut bench.
 - `src/motion/chassis.cpp`: the field-frame chassis.
 - `src/vision/`, `src/telemetry/`, `src/display/`: the camera, the logger, and the brain screen and controller readout.
 - `src/control/smart_motor.cpp`: the motor controller the lift and arm run on.

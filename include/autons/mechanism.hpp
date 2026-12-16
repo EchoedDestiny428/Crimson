@@ -6,8 +6,9 @@
 #include <cstdint>
 #include <functional>
 
-// Elevator, claw and side-toggle steps shared by the autons (the match auton and skills). Every pose here is what the
-// lift and arm are told; each function is documented in mechanism.cpp.
+// Elevator, claw and side-toggle steps shared by the autons (the match auton and skills). Autons score at the driver's
+// presets (elevator::preset()); every other pose here is what the lift and arm are told. Each function is documented in
+// mechanism.cpp.
 namespace autons::mech {
 
 using subsystems::elevator::Aim;
@@ -26,17 +27,22 @@ inline constexpr std::uint32_t kGripMs = 150;
 // The arm's angle for a wall pin: lifted off its front hard stop so the claw clears the pin's holder.
 inline constexpr double kWallPinArmDeg = 32.5;
 
-// The preload: its lift over an alliance goal, the extra over a neutral and a center goal, its arm angle, and its
-// swing.
-inline constexpr double kPreloadLiftCm = 7.5;
+// The preload: its lift over an alliance goal (a real height: 7.5 cm from the lift's rest before 2026-12-15), the
+// extra over a neutral and a center goal, its arm angle, and its swing.
+inline constexpr double kPreloadLiftCm = 3.58;
 inline constexpr double kNeutralGoalExtraCm = 6.4;
 inline constexpr double kCenterGoalExtraCm = 14.0;
-// 2026-12-12 (X test in driver): the preload doesn't go down all the way onto the post; the chainbar needs to go down
-// lower. Not retuned yet.
 inline constexpr double kPreloadArmDeg = 311.0;
 inline constexpr float kPreloadSwingDegPerS = 280.0f;
 inline constexpr Aim kPreloadSwing{.steady_deg_per_s = kPreloadSwingDegPerS};
 inline constexpr Aim kBackStopSwing{.steady_deg_per_s = kPreloadSwingDegPerS, .onto_back_stop = true};
+// A goal back-in's slow part runs at entry_speed(the lift height it carries the piece at): the stop's jolt goes like
+// speed^2 * height, so 1 / speed^2 runs in a straight line from kEntryLowSpeed at kEntryLowLiftCm (the skills preload
+// swing, kPreloadLiftCm + 0.5 in) to kEntryHighSpeed at kEntryHighLiftCm (alliance L6), clamped between the two.
+inline constexpr double kEntryLowLiftCm = 4.85;
+inline constexpr float kEntryLowSpeed = 80.0f;
+inline constexpr double kEntryHighLiftCm = 38.80;
+inline constexpr float kEntryHighSpeed = 40.0f;
 // A high swing in two moves so it doesn't overshoot or jerk the robot: vertical first, then once the lift is 75% up
 // and 100 ms more, on at a steady 120 deg/s.
 inline constexpr Aim kTwoMoveSwing{.via_arm_deg = 180.0,
@@ -73,11 +79,10 @@ void after(std::uint32_t delay_ms, std::function<void()> fn);
 
 void grab_now();
 void grab_wait(bool carry = true);
-void grab_near(float x, float y, float within_in = 1.0f);
-void grab_near_or_stopped(float x, float y, float within_in, bool carry = true, int lift_down_power = 0);
+void grab_near(float x, float y, float (*reach)() = nullptr);
 float claw_reach();
-float claw_reach_at_arm();
 void grab_claw_near(float x, float y, float (*reach)() = claw_reach, float within_in = 1.0f, bool carry = true);
+float claw_reach_at_arm();
 void wait_claw_low();
 void wait_arm_forward();
 void home_when_below_y(float y);
@@ -90,6 +95,7 @@ void flick_side_toggles();
 void drop_at_deadline(std::uint32_t end_ms);
 
 double preload_lift_cm(Goal goal);
+float entry_speed(double lift_cm);
 void swing_preload(double lift_cm);
 bool preload_ready();
 void slam_preload();

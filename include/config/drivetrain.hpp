@@ -26,8 +26,10 @@ inline constexpr double kImuScale = 1.0052;
 // behind the IMU, which LemLib pairs them with, so fast turns drifted.
 inline constexpr std::uint32_t kOdomDataRateMs = 5;
 
-// Where the robot's turning centre is at boot, and its heading, in the field frame (constants/field.hpp).
-// An auton's own setPose moves odometry later. Heading must be right: the IMU only knows how far it has turned since.
+// Where the robot's turning centre starts, and its heading, in the field frame (constants/field.hpp), for an auton
+// with no start of its own (None); the rest start at their auton's start_pose() (autons::place_at_start(), at
+// power-on, on picking one, at auton start and at driver start). Heading must be right: the IMU only knows how far
+// it has turned since.
 inline constexpr double kStartXIn = 72.0;
 inline constexpr double kStartYIn = 72.0;
 inline constexpr double kStartHeadingDeg = 0.0;

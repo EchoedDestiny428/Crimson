@@ -26,14 +26,12 @@ struct Aim {
 
 void init();
 void zero_lift();
-void zero_arm();
 void enable();
 void disable();
 
 void aim(Pose pose, const Aim& how = {});
 void home(float lift_power_fraction = 1.0f);
 void to_stage(int stage, Goal goal, float lift_power_fraction);
-void swing_arm_paced(double deg);
 void stop();
 void begin_command(std::optional<int> stage);
 void cancel_pending();
@@ -41,18 +39,12 @@ void when(std::function<bool()> ready, std::function<void()> action, std::uint32
 bool settled();
 bool wait_steady();
 double home_lift_cm();
+void set_rest_lift_cm(double cm);
 
 void set_lift_cm(double cm);
 void set_lift_power(int power);
 void hold_lift();
-void set_arm_power(int power);
-void hold_arm();
-void swing_arm(double deg, float max_speed_deg_s);
-void rezero_lift(double cm);
-void rezero_arm(double deg);
 void park_arm(double deg);
-void set_arm_min_power(float power);
-void set_arm_active_hold(bool on);
 bool on_back_stop();
 
 void open_claw();
@@ -61,6 +53,7 @@ void toggle_claw();
 bool claw_closed();
 
 Pose preset(int stage, Goal goal);
+void tune(int stage, Goal goal, double lift_step_cm, double arm_step_deg);
 
 Pose pose();
 Pose target();

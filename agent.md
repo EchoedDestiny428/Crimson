@@ -27,11 +27,8 @@ Every push is checked by `.github/workflows/kernel-check.yml`, which fails if th
 - The lift (`subsystems::elevator::lift`) is strung so its encoder (`lift_cm`, `lift::height_cm()`) counts how far
   the motors turned, not where the lift is. If something holds the lift up, such as a pin resting on a goal post,
   sending it to 0 only lets string out: the encoder reads 0 and the lift doesn't move.
-- Spinning the motors further down does move the lift down, up to a point. Past it, the lowest the lift goes isn't
-  controllable: the slam only happens because of slack, the lift dropping into the string let out under its own
-  weight. Higher speeds don't change anything (the driver's L1 slam runs at 60%, `config::driver::kSlamPower`). Drive
-  the lift down until the motors stall, then hold. That's
-  `autons::mech::slam_preload()`:
+- Spinning the motors further down does force the lift down. To push a pin down onto a post, drive the lift down
+  until the motors stall, then hold. That's `autons::mech::slam_preload()`:
   `elevator::set_lift_power(-config::elevator::lift::kDownPower)` until it moves under 0.1 cm for 100 ms (1 s at
   most), then `elevator::hold_lift()`.
 - After a slam, don't send the lift back to 0: the encoder can read below 0 there, so `lift_to(0)` would raise it.
@@ -39,10 +36,8 @@ Every push is checked by `.github/workflows/kernel-check.yml`, which fails if th
   as soon as the arm lands and does its second goal reset and donut meanwhile. `score()` waits for a running slam
   before it opens the claw, and the preload score (`kPreloadScore`) leaves the lift alone. The drive-to-stall slam was
   confirmed on the robot on 2026-12-04.
-- Lift power: up 127; down is capped at 89 (`config::elevator::lift::kDownPower`, 70%), except the driver's L1 slam
-  (60%, `config::driver::kSlamPower`) and the re-zeros' force onto the bottom (127, `config::elevator::lift::kZeroPower`:
-  the power-on zero, and B's last inch). The driver's stage moves run at full power going up: `to_stage()` is passed
-  1.0, so the high-lift cap (`config::elevator::lift::kHighSlowAboveCm`) is off.
+- Lift power: up 127; down is capped at 89 (`config::elevator::lift::kDownPower`, 70%) everywhere. The driver's stage
+  presets above L5's lift run at 75% going up (`config::presets::kStageLiftPowerFraction`).
 
 ## Code layout and conventions (the `refactor` branch, 2026-12-11)
 
@@ -53,9 +48,10 @@ Where things live:
 - `include/subsystems/elevator/elevator.hpp`: the one header autons, the HUD and main use for the elevator.
   `driver.cpp` is driver control. `lift` (cm) and `arm` (degrees) are only used inside the elevator.
   `control/smart_motor` is the motor controller both run on.
-- `src/autons/`: `mechanism` is the shared auton steps, and `skills_steps` holds skills' helpers. The route files
-  (`match/default_match.cpp`, `skills.cpp`) are PointWeaver's code plus hand-merged mechanism calls. Auton poses are
-  what the lift and arm are told, fixed in the auton files, so retuning the driver presets doesn't move them.
+- `src/autons/`: `mechanism` is the shared auton steps; `match/` holds the 15 s auton and `skills/` holds skills
+  (`skills.cpp`, its route, and `skills_steps`, its helpers). The route files (`match/default_match.cpp`,
+  `skills/skills.cpp`) are PointWeaver's code plus hand-merged mechanism calls. Autons score at exactly the driver's
+  presets (`elevator::preset(stage, goal)`), so retuning a preset moves driver control and autons together.
 - `devices.hpp` lists every device. `telemetry/robot_fields.cpp` lists every log column (names and order are what the
   log tools read).
 
@@ -72,7 +68,7 @@ Conventions:
 - **Comments:** only on the lines above a function or declaration, never inside a function body or at the end of a
   line (except `// placeholder`). Each function has one `/** */` at its definition; header declarations stay bare.
   Say what and why, keep the measurement behind a number, and leave change history to git. The autons are stricter:
-  `mechanism.cpp` and `skills_steps.cpp` have one `/** */` per function and nothing else, and the route files keep
+  `mechanism.cpp` and `skills/skills_steps.cpp` have one `/** */` per function and nothing else, and the route files keep
   only PointWeaver's generated comments.
 - **Numbers:** a tuning number goes in `config/` unless it belongs to an auton; millisecond constants are
   `std::uint32_t`; `util::kCmPerIn` / `util::in_to_cm()` instead of 2.54; no magic numbers inside functions.

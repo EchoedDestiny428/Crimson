@@ -26,6 +26,7 @@ using config::presets::kStages;
 
 constexpr std::uint32_t kPollMs = 10;
 constexpr int kNoStage = -1;
+constexpr std::array<const char*, kGoalCount> kGoalNames{"Alliance", "Neutral", "Center"};
 
 // A pending step: once ready() is true, or timeout_ms after it was made, the elevator task runs action().
 struct Step {
@@ -41,6 +42,15 @@ std::vector<Step> steps;
 std::atomic<std::uint32_t> commands{0};
 std::atomic<std::uint32_t> stops{0};
 std::atomic<int> stage_now{kNoStage};
+std::atomic<double> rest_lift_cm{0.0};
+
+std::array<std::array<Pose, kGoalCount>, kStages.size()> tuned = [] {
+    std::array<std::array<Pose, kGoalCount>, kStages.size()> table{};
+    for (std::size_t i = 0; i < kStages.size(); ++i) {
+        table[i] = kStages[i].on;
+    }
+    return table;
+}();
 
 /** Runs every step that is ready or out of time, after taking them all out of the list. */
 void run_steps(std::uint32_t now) {
@@ -103,13 +113,13 @@ void init() {
 }
 
 /**
- * Zeroes the lift, blocking for up to cfg::lift::kZeroTimeoutMs: forced down until it stalls, it reads
- * cfg::lift::kZeroForcedDeg, so 0 is where its string relaxes; then it holds at 0. While the robot is disabled the lift
- * can't move, so this zeroes it where it rests.
+ * Zeroes the lift at the bottom, blocking for up to cfg::lift::kZeroTimeoutMs: forced down at cfg::lift::kDownPower
+ * until it moves less than cfg::lift::kZeroStallDeg in cfg::lift::kZeroStallMs, then that is 0 and it holds there.
+ * While the robot is disabled the lift can't move, so this zeroes it where it rests.
  */
 void zero_lift() {
     const double cm_per_deg = 1.0 / (360.0 * cfg::kLiftMotorTurnsPerCm);
-    lift::set_manual(-cfg::lift::kZeroPower);
+    lift::set_manual(-cfg::lift::kDownPower);
     const std::uint32_t start_ms = pros::millis();
     std::uint32_t window_ms = start_ms;
     double window_cm = lift::height_cm();
@@ -125,32 +135,13 @@ void zero_lift() {
         window_cm = now_cm;
         window_ms = pros::millis();
     }
-    lift::set_height_cm(cfg::lift::kZeroForcedDeg * cm_per_deg);
+    lift::set_height_cm(0.0);
     lift::set_target_cm(0.0);
 }
 
-/**
- * Zeroes the arm, blocking for up to cfg::arm::kHomePushTimeoutMs: pushed down onto its front hard stop until it
- * stalls, it reads cfg::kArmHardstopDeg there, and stays pressed down onto the stop (the counterbanding lifts it off
- * otherwise). While the robot is disabled the arm can't move, so this zeroes it where it rests.
- */
-void zero_arm() {
-    arm::zero();
-}
-
-/**
- * Auton and driver control: the arm holds its position, with its usual minimum push. An arm meant to be home (its
- * target at or below cfg::kHomeArmDeg) is homed again instead, back down onto its hard stop and pressed there: it coasts
- * while disabled, and the counterbanding lifts it off the stop.
- */
+/** Auton and driver control: the arm holds its position. */
 void enable() {
-    const bool home_arm = arm::target_deg() <= cfg::kHomeArmDeg;
     arm::set_hold(true);
-    arm::set_min_power(-1.0f);
-    arm::set_active_hold(false);
-    if (home_arm) {
-        arm::home(cfg::kHomeArmDeg);
-    }
 }
 
 /** Disabled: the arm coasts and the lift holds where it is. */
@@ -207,8 +198,8 @@ void home(float lift_power_fraction) {
 }
 
 /**
- * Driver control's stage move: the lift to the stage's preset on `goal` first, and once it is there (or
- * config::presets::kLiftFirstMaxMs passes) the arm on a paced swing (arm::move_paced).
+ * Driver control's stage move: the lift and arm to the stage's (live-tuned) preset on `goal`. L6's arm waits at
+ * vertical until the lift is up; L1's swing finishes slowly.
  */
 void to_stage(int stage, Goal goal, float lift_power_fraction) {
     const std::lock_guard lock(mutex);
@@ -218,15 +209,16 @@ void to_stage(int stage, Goal goal, float lift_power_fraction) {
     }
     stage = std::min(stage, config::presets::kTopStage);
     begin_command(stage);
+    const config::presets::Stage& row = kStages[static_cast<std::size_t>(stage - 1)];
     const Pose pose = preset(stage, goal);
     lift::set_target_cm(pose.lift_cm, lift_power_fraction);
+    if (!row.via_vertical) {
+        arm::move_to(pose.arm_deg, arm::Swing::Normal, row.slow_finish);
+        return;
+    }
+    arm::move_to(cfg::kArmVerticalDeg);
     const double arm_deg = pose.arm_deg;
-    when(lift_arrived, [arm_deg] { arm::move_paced(arm_deg); }, config::presets::kLiftFirstMaxMs, true);
-}
-
-/** Swings the arm alone to `deg` on a paced swing (arm::move_paced), without taking over from the current command. */
-void swing_arm_paced(double deg) {
-    arm::move_paced(deg);
+    when(lift_arrived, [arm_deg] { arm::move_to(arm_deg); }, config::presets::kViaVerticalMaxMs, true);
 }
 
 /** Stops the lift and arm where they are, and cancels any pending move and any wait_steady() in progress. */
@@ -306,9 +298,17 @@ bool wait_steady() {
     return false;
 }
 
-/** Home's lift height: the carry height while the claw holds a piece, so it stays off the floor; else 0. */
+/**
+ * Home's lift height: the carry height while the claw holds a piece, so it stays off the floor; else the rest height
+ * (set_rest_lift_cm(): 0 in autons, config::driver::kRestLiftCm in driver control).
+ */
 double home_lift_cm() {
-    return claw_closed() ? config::driver::kCarryLiftCm : 0.0;
+    return claw_closed() ? config::driver::kCarryLiftCm : rest_lift_cm.load();
+}
+
+/** Where home leaves the lift with the claw open (0 is the bottom). */
+void set_rest_lift_cm(double cm) {
+    rest_lift_cm = cm;
 }
 
 /** Sends the lift to `cm` without taking over from the elevator's current command (autons' lift-only moves). */
@@ -326,44 +326,9 @@ void hold_lift() {
     lift::hold();
 }
 
-/** Open-loop arm power (bench tuning), until the next arm move or hold_arm(). */
-void set_arm_power(int power) {
-    arm::set_manual(power);
-}
-
-/** Holds the arm where it is now. */
-void hold_arm() {
-    arm::stop();
-}
-
-/** Swings the arm alone to `deg` as one steady swing at max_speed_deg_s (bench tuning's slow swings). */
-void swing_arm(double deg, float max_speed_deg_s) {
-    arm::move_steady(deg, max_speed_deg_s);
-}
-
-/** Declares the lift to be at `cm` now, re-zeroing it (bench tuning's auto-zero). */
-void rezero_lift(double cm) {
-    lift::set_height_cm(cm);
-}
-
-/** Declares the arm to be at `deg` now, re-zeroing it (bench tuning's auto-zero). */
-void rezero_arm(double deg) {
-    arm::set_angle_deg(deg);
-}
-
 /** Swings the arm to `deg` without taking over from the elevator's current command (a park, a wall-pin raise). */
 void park_arm(double deg) {
     arm::move_to(deg);
-}
-
-/** The arm's minimum push toward its target for now (an auton's own); negative puts cfg::arm::kMinPower back. */
-void set_arm_min_power(float power) {
-    arm::set_min_power(power);
-}
-
-/** The arm held actively (gravity feedforward, a stiff spring near the target, never braked) instead of braked. */
-void set_arm_active_hold(bool on) {
-    arm::set_active_hold(on);
 }
 
 /** Whether the arm is pressing on its back hard stop. */
@@ -391,10 +356,27 @@ bool claw_closed() {
     return claw_piston.is_extended();
 }
 
-/** A stage's preset on a goal (config/presets.hpp). */
+/** A stage's preset on a goal, as live tuning has left it. */
 Pose preset(int stage, Goal goal) {
     const auto row = static_cast<std::size_t>(std::clamp(stage, 1, config::presets::kTopStage) - 1);
-    return kStages[row].on[static_cast<std::size_t>(goal)];
+    return tuned[row][static_cast<std::size_t>(goal)];
+}
+
+/**
+ * Steps a stage's preset on a goal (until reboot) within config::driver's tuning limits, and prints the stage's row
+ * for pasting into config/presets.hpp.
+ */
+void tune(int stage, Goal goal, double lift_step_cm, double arm_step_deg) {
+    const auto row = static_cast<std::size_t>(std::clamp(stage, 1, config::presets::kTopStage) - 1);
+    Pose& cell = tuned[row][static_cast<std::size_t>(goal)];
+    cell.lift_cm =
+        std::clamp(cell.lift_cm + lift_step_cm, config::driver::kTuneLiftMinCm, config::driver::kTuneLiftMaxCm);
+    cell.arm_deg =
+        std::clamp(cell.arm_deg + arm_step_deg, config::driver::kTuneArmMinDeg, config::driver::kTuneArmMaxDeg);
+    const std::array<Pose, kGoalCount>& on = tuned[row];
+    std::printf("PRESET L%d %s: .on = {{{%.3f, %.1f}, {%.3f, %.1f}, {%.3f, %.1f}}},\n", static_cast<int>(row) + 1,
+                kGoalNames[static_cast<std::size_t>(goal)], on[0].lift_cm, on[0].arm_deg, on[1].lift_cm, on[1].arm_deg,
+                on[2].lift_cm, on[2].arm_deg);
 }
 
 /** Lift height and arm angle now. */

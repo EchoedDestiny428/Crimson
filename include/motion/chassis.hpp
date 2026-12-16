@@ -102,9 +102,9 @@ public:
                     bool async = true);
     void moveToPoint(float x, float y, int timeout, lemlib::MoveToPointParams params = {}, bool async = true);
     // Drives forwards until the claw, not the robot's centre, is on (x, y): it steers the robot to face the point and
-    // stops it clawOffsetIn() short, read every cycle (the claw's reach ahead of the robot's centre, in). Off line after
-    // a bad donut, it turns onto the pin instead of driving its centre to a fixed spot and knocking the pin away.
-    // distTraveled (waitUntil) counts the robot's centre.
+    // stops it clawOffsetIn() short, read every cycle (the claw's reach ahead of the robot's centre, in). Off line
+    // after a bad donut, it turns onto the pin instead of driving its centre to a fixed spot and knocking the pin
+    // away. distTraveled (waitUntil) counts the robot's centre.
     void moveClawTo(float x, float y, std::function<float()> clawOffsetIn, int timeout, ClawPointParams params = {},
                     bool async = true);
 

@@ -201,11 +201,24 @@ void Chassis::moveToPoint(float x, float y, int timeout, lemlib::MoveToPointPara
     lemlib::Chassis::moveToPoint(point.x, point.y, timeout, params, async);
 }
 
+/** Drives forwards until the claw, clawOffsetIn() ahead of the robot's centre, is on (x, y): moveOffsetTo(). */
 void Chassis::moveClawTo(float x, float y, std::function<float()> clawOffsetIn, int timeout, ClawPointParams params,
                          bool async) {
     moveOffsetTo(x, y, std::move(clawOffsetIn), true, timeout, params, async);
 }
 
+/**
+ * moveClawTo()'s worker: drives (forwards, or backwards when false) until the point offsetIn() ahead of the centre
+ * along the drive direction is on (x, y). Facing h in the field frame points along (cos h, -sin h). Each cycle,
+ * `along` is how far that point still is from (x, y) along the drive direction (negative: past it), and the heading
+ * error is how far the drive direction is from pointing at (x, y), left at 0 once (x, y) is within 2 in of the centre,
+ * where the bearing swings around. It ends on LemLib's lateral exits, the timeout, within earlyExitRange of the point,
+ * or (chaining, minSpeed > 0) once past a point that has been ahead: one that starts behind or beside the robot, such
+ * as driving off a goal facing away from the next pin, reads negative before the robot has turned to it. The drive is
+ * scaled by how well the robot faces the point (none 90 deg or more away), so a point behind it turns the robot in
+ * place instead of driving it backwards; minSpeed is the least forward power, and both sides scale down together past
+ * maxSpeed. Without minSpeed it stops the drive at the end.
+ */
 void Chassis::moveOffsetTo(float x, float y, std::function<float()> offsetIn, bool forwards, int timeout,
                            ClawPointParams params, bool async) {
     requestMotionStart();
@@ -229,34 +242,31 @@ void Chassis::moveOffsetTo(float x, float y, std::function<float()> offsetIn, bo
 
     const lemlib::Pose start_pose = getPose();
     const float max_speed = static_cast<float>(params.maxSpeed);
-    const float travel = forwards ? 1.0f : -1.0f; // the point leads along the facing, or trails behind it
+    const float travel = forwards ? 1.0f : -1.0f;
     const std::uint32_t start_time = pros::millis();
     distTraveled = 0;
-    bool was_ahead = false; // the point has been ahead of the offset point at some time (so a negative along is "passed")
+    bool was_ahead = false;
 
     while (motionRunning && pros::millis() - start_time < static_cast<std::uint32_t>(timeout) &&
            !lateralSmallExit.getExit() && !lateralLargeExit.getExit()) {
         const lemlib::Pose pose = getPose();
         distTraveled = std::hypot(pose.x - start_pose.x, pose.y - start_pose.y);
 
-        const float h = lemlib::degToRad(pose.theta); // facing h in the field frame points along (cos h, -sin h)
-        const float dir_x = travel * std::cos(h);     // the way the robot drives, toward the point
+        const float h = lemlib::degToRad(pose.theta);
+        const float dir_x = travel * std::cos(h);
         const float dir_y = -travel * std::sin(h);
         const float offset = offsetIn();
         const float dx = x - pose.x;
         const float dy = y - pose.y;
         const float distance = std::hypot(dx, dy);
-        // Along the drive direction, how far the offset point still is from (x, y) (negative: past it).
         const float along = dx * dir_x + dy * dir_y - offset;
         const float point_distance = std::hypot(x - (pose.x + offset * dir_x), y - (pose.y + offset * dir_y));
 
-        // How far the drive direction is from pointing at (x, y), degrees. Once (x, y) is nearly under the robot's centre
-        // the bearing swings around, so stop steering.
         float heading_error = 0;
         if (distance > 2.0f) {
-            float heading = lemlib::radToDeg(std::atan2(-dy, dx)); // facing that points at (x, y)
+            float heading = lemlib::radToDeg(std::atan2(-dy, dx));
             if (!forwards) {
-                heading += 180.0f; // the back points at it
+                heading += 180.0f;
             }
             heading_error = lemlib::angleError(heading, pose.theta, false);
         }
@@ -266,17 +276,13 @@ void Chassis::moveOffsetTo(float x, float y, std::function<float()> offsetIn, bo
         if (params.earlyExitRange > 0 && point_distance < params.earlyExitRange) {
             break;
         }
-        // Chaining: passed it. Only once it has been ahead: a point that starts behind or beside the robot (driving off
-        // a goal facing away from the next pin) reads negative here before the robot has turned to it.
         if (along > 0) {
             was_ahead = true;
         } else if (params.minSpeed > 0 && was_ahead) {
             break;
         }
 
-        float angular = std::clamp(angularPID.update(heading_error), -max_speed, max_speed);
-        // Turn first: the drive is scaled by how well the robot faces the point (none while it faces 90 deg or more
-        // away), so a point behind it turns the robot in place instead of driving it backwards.
+        const float angular = std::clamp(angularPID.update(heading_error), -max_speed, max_speed);
         const float facing = std::max(0.0f, static_cast<float>(std::cos(lemlib::degToRad(heading_error))));
         float lateral = std::clamp(lateralPID.update(along), -max_speed, max_speed) * facing;
         if (params.minSpeed > 0 && lateral > 0 && lateral < params.minSpeed) {

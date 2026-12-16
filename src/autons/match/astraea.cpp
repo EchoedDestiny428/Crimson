@@ -20,8 +20,6 @@ void run() {
     // heading 0 facing blue (our 180): field (x, y, h) = (207.4 - x, 144 - y, h + 180).
     chassis.setPose(135.4, 78, 180); // the default's x, 6 in up the wall (was 2.75), facing blue
     grab_now();
-    elevator::set_arm_min_power(30); // a gentler minimum push than 45
-    elevator::set_arm_active_hold(true); // gravity feedforward and a stiff spring at the target instead of braking
     telemetry::mark(2001);
     subsystems::side_toggle::spin_staggered(-127, 200, 400); // left now, right 200 ms later, 400 ms in all
     telemetry::mark(2002);
@@ -106,8 +104,6 @@ void run_pin_test() {
     telemetry::route("pintest");
     chassis.setPose(120, 72, -90);
     elevator::open_claw();
-    elevator::set_arm_min_power(30);
-    elevator::set_arm_active_hold(true);
     elevator::aim({0.0, 49.0});
     elevator::set_lift_power(-127); // forced down open-loop until the carry lift after the grip
     telemetry::mark(3001);
@@ -121,8 +117,6 @@ void run_pin_test() {
     grab_now();
     pros::delay(300);
     telemetry::mark(3003);
-    elevator::set_arm_min_power(-1);
-    elevator::set_arm_active_hold(false);
 }
 
 }

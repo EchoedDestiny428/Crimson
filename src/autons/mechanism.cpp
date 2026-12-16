@@ -1,8 +1,8 @@
 #include "autons/mechanism.hpp"
+#include "util/angle.hpp"
 #include "config/elevator.hpp"
 #include "pros/rtos.hpp"
 #include "subsystems/side_toggle.hpp"
-#include "util/angle.hpp"
 #include "util/units.hpp"
 #include <algorithm>
 #include <atomic>
@@ -164,60 +164,31 @@ void grab_wait(bool carry) {
 }
 
 /**
- * Runs alongside a drive at a pin and grabs on the first of three: the robot's centre within within_in of (x, y), the
- * robot stopped (under 0.1 in over 150 ms, after its first 200 ms), or the drive ending (its timeout or settle). The
- * lift goes to 0 first, as grab_near() does; with lift_down_power, it is pushed down open-loop at that power instead
- * (until the carry lift after the grip). carry false: just close the claw, without grab_now()'s lift to the carry
- * height.
+ * Runs alongside the drive to a free-standing pin at (x, y): the lift to 0 within kLowerWithinIn, then grab_now()
+ * within kGrabWithinIn or when the drive ends. Distances are from the robot's centre, or with `reach` (claw_reach for a
+ * moveClawTo drive) from the claw, reach() ahead of it along its facing (facing h points along (cos h, -sin h)).
  */
-void grab_near_or_stopped(float x, float y, float within_in, bool carry, int lift_down_power) {
-    if (lift_down_power > 0) {
-        elevator::set_lift_power(-lift_down_power);
-    } else {
-        lift_to(0.0);
-    }
-    const std::uint32_t start = pros::millis();
-    lemlib::Pose window = chassis.getPose();
-    std::uint32_t window_ms = start;
+void grab_near(float x, float y, float (*reach)()) {
+    bool lowered = false;
     while (chassis.isInMotion()) {
         const lemlib::Pose pose = chassis.getPose();
-        if (std::hypot(pose.x - x, pose.y - y) <= within_in) {
-            break;
+        const float ahead = reach != nullptr ? reach() : 0.0f;
+        const float h = lemlib::degToRad(pose.theta);
+        const float distance = std::hypot(pose.x + ahead * std::cos(h) - x, pose.y - ahead * std::sin(h) - y);
+        if (!lowered && distance <= kLowerWithinIn) {
+            lift_to(0.0);
+            lowered = true;
         }
-        const std::uint32_t now = pros::millis();
-        if (now - window_ms >= 150) {
-            const bool stopped = std::hypot(pose.x - window.x, pose.y - window.y) < 0.1f;
-            if (stopped && now - start >= 200) {
-                break;
-            }
-            window = pose;
-            window_ms = now;
+        if (distance <= kGrabWithinIn) {
+            break;
         }
         pros::delay(kPollMs);
     }
-    if (carry) {
-        grab_now();
-    } else {
-        elevator::close_claw();
+    if (!lowered) {
+        lift_to(0.0);
+        wait_until(lift_arrived, kLowerFirstMaxMs);
     }
-}
-
-/** The claw's reach ahead of the robot's centre (in), for chassis.moveClawTo. */
-float claw_reach() {
-    return static_cast<float>(config::elevator::kClawReachIn);
-}
-
-/**
- * The claw's reach (in) with the arm where it is now: kClawReachIn (measured on the hard stop) plus how much further the
- * arm's end is out, kArmLengthCm * (sin(now) - sin(on the stop)). For moveClawTo with the arm off the stop, e.g. a
- * front score.
- */
-float claw_reach_at_arm() {
-    namespace cfg = config::elevator;
-    const double on_stop = util::deg_to_rad(cfg::kArmAtHardstopDeg);
-    const double now = util::deg_to_rad(elevator::pose().arm_deg - cfg::kArmHardstopDeg + cfg::kArmAtHardstopDeg);
-    return static_cast<float>(cfg::kClawReachIn + util::cm_to_in(static_cast<float>(
-                                                       cfg::kArmLengthCm * (std::sin(now) - std::sin(on_stop)))));
+    grab_now();
 }
 
 /**
@@ -253,29 +224,23 @@ void grab_claw_near(float x, float y, float (*reach)(), float within_in, bool ca
     }
 }
 
+/** The claw's reach ahead of the robot's centre (in), for chassis.moveClawTo. */
+float claw_reach() {
+    return static_cast<float>(config::elevator::kClawReachIn);
+}
+
 /**
- * Runs alongside the drive to a free-standing pin at (x, y): the lift to 0 within kLowerWithinIn, then grab_now()
- * within within_in (1 in by default) or when the drive ends.
+ * The claw's reach (in) with the arm where it is now: kClawReachIn (measured on the hard stop) plus how much further
+ * the arm's end is out, kArmLengthCm * (sin(now) - sin(on the stop)). For moveClawTo with the arm off the stop, e.g. a
+ * front score.
  */
-void grab_near(float x, float y, float within_in) {
-    bool lowered = false;
-    while (chassis.isInMotion()) {
-        const lemlib::Pose pose = chassis.getPose();
-        const float distance = std::hypot(pose.x - x, pose.y - y);
-        if (!lowered && distance <= kLowerWithinIn) {
-            lift_to(0.0);
-            lowered = true;
-        }
-        if (distance <= within_in) {
-            break;
-        }
-        pros::delay(kPollMs);
-    }
-    if (!lowered) {
-        lift_to(0.0);
-        wait_until(lift_arrived, kLowerFirstMaxMs);
-    }
-    grab_now();
+float claw_reach_at_arm() {
+    namespace cfg = config::elevator;
+    const float on_stop = lemlib::degToRad(static_cast<float>(cfg::kArmAtHardstopDeg));
+    const float now = lemlib::degToRad(
+        static_cast<float>(elevator::pose().arm_deg - cfg::kArmHardstopDeg + cfg::kArmAtHardstopDeg));
+    const float out_cm = static_cast<float>(cfg::kArmLengthCm) * (std::sin(now) - std::sin(on_stop));
+    return static_cast<float>(cfg::kClawReachIn) + util::cm_to_in(out_cm);
 }
 
 /**
@@ -349,9 +314,8 @@ void score(const Score& how) {
     }
 }
 
-/** Opens the claw once any slam is down and ready (wait_ready), leaving the arm and lift where they are: the last pin of a run. */
+/** Opens the claw once ready (wait_ready), leaving the arm and lift where they are: the last pin of a run. */
 void release_when_arrived() {
-    wait_until([] { return !slamming.load(); }, kSlamMaxMs); // a slam first finishes forcing the lift down
     wait_ready(kReleaseReadyMaxMs);
     elevator::open_claw();
 }
@@ -407,6 +371,22 @@ double preload_lift_cm(Goal goal) {
     return kPreloadLiftCm;
 }
 
+/**
+ * A goal back-in's slow speed (out of 127) with the piece carried at lift_cm: 1 / speed^2 linear in the height through
+ * (kEntryLowLiftCm, kEntryLowSpeed) and (kEntryHighLiftCm, kEntryHighSpeed), clamped to [kEntryHighSpeed,
+ * kEntryLowSpeed].
+ */
+float entry_speed(double lift_cm) {
+    const double low = 1.0 / (static_cast<double>(kEntryLowSpeed) * kEntryLowSpeed);
+    const double high = 1.0 / (static_cast<double>(kEntryHighSpeed) * kEntryHighSpeed);
+    const double t = (lift_cm - kEntryLowLiftCm) / (kEntryHighLiftCm - kEntryLowLiftCm);
+    const double inverse_square = low + t * (high - low);
+    if (inverse_square <= low) {
+        return kEntryLowSpeed;
+    }
+    return std::clamp(static_cast<float>(1.0 / std::sqrt(inverse_square)), kEntryHighSpeed, kEntryLowSpeed);
+}
+
 /** Swings the preload to its scoring angle with the lift to lift_cm, in one steady swing. Returns at once. */
 void swing_preload(double lift_cm) {
     elevator::aim({lift_cm, kPreloadArmDeg}, kPreloadSwing);
@@ -418,9 +398,10 @@ bool preload_ready() {
 }
 
 /**
- * Starts the preload slam in the background and returns at once: the lift driven down at its down power until it
- * stalls (moving under kSlamStillCm for kSlamStallMs, kSlamMaxMs at most), which with this stringing forces it down
- * onto the post, then held there. score() waits for it to finish before the claw opens.
+ * Starts the preload slam in the background and returns at once: the lift driven down at its down power
+ * (config::elevator::lift::kDownPower) until it stalls (moving under kSlamStillCm for kSlamStallMs, kSlamMaxMs at
+ * most), which with this stringing forces it down onto the post, then held there. score() waits for it to finish
+ * before the claw opens.
  */
 void slam_preload() {
     slamming = true;
