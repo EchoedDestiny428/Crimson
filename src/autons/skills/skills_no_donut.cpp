@@ -191,7 +191,11 @@ void skills_no_donut_transition() {
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
     telemetry::mark(3021);
-    score(kSkillsLoopScore); // the gentle approach only, no slam (the user, 2026-12-17; was kSkillsL3Score). The arm stays at goal 2's low-angle L3 (315)
+    // The gentle approach only, no slam, and 200 ms before the release (the user, 2026-12-17; was kSkillsL3Score). The
+    // arm stays at goal 2's low-angle L3 (315).
+    Score free_pin_2 = kSkillsLoopScore;
+    free_pin_2.settle_ms = 200;
+    score(free_pin_2);
     wait_arm_forward();
     drive_straight(4.0f, 600);
     chassis.moveToPoint(118.3, 129.4, 1500, {.minSpeed = 1, .earlyExitRange = 1.5});
@@ -229,6 +233,12 @@ void skills_no_donut_right_loop(int level) {
     Score slammed = kSkillsLoopScore;
     slammed.raise_cm += 8.0;
     slammed.raise_wait_ms = 250;
+    if (level == 6) {
+        // The last loop: the lift 20 cm over the score height (28 cm up from the slam) before the arm homes and the robot
+        // moves off, about 0.8 s at the lift's ~35 cm/s (the user, 2026-12-17).
+        slammed.raise_cm = 8.0 + 20.0;
+        slammed.raise_wait_ms = 800;
+    }
     score(slammed);
     drive_straight(5.0f, 700, {.minSpeed = 60, .earlyExitRange = 2});
     if (level == 6) {
@@ -338,18 +348,17 @@ void run() {
     // From 2026-12-17 (Jard, on refactor) skills no longer scores on the middle goal (goal 0, (72, 72)). Instead of
     // the mid scoring in skills_no_donut_ending() (the loader pin on goal 0, then cups (48, 48) and (24, 24) onto it),
     // the robot runs a THIRD right loop and scores one more cup-pin combo from the red right loader onto red goal 2 at
-    // L6. After that it does not reload: it only DRIVES from goal 2 to mid (back across to (108.5, 108), down the
-    // x = 108.5 lane, then (60, 60) beside goal 0) and stops there. Nothing is scored on mid.
+    // L6. After that it does not reload: once the arm is home it turns its back to the middle goal and backs into it at
+    // full speed from goal 2. Nothing is scored on mid.
     //
     // skills_no_donut_ending() is kept as it was, uncalled, if the mid scoring is ever wanted back.
     // =================================================================================================================
     skills_no_donut_right_loop(6); // the extra cup-pin combo, on red goal 2 at L6, in place of scoring on mid
-    // Straight to mid from goal 2 once the last pin is scored and the arm is heading home, no reload and no scoring
-    // (the user, 2026-12-17): back across above goal 2 to the x = 108.5 lane, then the ending's route to beside goal 0.
-    chassis.moveToPoint(108.5, 108, 1200, {.forwards = false, .minSpeed = 50, .earlyExitRange = 4});
-    chassis.moveToPoint(108.5, 60.5, 1950, {.forwards = false});
-    chassis.turnToHeading(180, 900, {.minSpeed = 1, .earlyExitRange = 3});
-    chassis.moveToPoint(60, 60, 2250);
+    // Straight to mid from goal 2 once the last pin is scored, no reload and no scoring (the user, 2026-12-17): wait for
+    // the arm and lift to get home, turn the back to the center goal, and back into it at full speed.
+    wait_claw_low();
+    chassis.turnToPoint(72, 72, 900, {.forwards = false});
+    chassis.moveToPoint(72, 72, 2000, {.forwards = false, .maxSpeed = 127}); // goal 0, its back into it at full speed
     chassis.waitUntilDone();
     // skills_no_donut_ending(); // the mid scoring, replaced by the third right loop above (see the note for Zach)
 }
