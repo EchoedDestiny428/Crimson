@@ -325,9 +325,9 @@ void run() {
     skills_no_donut_left_loop(2, kLoaderLiftDelayMs);
     skills_no_donut_left_loop(3, kLoaderLiftDelayMs);
     skills_no_donut_left_loop(4, kGoal2PinLiftDelayMs);
-    // skills_no_donut_transition();
-    // skills_no_donut_right_loop(4);
-    // skills_no_donut_right_loop(5);
+    skills_no_donut_transition();
+    skills_no_donut_right_loop(4);
+    skills_no_donut_right_loop(5);
     // skills_no_donut_ending();
 }
 
