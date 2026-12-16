@@ -50,7 +50,7 @@ void skills_no_donut_start() {
     telemetry::mark(1012);
     wait_claw_low();
     lift_to(kSkillsLoaderLiftCm);
-    chassis.moveToPose(135.5, 14.35, 0, 950); // claw on red left loader (141.6, 14.75), x 135.5 like the loops (2026-12-16; was 134.5), y 14.35: 0.15 in low, the claw grabs better on its right side (2026-12-16; was 14.5), note: skills-no-donut (2026-12-15): into the left loader, square, after turning to face it at (110, 17)
+    chassis.moveToPose(135.5, 14.5, 0, 950); // claw on red left loader (141.6, 14.75), x 135.5 like the loops (2026-12-16; was 134.5), y 14.5 (2026-12-16; was 14.75), note: skills-no-donut (2026-12-15): into the left loader, square, after turning to face it at (110, 17)
     telemetry::mark(1013);
     chassis.waitUntilDone();
     telemetry::mark(1014);
@@ -89,7 +89,7 @@ void skills_no_donut_left_loop(int level, std::uint32_t lift_delay_ms, bool last
     telemetry::mark(2009);
     chassis.turnToHeading(0, 350, {.minSpeed = 1, .earlyExitRange = 3});
     telemetry::mark(2010);
-    chassis.moveToPose(135.5, 14.35, 0, 650); // claw on red left loader (141.6, 14.75), Zach's entry (2026-12-16) at x 135.5, y 14.35 (0.15 in low, the claw grabs better on its right side; was 14.5) (his 135.3, 14.75), note: Loader drive cut at 650 ms, about 5 in out (runs 31/34: 5 in out at 0.59-0.60 s), then chassis.pushUntilStopped at 45/127 finishes it.
+    chassis.moveToPose(135.5, 14.5, 0, 650); // claw on red left loader (141.6, 14.75), Zach's entry (2026-12-16) at x 135.5, y 14.5 (his 135.3, 14.75), note: Loader drive cut at 650 ms, about 5 in out (runs 31/34: 5 in out at 0.59-0.60 s), then chassis.pushUntilStopped at 45/127 finishes it.
     telemetry::mark(2011);
     chassis.waitUntilDone();
     telemetry::mark(2012);
