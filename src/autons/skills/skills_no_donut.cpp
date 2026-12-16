@@ -50,7 +50,7 @@ void skills_no_donut_start() {
     telemetry::mark(1012);
     wait_claw_low();
     lift_to(kSkillsLoaderLiftCm);
-    chassis.moveToPose(135.3, 14.25, 0, 950); // claw on red left loader (141.6, 14.75), y 14.25 (2026-12-16; was 14.75), note: skills-no-donut (2026-12-15): into the left loader, square, after turning to face it at (110, 17)
+    chassis.moveToPose(135.8, 14.25, 0, 950); // claw on red left loader (141.6, 14.75), x 135.8 (2026-12-16; was 135.3), y 14.25 (2026-12-16; was 14.75), note: skills-no-donut (2026-12-15): into the left loader, square, after turning to face it at (110, 17)
     telemetry::mark(1013);
     chassis.waitUntilDone();
     telemetry::mark(1014);
@@ -91,8 +91,8 @@ void skills_no_donut_left_loop(int level, std::uint32_t lift_delay_ms, bool last
     telemetry::mark(2010);
     // Fast, then the last 4 in at 30 (2026-12-16): our point drive, which keeps a low max speed (LemLib's moveToPose
     // raises it to 60 inside 7.5 in). No push after it, so it runs to the point.
-    chassis.moveClawTo(134, 14.25, [] { return 0.0f; }, 900, {.minSpeed = 30, .earlyExitRange = 4}); // claw on red left loader (141.6, 14.75); fast until 4 in out
-    chassis.moveClawTo(134, 14.25, [] { return 0.0f; }, 700, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5}); // the last 4 in at 30
+    chassis.moveClawTo(134.5, 14.25, [] { return 0.0f; }, 900, {.minSpeed = 30, .earlyExitRange = 4}); // claw on red left loader (141.6, 14.75); fast until 4 in out
+    chassis.moveClawTo(134.5, 14.25, [] { return 0.0f; }, 700, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5}); // the last 4 in at 30
     telemetry::mark(2011);
     chassis.waitUntilDone();
     telemetry::mark(2012);
@@ -187,13 +187,13 @@ void skills_no_donut_transition() {
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
     telemetry::mark(3021);
     score(kSkillsL3Score);
-    chassis.moveToPoint(120, 130.5, 1350); // y 130.5 with the loader drive (2026-12-16; was 131.5)
+    chassis.moveToPoint(120, 131.5, 1350); // y 131.5 with the loader drive (2026-12-16)
     telemetry::mark(3029);
     chassis.waitUntilDone();
     wait_claw_low();
     lift_to(kSkillsLoaderLiftCm);
     chassis.turnToHeading(0, 900, {.minSpeed = 1, .earlyExitRange = 3});
-    chassis.moveToPose(135.3, 130.5, 0, 750); // claw on red right loader (141.6, 133.5), y 130.5 (2026-12-16; was 133.5)
+    chassis.moveToPose(135.3, 131.5, 0, 750); // claw on red right loader (141.6, 133.5), y 131.5 (2026-12-16; was 133.5)
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 45, 350);
     elevator::close_claw();
@@ -219,7 +219,7 @@ void skills_no_donut_right_loop(int level, bool last_pin = false) {
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
     telemetry::mark(4006);
     score(kSkillsScore);
-    chassis.moveToPoint(120, 130.5, 1350); // y 130.5 with the loader drive (2026-12-16; was 131.5) // note: settles on the spot (no early exit), so it doesn't coast past before the turn (run 443: 1.8 in past, the corner on the wall)
+    chassis.moveToPoint(120, 131.5, 1350); // y 131.5 with the loader drive (2026-12-16) // note: settles on the spot (no early exit), so it doesn't coast past before the turn (run 443: 1.8 in past, the corner on the wall)
     telemetry::mark(4007);
     chassis.waitUntilDone();
     telemetry::mark(4008);
@@ -228,7 +228,7 @@ void skills_no_donut_right_loop(int level, bool last_pin = false) {
     telemetry::mark(4009);
     chassis.turnToHeading(0, 900, {.minSpeed = 1, .earlyExitRange = 3});
     telemetry::mark(4010);
-    chassis.moveToPose(135.3, 130.5, 0, 750); // claw on red right loader (141.6, 133.5), y 130.5 (2026-12-16; was 133.5), note: Loader drive cut at 750 ms, about 5 in out (runs 31/34: 5 in out at 0.70-0.71 s), then chassis.pushUntilStopped at 45/127 finishes it. Before, LemLib crept the last inches to the timeout. Wait 100 ms for the claw grab (was 250; the user, 2026-12-01).
+    chassis.moveToPose(135.3, 131.5, 0, 750); // claw on red right loader (141.6, 133.5), y 131.5 (2026-12-16; was 133.5), note: Loader drive cut at 750 ms, about 5 in out (runs 31/34: 5 in out at 0.70-0.71 s), then chassis.pushUntilStopped at 45/127 finishes it. Before, LemLib crept the last inches to the timeout. Wait 100 ms for the claw grab (was 250; the user, 2026-12-01).
     telemetry::mark(4011);
     chassis.waitUntilDone();
     telemetry::mark(4012);
