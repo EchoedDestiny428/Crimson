@@ -155,8 +155,8 @@ void skills_no_donut_transition() {
     lift_to(config::elevator::kRestLiftCm);
     chassis.turnToPoint(120, 82, 1000);
     chassis.moveToPoint(120, 82, 900, {.minSpeed = 30, .earlyExitRange = 2});
-    chassis.moveClawTo(96, 96, [] { return claw_reach() + 2.2f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move (new-new-robot's, the user 2026-12-17); reach +2.2 in, it went 2.2 in too far (the user, 2026-12-17)
-    chassis.moveClawTo(96, 96, [] { return claw_reach() + 2.2f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.moveClawTo(96, 96, [] { return claw_reach() + 2.95f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move (new-new-robot's, the user 2026-12-17); reach +2.95 in, it went 2.95 in too far (the user, 2026-12-17)
+    chassis.moveClawTo(96, 96, [] { return claw_reach() + 2.95f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
@@ -178,20 +178,20 @@ void skills_no_donut_transition() {
     lift_to(config::elevator::kRestLiftCm);
     chassis.turnToPoint(105, 108, 1000);
     chassis.moveToPoint(105, 108, 900, {.minSpeed = 30, .earlyExitRange = 2});
-    chassis.turnToPoint(120, 120, 600); // the second free pin at (120, 120)
-    chassis.moveClawTo(120, 120, [] { return claw_reach() + 3.45f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move (new-new-robot's, the user 2026-12-17); reach +3.45 in, it went 3.45 in too far (the user, 2026-12-17)
-    chassis.moveClawTo(120, 120, [] { return claw_reach() + 3.45f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.turnToPoint(120, 120.25, 600); // the second free pin at (120, 120.25)
+    chassis.moveClawTo(120, 120.25, [] { return claw_reach() + 4.2f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move (new-new-robot's, the user 2026-12-17); reach +4.2 in, it went 4.2 in too far (the user, 2026-12-17)
+    chassis.moveClawTo(120, 120.25, [] { return claw_reach() + 4.2f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
     telemetry::mark(3020);
     pros::delay(375);
-    chassis.turnToPoint(123, 96, 700, {.forwards = false}); // note: aimed at (123, 96), 3 in +x of red goal 2 (the user, 2026-12-17: x too small going back into the goal): after the (120, 120) trip odometry reads ~2.9 in high in x, so backing in at ~240 deg the robot met the goal 2.5-2.8 in to the -x side (runs 549-552). The goal reset still uses (120, 96).
-    chassis.moveToPoint(123, 96, 550, {.forwards = false});
+    chassis.turnToPoint(120, 96, 700, {.forwards = false}); // note: back at (120, 96) (the user, 2026-12-17). Was aimed at (123, 96), 3 in +x of red goal 2 (the user, 2026-12-17: x too small going back into the goal): after the (120, 120) trip odometry reads ~2.9 in high in x, so backing in at ~240 deg the robot met the goal 2.5-2.8 in to the -x side (runs 549-552). The goal reset still uses (120, 96).
+    chassis.moveToPoint(120, 96, 550, {.forwards = false});
     aim_score(3, Goal::Alliance);
     chassis.waitUntil(5.31);
     chassis.cancelMotion();
-    chassis.moveToPoint(123, 96, 550, {.forwards = false, .maxSpeed = entry_speed(elevator::preset(3, Goal::Alliance).lift_cm), .minSpeed = 1, .earlyExitRange = 8});
+    chassis.moveToPoint(120, 96, 550, {.forwards = false, .maxSpeed = entry_speed(elevator::preset(3, Goal::Alliance).lift_cm), .minSpeed = 1, .earlyExitRange = 8});
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
     telemetry::mark(3021);
