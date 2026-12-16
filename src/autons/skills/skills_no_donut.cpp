@@ -178,9 +178,9 @@ void skills_no_donut_transition() {
     lift_to(config::elevator::kRestLiftCm);
     chassis.turnToPoint(108, 112, 1000);
     chassis.moveToPoint(108, 112, 900, {.minSpeed = 30, .earlyExitRange = 2});
-    chassis.turnToPoint(120, 121, 600); // the second free pin at (120, 121)
-    chassis.moveClawTo(120, 121, [] { return claw_reach() + 1.5f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move (new-new-robot's, the user 2026-12-17); reach +1 in, it went 1 in too far
-    chassis.moveClawTo(120, 121, [] { return claw_reach() + 1.5f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.turnToPoint(120, 120, 600); // the second free pin at (120, 121)
+    chassis.moveClawTo(120, 120, [] { return claw_reach() + 1.5f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move (new-new-robot's, the user 2026-12-17); reach +1 in, it went 1 in too far
+    chassis.moveClawTo(120, 120, [] { return claw_reach() + 1.5f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
@@ -214,21 +214,26 @@ void skills_no_donut_transition() {
 
 // skills-no-donut/right loop
 void skills_no_donut_right_loop(int level) {
-    chassis.moveToPoint(120, 96, 1600, {.forwards = false, .maxSpeed = kLoaderExitSpeed}); // red goal 2, note: Slowdown 0.5 at 30/127 (was 0.4 at 40), timeout 1600, as the left loops (run 152): in run 159 the robot reached goal 2 ~1.1-1.3 s after leaving the loader with the arm still swinging (56 rpm), and the claw opened 810 / 470 ms after the reset (the user: "large delay on the first right-loop pin"); this arrives ~0.4 s later, after the arm has settled. No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
+    chassis.moveToPoint(120, 96, 1600, {.forwards = false, .maxSpeed = kLoaderExitSpeed, .minSpeed = 1, .earlyExitRange = 17.2}); // red goal 2, exits 10 in short of the stack into the slow move, as the left loop (the user, 2026-12-17). Note: Slowdown 0.5 at 30/127 (was 0.4 at 40), timeout 1600, as the left loops (run 152): in run 159 the robot reached goal 2 ~1.1-1.3 s after leaving the loader with the arm still swinging (56 rpm), and the claw opened 810 / 470 ms after the reset (the user: "large delay on the first right-loop pin"); this arrives ~0.4 s later, after the arm has settled. No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
     telemetry::mark(4001);
     aim_score_after(level, Goal::Alliance, loop_aim_ms(level, Goal::Alliance), true);
-    chassis.waitUntil(19.79);
     telemetry::mark(4002);
-    chassis.cancelMotion();
     telemetry::mark(4003);
-    chassis.moveToPoint(120, 96, 1600, {.forwards = false, .maxSpeed = std::min(kLoaderExitSpeed, entry_speed(elevator::preset(level, Goal::Alliance).lift_cm)), .minSpeed = 1, .earlyExitRange = 8}); // last 50%
+    chassis.moveToPoint(120, 96, 1600, {.forwards = false, .maxSpeed = 45, .minSpeed = 1, .earlyExitRange = 8}); // the last 10 in into the stack at 45, as the left loop
     telemetry::mark(4004);
     finish_held_aim(level, Goal::Alliance);
     chassis.waitUntilDone();
     telemetry::mark(4005);
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
     telemetry::mark(4006);
-    score(kSkillsLoopScore);
+    // Slammed 8 cm down once the arm is there, as goal 1's L4 in the left loop (the user, 2026-12-17).
+    wait_until(arrived, 1000);
+    lift_to(elevator::target().lift_cm - 8.0);
+    wait_until(lift_arrived, 400);
+    Score slammed = kSkillsLoopScore;
+    slammed.raise_cm += 8.0;
+    slammed.raise_wait_ms = 250;
+    score(slammed);
     drive_straight(5.0f, 700, {.minSpeed = 60, .earlyExitRange = 2});
     chassis.moveToPoint(118.3, 129.4, 1500, {.minSpeed = 1, .earlyExitRange = 1.5}); // note: ends within 1.5 in, then the 150 ms settle before the turn (2026-12-17: stopping fully it sat ~0.3 s at rest each visit, run 547). Aimed at y 129.4 because it coasts ~1 in toward the wall and lands near 130.4, keeping the turn ~3 in off the wall (run 443: 1.8 in past, the corner on the wall)
     telemetry::mark(4007);
