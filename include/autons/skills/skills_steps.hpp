@@ -51,9 +51,8 @@ inline constexpr double kParkArmDeg = 135.0;
 // 250 ms while the arm only reached 267). By 260 the arm has lifted the claw ~26 cm; the 222 scores are already past
 // it. Time cuts (the user, 2026-12-17, run 549): at 222 the arm rocks +-3.5 deg and the steady wait ran up to 1.02 s
 // (it was 1.5 s at most); the drop was 200 and the full raise ~0.3 s more.
-// Drop 200 and the drive 150 ms behind the arm's start home (the user, 2026-12-17: the score waits back).
-inline constexpr std::uint32_t kSkillsDropMs = 200;
-inline constexpr double kSkillsRaiseCm = 18.0;
+inline constexpr std::uint32_t kSkillsDropMs = 100;
+inline constexpr double kSkillsRaiseCm = 11.0;
 inline constexpr double kSkillsRaiseWaitFraction = 0.5;
 inline constexpr double kSkillsLowerBelowArmDeg = 260.0;
 inline constexpr std::uint32_t kSkillsReadyMaxMs = 350;
@@ -70,8 +69,7 @@ constexpr Score skills_score(std::uint32_t settle_ms, bool wait_rocking = false,
             .settle_ms = settle_ms,
             .ready_max_ms = kSkillsReadyMaxMs,
             .hold_steady = hold_steady,
-            .raise_wait_fraction = kSkillsRaiseWaitFraction,
-            .arm_lead_ms = 150};
+            .raise_wait_fraction = kSkillsRaiseWaitFraction};
 }
 inline constexpr Score kSkillsScore = skills_score(100);
 inline constexpr Score kSkillsL3Score = skills_score(200);
@@ -80,7 +78,16 @@ inline constexpr Score kSkillsL5Score = skills_score(100, true);
 // when the robot stops (loop_aim_ms), so the claw opens as soon as the goal reset ends, with no settle and no wait for
 // the arm to hold steady (it rocks +-3.5 deg from the impact; the user: fine). Run 549 opened 0.66-1.34 s after the
 // robot stopped. Goal 1's L3 loses kSkillsL3Score's 200 ms settle (the user's, 2026-12-04, no reason recorded).
-inline constexpr Score kSkillsLoopScore = skills_score(0, false, false);
+// Then slammed (the user, 2026-12-17): once ready, the lift 10 cm down onto the pin, the claw opens, 75 ms, the lift
+// 20 cm up (10 over the score height) with the arm home once halfway, as usual. The low-angle L2 (315) skips the slam
+// and the raise.
+inline constexpr Score kSkillsLoopScore{.drop_ms = 75,
+                                       .raise_cm = 20.0,
+                                       .lower_below_arm_deg = kSkillsLowerBelowArmDeg,
+                                       .ready_max_ms = kSkillsReadyMaxMs,
+                                       .hold_steady = false,
+                                       .raise_wait_fraction = kSkillsRaiseWaitFraction,
+                                       .slam_down_cm = 10.0};
 
 /**
  * When a skills-with-no-donut loop's arm aim starts, after the robot leaves the loader: so the arm is at its pose about
@@ -105,28 +112,21 @@ constexpr std::uint32_t loop_aim_ms(int level, Goal goal) {
 // Goal 2's L2 too (the user, after run 552: it rocked back ~10 deg with the arm swinging 110 -> 260 as it braked).
 inline constexpr double kLowAimHoldDeg = 210.0;
 inline constexpr std::uint32_t kLowAimFinishMs = 200;
-inline constexpr Score kSkillsParkScore{.drop_ms = kSkillsDropMs,
-                                        .raise_cm = kSkillsRaiseCm,
-                                        .park_arm_deg = kParkArmDeg,
-                                        .settle_ms = 100,
-                                        .arm_lead_ms = 150};
-inline constexpr Score kSkillsCupPin2Score{.drop_ms = kSkillsDropMs,
-                                           .lower_below_arm_deg = 260.0,
-                                           .wait_rocking = true,
-                                           .settle_ms = 200,
-                                           .arm_lead_ms = 150};
+inline constexpr Score kSkillsParkScore{
+    .drop_ms = kSkillsDropMs, .raise_cm = kSkillsRaiseCm, .park_arm_deg = kParkArmDeg, .settle_ms = 100};
+inline constexpr Score kSkillsCupPin2Score{
+    .drop_ms = kSkillsDropMs, .lower_below_arm_deg = 260.0, .wait_rocking = true, .settle_ms = 200};
 inline constexpr Score kSkillsPreloadScore{.drop_ms = mech::kPreloadScore.drop_ms,
                                            .push_down_cm = mech::kPreloadLiftCm,
                                            .lower_below_arm_deg = 0.0,
-                                           .settle_ms = 100,
-                                           .arm_lead_ms = 150};
+                                           .settle_ms = 100};
 
 // A preload's score after slam_preload() has forced the lift down onto the post (skills with no donut, as
 // new-new-robot), so no push down, and no wait for the arm to hold steady: after the slam it wobbles +-3 deg and never
 // settled inside wait_ready's 2 deg band, so every preload waited out its 1.5 s limit (runs 443, 525). The robot
 // leaves 100 ms after the claw opens (the user, 2026-12-17; both preloads waited the preload's 350, runs 547-549).
 inline constexpr Score kSkillsSlammedScore{
-    .drop_ms = 200, .lower_below_arm_deg = 0.0, .settle_ms = 100, .wait_ready = false, .arm_lead_ms = 150};
+    .drop_ms = 100, .lower_below_arm_deg = 0.0, .settle_ms = 100, .wait_ready = false};
 // The neutral preload's slam starts kNeutralSlamAtMs into the goal-1 back-in's slow part, in the background
 // (slam_preload_after), about 0.1 s before it used to start after the goal reset: the slow part takes ~540 ms and the
 // reset ~200 ms more (runs 543-548). The user, 2026-12-17: the lift's string slack bounces with the landing's

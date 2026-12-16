@@ -22,10 +22,6 @@ struct Aim {
     std::uint32_t via_hang_ms = 0;
     float via_swing_deg_per_s = 0.0f;
     std::uint32_t via_timeout_ms = 0;
-    // > 0: one move with no stop, the arm at full speed until it passes slow_past_deg, then on at
-    // slow_past_deg_per_s at most.
-    double slow_past_deg = 0.0;
-    float slow_past_deg_per_s = 0.0f;
 };
 
 void init();
