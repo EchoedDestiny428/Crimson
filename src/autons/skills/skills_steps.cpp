@@ -17,7 +17,7 @@ const Score& goal1_score(int level) {
     return level >= 5 ? kSkillsL5Score : kSkillsScore;
 }
 
-/** Aims at a level's preset on a goal: in two moves for a high swing, else in one. Returns at once. */
+/** Aims at a level's preset on a goal: the lift up first, then the arm (in two moves for a high swing, else in one). Returns at once. */
 void aim_score(int level, Goal goal) {
     const Pose pose = elevator::preset(level, goal);
     // The lift up to the score height first, the arm only once it is there (or 1.5 s passes) (2026-12-16).

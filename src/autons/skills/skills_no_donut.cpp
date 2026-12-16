@@ -148,7 +148,7 @@ void skills_no_donut_transition() {
     elevator::close_claw();
     after(175, [] { lift_to(5.0); });
     telemetry::mark(3018);
-    pros::delay(375);
+    pros::delay(300); // held at the free pin through the grab (2026-12-16; was 375)
     chassis.turnToPoint(120, 96, 700, {.forwards = false});
     chassis.moveToPoint(120, 96, 700, {.forwards = false});
     aim_score(2, Goal::Alliance);
@@ -176,7 +176,7 @@ void skills_no_donut_transition() {
     elevator::close_claw();
     after(175, [] { lift_to(5.0); });
     telemetry::mark(3020);
-    pros::delay(375);
+    pros::delay(300); // held at the free pin through the grab (2026-12-16; was 375)
     chassis.turnToPoint(120, 96, 700, {.forwards = false});
     chassis.moveToPoint(120, 96, 550, {.forwards = false});
     aim_score(3, Goal::Alliance);
