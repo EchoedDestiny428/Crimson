@@ -21,7 +21,7 @@ void skills_no_donut_start() {
     flick_side_toggles();
     pros::delay(800);
     telemetry::mark(1001);
-    swing_preload(preload_lift_cm(Goal::Neutral) + kSkillsPreloadRaiseCm);
+    swing_preload(preload_lift_cm(Goal::Neutral) + kSkillsPreloadRaiseCm - 3.0); // hover 3 cm lower (2026-12-16)
     chassis.moveToPoint(120, 48, 550, {.forwards = false, .maxSpeed = 100}); // goal 1, note: skills-no-donut (2026-12-15): back into goal 1a and score the preload seated: no donut
     telemetry::mark(1002);
     chassis.waitUntil(5.66);

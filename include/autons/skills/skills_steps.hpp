@@ -30,10 +30,10 @@ inline constexpr std::uint32_t kLoaderLiftWaitMs = 500;
 inline constexpr float kHomeBelowY = 30.0f;
 // The preloads go this much over mechanism's preload height.
 inline constexpr double kSkillsPreloadRaiseCm = util::in_to_cm(0.5);
-// The arm's angle for a skills wall pin, and the lift's height for a loader pin (1 cm, from new-new-robot 2026-12-15;
-// was 1 in).
+// The arm's angle for a skills wall pin, and the lift's height for a loader pin: all the way down (2026-12-16; was
+// 1 cm, before that 1 in).
 inline constexpr double kSkillsWallPinArmDeg = 37.5;
-inline constexpr double kSkillsLoaderLiftCm = 1.0;
+inline constexpr double kSkillsLoaderLiftCm = 0.0;
 // Where a parking score leaves the arm.
 inline constexpr double kParkArmDeg = 135.0;
 
