@@ -155,8 +155,8 @@ void skills_no_donut_transition() {
     lift_to(config::elevator::kRestLiftCm);
     chassis.turnToPoint(120, 82, 1000);
     chassis.moveToPoint(120, 82, 900, {.minSpeed = 30, .earlyExitRange = 2});
-    chassis.moveClawTo(96, 96, [] { return claw_reach() + 1.7f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move (new-new-robot's, the user 2026-12-17); reach +1.7 in, it went 1.7 in too far (the user, 2026-12-17)
-    chassis.moveClawTo(96, 96, [] { return claw_reach() + 1.7f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.moveClawTo(96, 96, [] { return claw_reach() + 2.2f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move (new-new-robot's, the user 2026-12-17); reach +2.2 in, it went 2.2 in too far (the user, 2026-12-17)
+    chassis.moveClawTo(96, 96, [] { return claw_reach() + 2.2f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
@@ -179,8 +179,8 @@ void skills_no_donut_transition() {
     chassis.turnToPoint(108, 112, 1000);
     chassis.moveToPoint(108, 112, 900, {.minSpeed = 30, .earlyExitRange = 2});
     chassis.turnToPoint(120, 120, 600); // the second free pin at (120, 120)
-    chassis.moveClawTo(120, 120, [] { return claw_reach() + 2.2f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move (new-new-robot's, the user 2026-12-17); reach +1.7 in, it went 1.7 in too far (the user, 2026-12-17)
-    chassis.moveClawTo(120, 120, [] { return claw_reach() + 2.2f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.moveClawTo(120, 120, [] { return claw_reach() + 2.7f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move (new-new-robot's, the user 2026-12-17); reach +2.2 in, it went 2.2 in too far (the user, 2026-12-17)
+    chassis.moveClawTo(120, 120, [] { return claw_reach() + 2.7f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
