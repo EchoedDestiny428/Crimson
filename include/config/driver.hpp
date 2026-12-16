@@ -5,6 +5,10 @@
 // Driver-control tuning: how the mechanisms answer the controller, and what the controller shows.
 namespace config::driver {
 
+// true: driver control is the pose check (bench/pose_check.hpp): odometry set to the selected auton's start, every
+// motor coasting (drive with the sticks or push by hand), the pose on the controller.
+inline constexpr bool kPoseCheckMode = false;
+
 // How often each driver-control task runs.
 inline constexpr std::uint32_t kLoopMs = 20;
 

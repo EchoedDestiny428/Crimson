@@ -1,5 +1,6 @@
 #include "main.h"
 #include "autons/autons.hpp"
+#include "bench/pose_check.hpp"
 #include "config/driver.hpp"
 #include "devices.hpp"
 #include "display/controller_hud.hpp"
@@ -77,6 +78,17 @@ void autonomous() {
  * HUD in their own tasks, the drive here on the main task.
  */
 void opcontrol() {
+    if (config::driver::kPoseCheckMode) {
+        logger.begin_run("posecheck", false);
+        chassis.cancelAllMotions();
+        bench::pose_check::start();
+        std::uint32_t now = pros::millis();
+        while (true) {
+            subsystems::drive::update();
+            bench::pose_check::tick();
+            pros::Task::delay_until(&now, config::driver::kLoopMs);
+        }
+    }
     logger.begin_run("driver", false);
     chassis.cancelAllMotions();
     autons::place_at_start();
