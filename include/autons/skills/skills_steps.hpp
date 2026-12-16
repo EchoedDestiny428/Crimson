@@ -53,7 +53,7 @@ inline constexpr double kParkArmDeg = 135.0;
 // (it was 1.5 s at most); the drop was 200 and the full raise ~0.3 s more.
 // Drop 200 and the drive 150 ms behind the arm's start home (the user, 2026-12-17: the score waits back).
 inline constexpr std::uint32_t kSkillsDropMs = 200;
-inline constexpr double kSkillsRaiseCm = 11.0;
+inline constexpr double kSkillsRaiseCm = 10.0;
 inline constexpr double kSkillsRaiseWaitFraction = 0.5;
 inline constexpr double kSkillsLowerBelowArmDeg = 260.0;
 inline constexpr std::uint32_t kSkillsReadyMaxMs = 350;
