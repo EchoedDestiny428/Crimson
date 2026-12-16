@@ -83,7 +83,20 @@ void skills_no_donut_left_loop(int level, std::uint32_t lift_delay_ms) {
         wait_until(arrived, 1000);
         slam_preload();
     }
-    score(kSkillsLoopScore);
+    if (level == 4) {
+        // Goal 1's L4 slams 8 cm down onto the stack once the arm is there, then scores: the 200 ms drop, then the lift
+        // up to its usual raise (11 cm over the score height) with 250 ms for it before the arm heads home (the user,
+        // 2026-12-17).
+        wait_until(arrived, 1000);
+        lift_to(elevator::target().lift_cm - 8.0);
+        wait_until(lift_arrived, 400);
+        Score slammed = kSkillsLoopScore;
+        slammed.raise_cm += 8.0;
+        slammed.raise_wait_ms = 250;
+        score(slammed);
+    } else {
+        score(kSkillsLoopScore);
+    }
     chassis.moveToPoint(125.9, 16.25, 1400, {.minSpeed = 1, .earlyExitRange = 1.5}); // note: aimed at y 16.25 (2026-12-17, the user: it overshot leaving goal 1; it came to rest at y 13.5-14.1 aiming at 15, runs 543-548), so it rests near 15. Ends within 1.5 in, then the 150 ms settle so it is at rest before the turn (2026-12-17: stopping fully, it coasted ~1.2 in past, never met LemLib's exit and sat ~0.35 s to the 1.4 s timeout every loop, run 547; ending 2.5 in early before, loop 3 of run 541 rolled into the turn and hit the loader at 6 deg); turn timeout 700 (was 350: in run 540 it cut a slow-starting turn at 13 deg while still spinning, and the grab came in at 8.6 deg). y 14 (was 13, 2026-12-04): it settled 0.6-0.7 in past in run 170.
     telemetry::mark(2007);
     chassis.waitUntilDone();
