@@ -16,7 +16,6 @@ constexpr double kArriveLiftCm = 1.5;
 constexpr double kArriveArmDeg = 4.0;
 constexpr std::uint32_t kStillHoldMs = 80;
 constexpr double kSteadyBandDeg = 2.0;
-constexpr std::uint32_t kScoreReadyMaxMs = 1500;
 constexpr std::uint32_t kReleaseReadyMaxMs = 1200;
 constexpr double kArmSentAboveDeg = 90.0;
 constexpr double kArmVerticalBandDeg = 5.0;
@@ -263,10 +262,10 @@ void home_when_below_y(float y) {
 
 /**
  * Scores the held pin as `how` says: waits for the arm to be sent to its pose and for any slam_preload() to finish,
- * pushes the lift down push_down_cm, waits until ready (unless how.wait_ready is off) and, with wait_rocking, for the
- * robot to stop rocking, waits settle_ms, opens the claw, waits drop_ms, raises the lift (not at the low angle), then
- * homes or parks the arm with the lift held until the arm is back past lower_below_arm_deg. Returns once the arm
- * starts back.
+ * pushes the lift down push_down_cm, waits until ready (unless how.wait_ready is off; ready_max_ms at most) and, with
+ * wait_rocking, for the robot to stop rocking, waits settle_ms, opens the claw, waits drop_ms, raises the lift (not at
+ * the low angle; on once it is raise_wait_fraction of the way up), then homes or parks the arm with the lift held
+ * until the arm is back past lower_below_arm_deg. Returns once the arm starts back.
  */
 void score(const Score& how) {
     wait_until(arm_sent, kArmSentMaxMs);
@@ -275,7 +274,7 @@ void score(const Score& how) {
         lift_to(std::max(0.0, elevator::target().lift_cm - how.push_down_cm));
     }
     if (how.wait_ready) {
-        wait_ready(kScoreReadyMaxMs);
+        wait_ready(how.ready_max_ms);
     }
     if (how.wait_rocking) {
         elevator::wait_steady();
@@ -284,8 +283,14 @@ void score(const Score& how) {
     elevator::open_claw();
     pros::delay(how.drop_ms);
     if (how.raise_cm > 0.0 && !at_low_angle()) {
-        lift_to(elevator::target().lift_cm + how.raise_cm);
-        wait_until(lift_arrived, kRaiseMaxMs);
+        const double from = elevator::target().lift_cm;
+        lift_to(from + how.raise_cm);
+        if (how.raise_wait_fraction >= 1.0) {
+            wait_until(lift_arrived, kRaiseMaxMs);
+        } else {
+            const double enough = from + how.raise_cm * how.raise_wait_fraction;
+            wait_until([enough] { return elevator::pose().lift_cm >= enough; }, kRaiseMaxMs);
+        }
     }
     const double held = elevator::target().lift_cm;
     if (how.park_arm_deg > 0.0) {
@@ -406,6 +411,18 @@ void slam_preload() {
             slamming = false;
         },
         kSlamMaxMs, false);
+}
+
+/**
+ * slam_preload() delay_ms from now, in the background. It counts as slamming from the call, so a score() that starts
+ * before the slam does still waits for it before the claw opens.
+ */
+void slam_preload_after(std::uint32_t delay_ms) {
+    slamming = true;
+    pros::Task task([delay_ms] {
+        pros::delay(delay_ms);
+        slam_preload();
+    });
 }
 
 }

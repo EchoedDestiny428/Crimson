@@ -1,4 +1,5 @@
 #include "autons/skills/skills_steps.hpp"
+#include <algorithm>
 
 namespace autons::skills {
 
@@ -6,6 +7,7 @@ namespace {
 
 constexpr int kTwoMoveFromLevel = 3;
 constexpr double kTwoMoveBelowDeg = 270.0;
+constexpr double kSlowFinishDeg = 10.0;
 
 }
 
@@ -19,15 +21,21 @@ const Score& goal1_score(int level) {
 
 /**
  * Aims at a level's preset on a goal. From kTwoMoveFromLevel up, a high swing (arm under kTwoMoveBelowDeg) goes in two
- * moves, and a low one (L3 at 315) waits at vertical for the lift (mech::kLiftFirstSwing); lower levels in one move.
- * Returns at once.
+ * moves: at full speed to kSlowFinishDeg short of its angle (not below vertical), then, once the lift is 75% up, the
+ * last kSlowFinishDeg at mech::kTwoMoveSwing's steady speed with no hang (the user, 2026-12-17: hanging at vertical
+ * then swinging 180 -> 222 at 120 deg/s took ~0.5 s, and the arm reached 222 0.6-0.7 s after the robot stopped at goal
+ * 1, runs 547-548). A low one (L3 at 315) waits at vertical for the lift (mech::kLiftFirstSwing); lower levels go in
+ * one move. Returns at once.
  */
 void aim_score(int level, Goal goal) {
     const Pose pose = elevator::preset(level, goal);
     if (level < kTwoMoveFromLevel) {
         elevator::aim(pose);
     } else if (pose.arm_deg < kTwoMoveBelowDeg) {
-        elevator::aim(pose, mech::kTwoMoveSwing);
+        mech::Aim aim = mech::kTwoMoveSwing;
+        aim.via_arm_deg = std::max(config::elevator::kArmVerticalDeg, pose.arm_deg - kSlowFinishDeg);
+        aim.via_hang_ms = 0;
+        elevator::aim(pose, aim);
     } else {
         elevator::aim(pose, mech::kLiftFirstSwing);
     }
@@ -59,6 +67,11 @@ void pull_off_loader(std::uint32_t lift_delay_ms) {
     mech::after(lift_delay_ms, [] { mech::lift_to(config::elevator::kCarryLiftCm); });
     mech::drive_straight(-kLoaderBackOffIn, kLoaderBackOffMs,
                          {.maxSpeed = kLoaderBackOffSpeed, .minSpeed = kLoaderBackOffSpeed});
+}
+
+/** The claw's reach for the free pins' claw drives: kFreePinShortIn more, so the robot stops that much short. */
+float free_pin_reach() {
+    return mech::claw_reach() + kFreePinShortIn;
 }
 
 }

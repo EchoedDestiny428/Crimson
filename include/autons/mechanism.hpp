@@ -77,6 +77,10 @@ struct Score {
     std::uint32_t settle_ms = 0;
     // Wait for the arm to hold steady first (wait_ready); false after a slam, which has seated the pin already.
     bool wait_ready = true;
+    // wait_ready gives up after this long.
+    std::uint32_t ready_max_ms = 1500;
+    // The arm swings home once the lift is this fraction of the way up its raise; 1 waits for the lift to arrive.
+    double raise_wait_fraction = 1.0;
 };
 inline constexpr Score kPreloadScore{.drop_ms = 350, .lower_below_arm_deg = 0.0};
 inline constexpr Score kCupPin1Score{.drop_ms = 75};
@@ -109,5 +113,6 @@ float entry_speed(double lift_cm);
 void swing_preload(double lift_cm);
 bool preload_ready();
 void slam_preload();
+void slam_preload_after(std::uint32_t delay_ms);
 
 }
