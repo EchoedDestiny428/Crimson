@@ -32,6 +32,7 @@ constexpr std::array kRoutines{
     Routine{"Pin test", match::astraea::setup, match::astraea::run_pin_test},
     Routine{"5 pin", match::five_pin::setup, match::five_pin::run},
     Routine{"5 pin mirror", match::five_pin::setup_mirror, match::five_pin::run_mirror},
+    Routine{"Wall pin mirror", match::wall_pin::setup_mirror, match::wall_pin::run_mirror},
     Routine{"Donut bench", donut_bench::setup, donut_bench::run},
     Routine{"Donut bench 1", donut_bench::setup_1, donut_bench::run_1},
     Routine{"None", nullptr, nullptr},

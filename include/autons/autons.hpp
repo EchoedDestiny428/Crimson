@@ -39,6 +39,13 @@ void run_mirror();
 
 }
 
+namespace match::wall_pin {
+
+void setup_mirror();
+void run_mirror();
+
+}
+
 namespace skills {
 
 void setup();
