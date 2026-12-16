@@ -34,6 +34,8 @@ namespace match::five_pin {
 
 void setup();
 void run();
+void setup_mirror();
+void run_mirror();
 
 }
 
