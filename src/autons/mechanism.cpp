@@ -268,7 +268,8 @@ void home_when_below_y(float y) {
  * pushes the lift down push_down_cm, waits until ready (unless how.wait_ready is off; ready_max_ms at most, steady only
  * with hold_steady) and, with wait_rocking, for the robot to stop rocking, waits settle_ms, opens the claw, waits
  * drop_ms, raises the lift (not at the low angle; on once it is raise_wait_fraction of the way up), then homes or parks
- * the arm with the lift held until the arm is back past lower_below_arm_deg. Returns once the arm starts back.
+ * the arm with the lift held until the arm is back past lower_below_arm_deg. Returns arm_lead_ms after the arm starts
+ * back.
  */
 void score(const Score& how) {
     wait_until(arm_sent, kArmSentMaxMs);
@@ -304,6 +305,7 @@ void score(const Score& how) {
     if (how.lower_below_arm_deg > 0.0) {
         lower_lift_once_arm_below(held, how.lower_below_arm_deg);
     }
+    pros::delay(how.arm_lead_ms);
 }
 
 /** Opens the claw once ready (wait_ready), leaving the arm and lift where they are: the last pin of a run. */
