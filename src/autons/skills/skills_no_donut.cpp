@@ -271,6 +271,7 @@ void skills_no_donut_ending() {
     chassis.moveClawTo(48, 48, claw_reach, 1550); // claw on yellow pin (48, 48), note: skills-no-donut (2026-12-15): the claw onto cup 2 (moveClawTo), straight ahead
     telemetry::mark(5012);
     grab_near(48, 48, claw_reach);
+    return; // stops here for now, with the free pin at (48, 48) in the claw (2026-12-16)
     chassis.moveToPoint(72, 72, 750, {.forwards = false, .maxSpeed = 80}); // goal 0
     telemetry::mark(5013);
     aim_score(2, Goal::Center);
@@ -315,9 +316,9 @@ void run() {
     skills_no_donut_left_loop(3, kLoaderLiftDelayMs);
     skills_no_donut_left_loop(4, kGoal2PinLiftDelayMs, true); // the left loader's last pin
     skills_no_donut_transition();
-    // skills_no_donut_right_loop(4); // stops at the right loader for now (2026-12-16)
-    // skills_no_donut_right_loop(5, true); // the right loader's last pin
-    // skills_no_donut_ending();
+    skills_no_donut_right_loop(4);
+    skills_no_donut_right_loop(5, true); // the right loader's last pin
+    skills_no_donut_ending();
 }
 
 }
