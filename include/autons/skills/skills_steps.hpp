@@ -38,7 +38,7 @@ inline constexpr float kLoaderExitSpeed = 70.0f;
 // The arm homes once the robot drives below this y.
 inline constexpr float kHomeBelowY = 30.0f;
 // The preloads go this much over mechanism's preload height.
-inline constexpr double kSkillsPreloadRaiseCm = util::in_to_cm(0.5) + 6.0; // 1 cm more, then 5 cm more (the user, 2026-12-17)
+inline constexpr double kSkillsPreloadRaiseCm = util::in_to_cm(0.5) + 4.5; // 1 cm more, then 5 more, then 1.5 less (the user, 2026-12-17)
 // The arm's angle for a skills wall pin. (A loader pin is grabbed at config::elevator::kRestLiftCm.)
 inline constexpr double kSkillsWallPinArmDeg = 37.5;
 // Where a parking score leaves the arm.

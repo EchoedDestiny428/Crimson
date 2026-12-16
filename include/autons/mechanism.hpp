@@ -33,7 +33,7 @@ inline constexpr double kWallPinArmDeg = 32.5;
 inline constexpr double kPreloadLiftCm = 3.58;
 inline constexpr double kNeutralGoalExtraCm = 6.4;
 inline constexpr double kCenterGoalExtraCm = 14.0;
-inline constexpr double kPreloadArmDeg = 311.0;
+inline constexpr double kPreloadArmDeg = 312.5; // 1.5 deg more (the user, 2026-12-17; was 311)
 inline constexpr float kPreloadSwingDegPerS = 280.0f;
 inline constexpr Aim kPreloadSwing{.steady_deg_per_s = kPreloadSwingDegPerS};
 inline constexpr Aim kBackStopSwing{.steady_deg_per_s = kPreloadSwingDegPerS, .onto_back_stop = true};
