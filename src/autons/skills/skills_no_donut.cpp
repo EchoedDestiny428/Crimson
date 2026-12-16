@@ -89,7 +89,7 @@ void skills_no_donut_left_loop(int level, std::uint32_t lift_delay_ms, bool last
     telemetry::mark(2009);
     chassis.turnToHeading(0, 350, {.minSpeed = 1, .earlyExitRange = 3});
     telemetry::mark(2010);
-    chassis.moveToPose(135.5, 14.5, 0, 650); // claw on red left loader (141.6, 14.75), Zach's entry (2026-12-16) at x 135.5, y 14.5 (his 135.3, 14.75), note: Loader drive cut at 650 ms, about 5 in out (runs 31/34: 5 in out at 0.59-0.60 s), then chassis.pushUntilStopped at 45/127 finishes it.
+    chassis.moveToPose(135.5, level == 2 ? 13.5 : 14.5, 0, 650); // claw on red left loader (141.6, 14.75), the first loop (level 2, right after the start) at y 13.5: only that one lands biased (2026-12-16), Zach's entry (2026-12-16) at x 135.5, y 14.5 (his 135.3, 14.75), note: Loader drive cut at 650 ms, about 5 in out (runs 31/34: 5 in out at 0.59-0.60 s), then chassis.pushUntilStopped at 45/127 finishes it.
     telemetry::mark(2011);
     chassis.waitUntilDone();
     telemetry::mark(2012);
