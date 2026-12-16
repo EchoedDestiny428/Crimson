@@ -21,7 +21,7 @@ void skills_no_donut_start() {
     flick_side_toggles();
     pros::delay(800);
     telemetry::mark(1001);
-    swing_preload(preload_lift_cm(Goal::Neutral) + kSkillsPreloadRaiseCm - 3.0); // hover 3 cm lower (2026-12-16)
+    swing_preload(preload_lift_cm(Goal::Neutral) + kSkillsPreloadRaiseCm); // hover back up 3 cm (2026-12-16; was 3 cm lower)
     chassis.moveToPoint(120, 48, 550, {.forwards = false, .maxSpeed = 100}); // goal 1, note: skills-no-donut (2026-12-15): back into goal 1a and score the preload seated: no donut
     telemetry::mark(1002);
     chassis.waitUntil(5.66);
@@ -35,7 +35,7 @@ void skills_no_donut_start() {
     chassis.setPoseFromGoal(120, 48, {.distance = 7.17});
     telemetry::mark(1007);
     wait_until(preload_ready, 800);
-    slam_preload();
+    slam_preload(50); // counts as down after 50 ms still (2026-12-16; was 100)
     score(kSkillsSlammedScore);
     chassis.moveToPoint(132, 63.4, 1200); // note: skills-no-donut (2026-12-15): straight off the goal along the heading it backed in on, onto the x = 132 line (the robot can compute this from its live pose); then its back down the line, turning in place as new-new-robot does (backing off while steering clipped goal 1a)
     telemetry::mark(1008);

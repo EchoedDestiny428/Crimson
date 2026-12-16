@@ -57,18 +57,27 @@ constexpr Score skills_score(std::uint32_t settle_ms, bool wait_rocking = false)
 inline constexpr Score kSkillsScore = skills_score(100);
 inline constexpr Score kSkillsL3Score = skills_score(200);
 inline constexpr Score kSkillsL5Score = skills_score(100, true);
-inline constexpr Score kSkillsParkScore{
-    .drop_ms = kSkillsDropMs, .raise_cm = kSkillsRaiseCm, .park_arm_deg = kParkArmDeg, .settle_ms = 100};
-inline constexpr Score kSkillsCupPin2Score{
-    .drop_ms = kSkillsDropMs, .lower_below_arm_deg = 260.0, .wait_rocking = true, .settle_ms = 200};
-inline constexpr Score kSkillsPreloadScore{.drop_ms = mech::kPreloadScore.drop_ms,
+inline constexpr Score kSkillsParkScore{.drop_ms = kSkillsDropMs,
+                                        .raise_cm = kSkillsRaiseCm,
+                                        .park_arm_deg = kParkArmDeg,
+                                        .arm_lead_ms = kSkillsArmLeadMs,
+                                        .settle_ms = 100};
+inline constexpr Score kSkillsCupPin2Score{.drop_ms = kSkillsDropMs,
+                                           .lower_below_arm_deg = 260.0,
+                                           .arm_lead_ms = kSkillsArmLeadMs,
+                                           .wait_rocking = true,
+                                           .settle_ms = 200};
+inline constexpr Score kSkillsPreloadScore{.drop_ms = kSkillsDropMs,
                                            .push_down_cm = mech::kPreloadLiftCm,
+                                           .raise_cm = kSkillsRaiseCm,
                                            .lower_below_arm_deg = 0.0,
+                                           .lower_after_arm_deg = kSkillsLowerAfterArmDeg,
+                                           .arm_lead_ms = kSkillsArmLeadMs,
                                            .settle_ms = 100};
 
 // A preload's score after slam_preload() has forced the lift down onto the post (skills with no donut, as
 // new-new-robot), so no push down.
-inline constexpr Score kSkillsSlammedScore{.drop_ms = mech::kPreloadScore.drop_ms,
+inline constexpr Score kSkillsSlammedScore{.drop_ms = kSkillsDropMs,
                                            .raise_cm = kSkillsRaiseCm,
                                            .lower_below_arm_deg = 0.0,
                                            .lower_after_arm_deg = kSkillsLowerAfterArmDeg,

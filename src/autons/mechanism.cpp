@@ -39,7 +39,6 @@ constexpr std::uint32_t kHoldBeforeEndMs = 100;
 constexpr std::uint32_t kDropBeforeEndMs = 20;
 constexpr std::uint32_t kSlamMaxMs = 1000;
 constexpr double kSlamStillCm = 0.1;
-constexpr std::uint32_t kSlamStallMs = 100;
 constexpr std::uint32_t kPollMs = 10;
 
 std::atomic<bool> slamming{false};
@@ -404,15 +403,15 @@ bool preload_ready() {
 
 /**
  * Starts the preload slam in the background and returns at once: the lift driven down at its down power
- * (config::elevator::lift::kDownPower) until it stalls (moving under kSlamStillCm for kSlamStallMs, kSlamMaxMs at
+ * (config::elevator::lift::kDownPower) until it stalls (moving under kSlamStillCm for stall_ms, kSlamMaxMs at
  * most), which with this stringing forces it down onto the post, then held there. score() waits for it to finish
  * before the claw opens.
  */
-void slam_preload() {
+void slam_preload(std::uint32_t stall_ms) {
     slamming = true;
     elevator::set_lift_power(-config::elevator::lift::kDownPower);
     elevator::when(
-        [still_cm = elevator::pose().lift_cm, still_since = pros::millis()]() mutable {
+        [still_cm = elevator::pose().lift_cm, still_since = pros::millis(), stall_ms]() mutable {
             const std::uint32_t now = pros::millis();
             const double lift_cm = elevator::pose().lift_cm;
             if (std::fabs(lift_cm - still_cm) >= kSlamStillCm) {
@@ -420,7 +419,7 @@ void slam_preload() {
                 still_since = now;
                 return false;
             }
-            return now - still_since >= kSlamStallMs;
+            return now - still_since >= stall_ms;
         },
         [] {
             elevator::hold_lift();
