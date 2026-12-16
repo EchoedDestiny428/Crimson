@@ -79,6 +79,8 @@ struct Score {
     bool wait_ready = true;
     // wait_ready gives up after this long.
     std::uint32_t ready_max_ms = 1500;
+    // wait_ready also waits for the arm to hold steady; false opens once the arm and lift are in place, rocking or not.
+    bool hold_steady = true;
     // The arm swings home once the lift is this fraction of the way up its raise; 1 waits for the lift to arrive.
     double raise_wait_fraction = 1.0;
 };

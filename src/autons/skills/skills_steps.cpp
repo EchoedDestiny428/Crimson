@@ -25,11 +25,14 @@ const Score& goal1_score(int level) {
  * last kSlowFinishDeg at mech::kTwoMoveSwing's steady speed with no hang (the user, 2026-12-17: hanging at vertical
  * then swinging 180 -> 222 at 120 deg/s took ~0.5 s, and the arm reached 222 0.6-0.7 s after the robot stopped at goal
  * 1, runs 547-548). A low one (L3 at 315) waits at vertical for the lift (mech::kLiftFirstSwing); lower levels go in
- * one move. Returns at once.
+ * one move. With hold_low, a low-angle one (arm past kTwoMoveBelowDeg) only goes to kLowAimHoldDeg with the lift at its
+ * height, until finish_held_aim(). Returns at once.
  */
-void aim_score(int level, Goal goal) {
+void aim_score(int level, Goal goal, bool hold_low) {
     const Pose pose = elevator::preset(level, goal);
-    if (level < kTwoMoveFromLevel) {
+    if (hold_low && pose.arm_deg >= kTwoMoveBelowDeg) {
+        elevator::aim({.lift_cm = pose.lift_cm, .arm_deg = kLowAimHoldDeg});
+    } else if (level < kTwoMoveFromLevel) {
         elevator::aim(pose);
     } else if (pose.arm_deg < kTwoMoveBelowDeg) {
         mech::Aim aim = mech::kTwoMoveSwing;
@@ -42,8 +45,20 @@ void aim_score(int level, Goal goal) {
 }
 
 /** aim_score() delay_ms from now, in the background. */
-void aim_score_after(int level, Goal goal, std::uint32_t delay_ms) {
-    mech::after(delay_ms, [level, goal] { aim_score(level, goal); });
+void aim_score_after(int level, Goal goal, std::uint32_t delay_ms, bool hold_low) {
+    mech::after(delay_ms, [level, goal, hold_low] { aim_score(level, goal, hold_low); });
+}
+
+/**
+ * After an aim_score(level, goal, true): a low-angle score's arm swings the rest of the way in one move (the lift is
+ * already up) kLowAimFinishMs from now, in the background. Any other score was aimed in full already, so it is left
+ * alone.
+ */
+void finish_held_aim(int level, Goal goal) {
+    const Pose pose = elevator::preset(level, goal);
+    if (pose.arm_deg >= kTwoMoveBelowDeg) {
+        mech::after(kLowAimFinishMs, [pose] { elevator::aim(pose); });
+    }
 }
 
 /** Aims a wall pin at its level, delay_ms from now, in the background. */

@@ -12,9 +12,9 @@ using mech::Goal;
 using mech::Pose;
 using mech::Score;
 
-// The arm aims kLeaveLoaderMs after the robot leaves a loader (800, from new-new-robot 2026-12-15; was 450), and
-// kWallPinAimDelayMs after it leaves a wall pin; the center preload's back-stop swing starts kSlamSwingDelayMs into its
-// drive.
+// The arm aims kLeaveLoaderMs after the robot leaves a loader (800, from new-new-robot 2026-12-15; was 450; skills with
+// no donut times each loop's aim instead, loop_aim_ms), and kWallPinAimDelayMs after it leaves a wall pin; the center
+// preload's back-stop swing starts kSlamSwingDelayMs into its drive.
 inline constexpr std::uint32_t kLeaveLoaderMs = 800;
 inline constexpr std::uint32_t kWallPinAimDelayMs = 500;
 inline constexpr std::uint32_t kSlamSwingDelayMs = 350;
@@ -29,6 +29,12 @@ inline constexpr std::uint32_t kGoal2PinLiftDelayMs = 750;
 inline constexpr float kLoaderBackOffIn = 2.0f;
 inline constexpr float kLoaderBackOffSpeed = 25.0f;
 inline constexpr int kLoaderBackOffMs = 1000;
+// Skills with no donut's loops back from the loader into their goal at kLoaderExitSpeed at most (out of 127, ~34 in/s;
+// the slow part too, under its entry_speed): the user, 2026-12-17, less backwards momentum out of the loader. At full
+// speed they peaked at 40-46 in/s, and the slow part's entry_speed allows 80 (~38 in/s) at the low lifts, so in run 551
+// the L3 back-in met goal 1 at 40 in/s and twisted 84 -> 101 deg on it. Run 552 (left loops only): all goal resets
+// applied; the user then had the right loops capped too, as they had started to overshoot.
+inline constexpr float kLoaderExitSpeed = 70.0f;
 // The arm homes once the robot drives below this y.
 inline constexpr float kHomeBelowY = 30.0f;
 // The preloads go this much over mechanism's preload height.
@@ -51,19 +57,52 @@ inline constexpr double kSkillsRaiseWaitFraction = 0.5;
 inline constexpr double kSkillsLowerBelowArmDeg = 260.0;
 inline constexpr std::uint32_t kSkillsReadyMaxMs = 350;
 
-/** A skills score that settles settle_ms (and, with wait_rocking, waits for the robot to stop rocking) first. */
-constexpr Score skills_score(std::uint32_t settle_ms, bool wait_rocking = false) {
+/**
+ * A skills score that settles settle_ms (and, with wait_rocking, waits for the robot to stop rocking) first; without
+ * hold_steady the claw opens once the arm and lift are in place, without waiting for the arm to hold steady.
+ */
+constexpr Score skills_score(std::uint32_t settle_ms, bool wait_rocking = false, bool hold_steady = true) {
     return {.drop_ms = kSkillsDropMs,
             .raise_cm = kSkillsRaiseCm,
             .lower_below_arm_deg = kSkillsLowerBelowArmDeg,
             .wait_rocking = wait_rocking,
             .settle_ms = settle_ms,
             .ready_max_ms = kSkillsReadyMaxMs,
+            .hold_steady = hold_steady,
             .raise_wait_fraction = kSkillsRaiseWaitFraction};
 }
 inline constexpr Score kSkillsScore = skills_score(100);
 inline constexpr Score kSkillsL3Score = skills_score(200);
 inline constexpr Score kSkillsL5Score = skills_score(100, true);
+// Skills with no donut's loop scores (the user, 2026-12-17: arrive, release, leave): the arm is already at its pose
+// when the robot stops (loop_aim_ms), so the claw opens as soon as the goal reset ends, with no settle and no wait for
+// the arm to hold steady (it rocks +-3.5 deg from the impact; the user: fine). Run 549 opened 0.66-1.34 s after the
+// robot stopped. Goal 1's L3 loses kSkillsL3Score's 200 ms settle (the user's, 2026-12-04, no reason recorded).
+inline constexpr Score kSkillsLoopScore = skills_score(0, false, false);
+
+/**
+ * When a skills-with-no-donut loop's arm aim starts, after the robot leaves the loader: so the arm is at its pose about
+ * 150 ms before the robot stops at the goal (the user, 2026-12-17: arrive, release, leave; the 315 one holds short at
+ * kLowAimHoldDeg). Run 549, all at kLeaveLoaderMs (800): loader to stop 1.37 / 1.22 / 1.21 s for goal 1's L2 / L3 /
+ * L4 and 1.36 / 1.49 s for red goal 2's L4 / L5; the arm took 1.07 s to swing to 315 (L2) and 0.74-0.80 s to 222,
+ * finishing 0.11-0.50 s after the stop. Run 550: the 222 ones were in place 0.15-0.30 s before the stop.
+ */
+constexpr std::uint32_t loop_aim_ms(int level, Goal goal) {
+    if (goal == Goal::Neutral) {
+        return level <= 2 ? 150 : 300;
+    }
+    return level <= 4 ? 450 : 550;
+}
+// A low-angle score (arm 315: goal 1's L2 in the left loop and red goal 2's L2 in the transition) aims with the arm
+// held at kLowAimHoldDeg and the lift up, then swings the rest kLowAimFinishMs into the back-in's slow part
+// (finish_held_aim). Run 550: aimed in one move, the arm was at 233 deg and the lift at 28.6 cm when the slow part
+// braked the robot from 39 in/s, and it tipped back ~28 deg (stuck ~0.6 s, 5.5 in short of goal 1). The user,
+// 2026-12-17: hold at 210-215, as the two-move swing's pause; 210 keeps more margin from the 233 that tipped. The
+// braking eases after ~200 ms (39 to 25 in/s, runs 547/549) and 210 to 315 takes ~0.45 s, so the arm lands ~0.1 s
+// after the robot stops (run 552: 0.06 s before it, with the back-in capped at kLoaderExitSpeed).
+// Goal 2's L2 too (the user, after run 552: it rocked back ~10 deg with the arm swinging 110 -> 260 as it braked).
+inline constexpr double kLowAimHoldDeg = 210.0;
+inline constexpr std::uint32_t kLowAimFinishMs = 200;
 inline constexpr Score kSkillsParkScore{
     .drop_ms = kSkillsDropMs, .raise_cm = kSkillsRaiseCm, .park_arm_deg = kParkArmDeg, .settle_ms = 100};
 inline constexpr Score kSkillsCupPin2Score{
@@ -89,8 +128,9 @@ inline constexpr std::uint32_t kNeutralSlamAtMs = 640;
 inline constexpr float kFreePinShortIn = 4.0f;
 
 const Score& goal1_score(int level);
-void aim_score(int level, Goal goal);
-void aim_score_after(int level, Goal goal, std::uint32_t delay_ms);
+void aim_score(int level, Goal goal, bool hold_low = false);
+void aim_score_after(int level, Goal goal, std::uint32_t delay_ms, bool hold_low = false);
+void finish_held_aim(int level, Goal goal);
 void aim_wall_pin_after(int level, Goal goal, std::uint32_t delay_ms);
 void swing_slam_after(std::uint32_t delay_ms);
 void pull_off_loader(std::uint32_t lift_delay_ms);
