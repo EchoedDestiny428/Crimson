@@ -143,7 +143,7 @@ void skills_no_donut_transition() {
     wait_until(preload_ready, 800);
     telemetry::mark(3011);
     slam_preload();
-    score(kSkillsSlammedScore);
+    score(Score{.drop_ms = 200, .lower_below_arm_deg = 0.0, .settle_ms = 100, .wait_ready = false}); // as kSkillsSlammedScore, but 200 ms after the release before the arm and lift move (the user, 2026-12-17)
     {
         const lemlib::Pose at = chassis.getPose();
         const float h = lemlib::degToRad(at.theta);
@@ -155,8 +155,8 @@ void skills_no_donut_transition() {
     lift_to(config::elevator::kRestLiftCm);
     chassis.turnToPoint(120, 82, 1000);
     chassis.moveToPoint(120, 82, 900, {.minSpeed = 30, .earlyExitRange = 2});
-    chassis.moveClawTo(96, 95.5, [] { return claw_reach() + 2.2f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move (new-new-robot's, the user 2026-12-17); reach +2.2 in, it went 2.2 in too far (the user, 2026-12-17)
-    chassis.moveClawTo(96, 95.5, [] { return claw_reach() + 2.2f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.moveClawTo(96, 96, [] { return claw_reach() + 2.2f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move (new-new-robot's, the user 2026-12-17); reach +2.2 in, it went 2.2 in too far (the user, 2026-12-17)
+    chassis.moveClawTo(96, 96, [] { return claw_reach() + 2.2f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
