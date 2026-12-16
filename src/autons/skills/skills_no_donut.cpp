@@ -315,8 +315,8 @@ void run() {
     skills_no_donut_left_loop(3, kLoaderLiftDelayMs);
     skills_no_donut_left_loop(4, kGoal2PinLiftDelayMs, true); // the left loader's last pin
     skills_no_donut_transition();
-    skills_no_donut_right_loop(4);
-    skills_no_donut_right_loop(5, true); // the right loader's last pin
+    // skills_no_donut_right_loop(4); // stops at the right loader for now (2026-12-16)
+    // skills_no_donut_right_loop(5, true); // the right loader's last pin
     // skills_no_donut_ending();
 }
 
