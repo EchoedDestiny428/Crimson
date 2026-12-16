@@ -50,7 +50,7 @@ void skills_no_donut_start() {
     telemetry::mark(1012);
     wait_claw_low();
     lift_to(kSkillsLoaderLiftCm);
-    chassis.moveToPose(135.8, 14.25, 0, 950); // claw on red left loader (141.6, 14.75), x 135.8 (2026-12-16; was 135.3), y 14.25 (2026-12-16; was 14.75), note: skills-no-donut (2026-12-15): into the left loader, square, after turning to face it at (110, 17)
+    chassis.moveToPose(134.5, 14.25, 0, 950); // claw on red left loader (141.6, 14.75), x 134.5 like the loops (2026-12-16; was 135.3), y 14.25 (2026-12-16; was 14.75), note: skills-no-donut (2026-12-15): into the left loader, square, after turning to face it at (110, 17)
     telemetry::mark(1013);
     chassis.waitUntilDone();
     telemetry::mark(1014);
