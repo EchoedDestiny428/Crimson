@@ -54,6 +54,7 @@ void skills_no_donut_start() {
     telemetry::mark(1013);
     chassis.waitUntilDone();
     telemetry::mark(1014);
+    chassis.pushUntilStopped(true, 45, 350);
     telemetry::mark(1015);
     elevator::close_claw();
     pros::delay(kLoaderLiftDelayMs);
@@ -194,6 +195,7 @@ void skills_no_donut_transition() {
     chassis.turnToHeading(0, 900, {.minSpeed = 1, .earlyExitRange = 3});
     chassis.moveToPose(135.3, 131.5, 0, 750); // claw on red right loader (141.6, 133.5), y 131.5 (2026-12-16; was 133.5)
     chassis.waitUntilDone();
+    chassis.pushUntilStopped(true, 45, 350);
     elevator::close_claw();
     pros::delay(kLoaderLiftDelayMs);
     lift_to(kLoaderCarryLiftCm);
@@ -230,6 +232,7 @@ void skills_no_donut_right_loop(int level, bool last_pin = false) {
     telemetry::mark(4011);
     chassis.waitUntilDone();
     telemetry::mark(4012);
+    chassis.pushUntilStopped(true, 45, 350);
     telemetry::mark(4013);
     elevator::close_claw();
     pros::delay(kLoaderLiftDelayMs);
