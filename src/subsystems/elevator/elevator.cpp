@@ -176,6 +176,14 @@ void aim(Pose pose, const Aim& how) {
                 when(nullptr, [final_deg, speed] { arm::move_steady(final_deg, speed); }, hang_ms, true);
             },
             how.via_timeout_ms, true);
+    } else if (how.slow_past_deg > 0.0) {
+        arm::move_to(pose.arm_deg);
+        lift_for_swing(pose.lift_cm);
+        const double past = how.slow_past_deg;
+        const double final_deg = pose.arm_deg;
+        const float speed = how.slow_past_deg_per_s;
+        when([past] { return arm::angle_deg() >= past; }, [final_deg, speed] { arm::move_steady(final_deg, speed); },
+             3000, true);
     } else if (how.steady_deg_per_s > 0.0f) {
         arm::move_steady(pose.arm_deg, how.steady_deg_per_s);
         lift_for_swing(pose.lift_cm);
