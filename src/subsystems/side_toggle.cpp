@@ -30,6 +30,8 @@ constexpr std::uint32_t kFlickPollMs = 5;
 bool spinning = false;
 // Whether the last flick has finished its down stroke on both toggles (or given up).
 std::atomic<bool> down_done{true};
+// Whether the last flick has finished all its strokes (or given up).
+std::atomic<bool> all_done{true};
 
 // One side toggle's three strokes (up, down, up), stepped by update() from the flick's loop.
 struct Strokes {
@@ -98,9 +100,15 @@ bool flick_down_done() {
     return down_done.load();
 }
 
+/** Whether the last flick() has finished all its strokes. */
+bool flick_done() {
+    return all_done.load();
+}
+
 /** In the background: both toggles stroke up, down and up together, then brake. */
 void flick() {
     down_done = false;
+    all_done = false;
     pros::Task task([] {
         Strokes left{pros::Motor(config::ports::kSideToggleLeft)};
         Strokes right{pros::Motor(config::ports::kSideToggleRight)};
@@ -116,6 +124,7 @@ void flick() {
         }
         down_done = true;
         side_toggle_motors.brake();
+        all_done = true;
     });
 }
 
