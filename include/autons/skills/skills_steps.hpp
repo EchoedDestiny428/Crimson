@@ -78,16 +78,7 @@ inline constexpr Score kSkillsL5Score = skills_score(100, true);
 // when the robot stops (loop_aim_ms), so the claw opens as soon as the goal reset ends, with no settle and no wait for
 // the arm to hold steady (it rocks +-3.5 deg from the impact; the user: fine). Run 549 opened 0.66-1.34 s after the
 // robot stopped. Goal 1's L3 loses kSkillsL3Score's 200 ms settle (the user's, 2026-12-04, no reason recorded).
-// Then slammed (the user, 2026-12-17): once ready, the lift 10 cm down onto the pin, the claw opens, 75 ms, the lift
-// 20 cm up (10 over the score height) with the arm home once halfway, as usual. The low-angle L2 (315) skips the slam
-// and the raise.
-inline constexpr Score kSkillsLoopScore{.drop_ms = 75,
-                                       .raise_cm = 20.0,
-                                       .lower_below_arm_deg = kSkillsLowerBelowArmDeg,
-                                       .ready_max_ms = kSkillsReadyMaxMs,
-                                       .hold_steady = false,
-                                       .raise_wait_fraction = kSkillsRaiseWaitFraction,
-                                       .slam_down_cm = 10.0};
+inline constexpr Score kSkillsLoopScore = skills_score(0, false, false);
 
 /**
  * When a skills-with-no-donut loop's arm aim starts, after the robot leaves the loader: so the arm is at its pose about

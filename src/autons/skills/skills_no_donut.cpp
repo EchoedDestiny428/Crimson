@@ -63,14 +63,12 @@ void skills_no_donut_start() {
 
 // skills-no-donut/left loop
 void skills_no_donut_left_loop(int level, std::uint32_t lift_delay_ms) {
-    chassis.moveToPoint(120, 48, 1600, {.forwards = false, .maxSpeed = kLoaderExitSpeed}); // goal 1, note: Slowdown 0.5 at 30/127 (was 0.4 at 40): in runs 149/150 the robot reached goal 1a ~1.3 s after leaving the loader at 13-19 in/s with the arm still swinging, and wobbled (the user: "we hit the goal a bit too fast"); this arrives ~0.4 s later and gentler, after the arm has settled. Timeout 1600 (was 1200) so the slower slow part (~1.2 s) isn't cut short. No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
+    chassis.moveToPoint(120, 48, 1600, {.forwards = false, .maxSpeed = kLoaderExitSpeed, .minSpeed = 1, .earlyExitRange = 17.2}); // goal 1, exits 10 in short of the stack (seated 7.17 in from the centre) into the slow move (the user, 2026-12-17). Note: Slowdown 0.5 at 30/127 (was 0.4 at 40): in runs 149/150 the robot reached goal 1a ~1.3 s after leaving the loader at 13-19 in/s with the arm still swinging, and wobbled (the user: "we hit the goal a bit too fast"); this arrives ~0.4 s later and gentler, after the arm has settled. Timeout 1600 (was 1200) so the slower slow part (~1.2 s) isn't cut short. No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
     telemetry::mark(2001);
     aim_score_after(level, Goal::Neutral, loop_aim_ms(level, Goal::Neutral), true);
-    chassis.waitUntil(18.76);
     telemetry::mark(2002);
-    chassis.cancelMotion();
     telemetry::mark(2003);
-    chassis.moveToPoint(120, 48, 1600, {.forwards = false, .maxSpeed = std::min(kLoaderExitSpeed, entry_speed(elevator::preset(level, Goal::Neutral).lift_cm)), .minSpeed = 1, .earlyExitRange = 8}); // last 50%
+    chassis.moveToPoint(120, 48, 1600, {.forwards = false, .maxSpeed = 45, .minSpeed = 1, .earlyExitRange = 8}); // the last 10 in into the stack at 45 (the user, 2026-12-17; was min(kLoaderExitSpeed, entry_speed) from 18.76 in in)
     telemetry::mark(2004);
     finish_held_aim(level, Goal::Neutral);
     chassis.waitUntilDone();
