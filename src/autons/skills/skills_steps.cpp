@@ -20,11 +20,15 @@ const Score& goal1_score(int level) {
 /** Aims at a level's preset on a goal: in two moves for a high swing, else in one. Returns at once. */
 void aim_score(int level, Goal goal) {
     const Pose pose = elevator::preset(level, goal);
-    if (level >= kTwoMoveFromLevel && pose.arm_deg < kTwoMoveBelowDeg) {
-        elevator::aim(pose, mech::kTwoMoveSwing);
-    } else {
-        elevator::aim(pose);
-    }
+    // The lift up to the score height first, the arm only once it is there (or 1.5 s passes) (2026-12-16).
+    mech::lift_to(pose.lift_cm);
+    elevator::when(mech::lift_arrived, [level, pose] {
+        if (level >= kTwoMoveFromLevel && pose.arm_deg < kTwoMoveBelowDeg) {
+            elevator::aim(pose, mech::kTwoMoveSwing);
+        } else {
+            elevator::aim(pose);
+        }
+    }, 1500, false);
 }
 
 /** aim_score() delay_ms from now, in the background. */
