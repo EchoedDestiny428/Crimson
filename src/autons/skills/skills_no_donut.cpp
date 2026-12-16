@@ -64,7 +64,7 @@ void skills_no_donut_start() {
 }
 
 // skills-no-donut/left loop
-void skills_no_donut_left_loop(int level, std::uint32_t lift_delay_ms) {
+void skills_no_donut_left_loop(int level, std::uint32_t lift_delay_ms, bool last_pin = false) {
     chassis.moveToPoint(120, 48, 1600, {.forwards = false}); // goal 1, note: Slowdown 0.5 at 30/127 (was 0.4 at 40): in runs 149/150 the robot reached goal 1a ~1.3 s after leaving the loader at 13-19 in/s with the arm still swinging, and wobbled (the user: "we hit the goal a bit too fast"); this arrives ~0.4 s later and gentler, after the arm has settled. Timeout 1600 (was 1200) so the slower slow part (~1.2 s) isn't cut short. No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
     telemetry::mark(2001);
     aim_score_after(level, Goal::Neutral, kLeaveLoaderMs);
@@ -84,7 +84,7 @@ void skills_no_donut_left_loop(int level, std::uint32_t lift_delay_ms) {
     chassis.waitUntilDone();
     telemetry::mark(2008);
     wait_claw_low();
-    lift_to(kSkillsLoaderLiftCm);
+    lift_to(last_pin ? 0.0 : kSkillsLoaderLiftCm); // the loader's last, single pin: all the way down
     pros::delay(150);
     telemetry::mark(2009);
     chassis.turnToHeading(0, 350, {.minSpeed = 1, .earlyExitRange = 3});
@@ -202,7 +202,7 @@ void skills_no_donut_transition() {
 }
 
 // skills-no-donut/right loop
-void skills_no_donut_right_loop(int level) {
+void skills_no_donut_right_loop(int level, bool last_pin = false) {
     chassis.moveToPoint(120, 96, 1600, {.forwards = false}); // red goal 2, note: Slowdown 0.5 at 30/127 (was 0.4 at 40), timeout 1600, as the left loops (run 152): in run 159 the robot reached goal 2 ~1.1-1.3 s after leaving the loader with the arm still swinging (56 rpm), and the claw opened 810 / 470 ms after the reset (the user: "large delay on the first right-loop pin"); this arrives ~0.4 s later, after the arm has settled. No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
     telemetry::mark(4001);
     aim_score_after(level, Goal::Alliance, kLeaveLoaderMs);
@@ -222,7 +222,7 @@ void skills_no_donut_right_loop(int level) {
     chassis.waitUntilDone();
     telemetry::mark(4008);
     wait_claw_low();
-    lift_to(kSkillsLoaderLiftCm);
+    lift_to(last_pin ? 0.0 : kSkillsLoaderLiftCm); // the loader's last, single pin: all the way down
     telemetry::mark(4009);
     chassis.turnToHeading(0, 900, {.minSpeed = 1, .earlyExitRange = 3});
     telemetry::mark(4010);
@@ -313,10 +313,10 @@ void run() {
     skills_no_donut_start();
     skills_no_donut_left_loop(2, kLoaderLiftDelayMs);
     skills_no_donut_left_loop(3, kLoaderLiftDelayMs);
-    skills_no_donut_left_loop(4, kGoal2PinLiftDelayMs);
+    skills_no_donut_left_loop(4, kGoal2PinLiftDelayMs, true); // the left loader's last pin
     skills_no_donut_transition();
     skills_no_donut_right_loop(4);
-    skills_no_donut_right_loop(5);
+    skills_no_donut_right_loop(5, true); // the right loader's last pin
     // skills_no_donut_ending();
 }
 
