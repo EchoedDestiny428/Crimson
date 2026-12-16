@@ -18,6 +18,7 @@ lemlib::Pose start_pose() { return {135, 72, -90}; }
 void skills_no_donut_start() {
     grab_now();
     flick_side_toggles();
+    chassis.turnToHeading(-95, 500);
     pros::delay(1300);
     telemetry::mark(1001);
     swing_preload(preload_lift_cm(Goal::Neutral) + kSkillsPreloadRaiseCm);
@@ -53,7 +54,7 @@ void skills_no_donut_start() {
     telemetry::mark(1013);
     chassis.waitUntilDone();
     telemetry::mark(1014);
-    chassis.pushUntilStopped(true, 45, 350);
+    chassis.pushUntilStopped(true, 45, 550);
     telemetry::mark(1015);
     pull_off_loader(kLoaderLiftDelayMs);
     telemetry::mark(1016);
@@ -89,7 +90,7 @@ void skills_no_donut_left_loop(int level, std::uint32_t lift_delay_ms) {
     telemetry::mark(2011);
     chassis.waitUntilDone();
     telemetry::mark(2012);
-    chassis.pushUntilStopped(true, 45, 350);
+    chassis.pushUntilStopped(true, 45, 550);
     telemetry::mark(2013);
     pull_off_loader(lift_delay_ms);
     telemetry::mark(2014);
@@ -127,10 +128,9 @@ void skills_no_donut_transition() {
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
     chassis.turnToPoint(120, 82, 1000);
-    chassis.moveToPoint(120, 82, 1100);
-    chassis.turnToPoint(96, 96, 700);
+    chassis.moveToPoint(120, 82, 900, {.minSpeed = 30, .earlyExitRange = 2});
     chassis.moveClawTo(96, 96, claw_reach, 1500, {.minSpeed = 30, .earlyExitRange = 10.0});
-    chassis.moveClawTo(96, 96, claw_reach, 1000, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.moveClawTo(96, 96, claw_reach, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
@@ -146,12 +146,14 @@ void skills_no_donut_transition() {
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
     telemetry::mark(3019);
     score(kSkillsScore);
-    drive_straight(9.0f, 900);
+    drive_straight(9.0f, 800);
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
-    chassis.turnToPoint(120, 120, 1100);
+    chassis.turnToPoint(108, 112, 1000);
+    chassis.moveToPoint(108, 112, 900, {.minSpeed = 30, .earlyExitRange = 2});
+    chassis.turnToPoint(120, 120, 600);
     chassis.moveClawTo(120, 120, claw_reach, 1500, {.minSpeed = 30, .earlyExitRange = 10.0});
-    chassis.moveClawTo(120, 120, claw_reach, 1000, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.moveClawTo(120, 120, claw_reach, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
@@ -174,9 +176,9 @@ void skills_no_donut_transition() {
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
     chassis.turnToHeading(-20, 900, {.minSpeed = 1, .earlyExitRange = 3});
-    chassis.moveToPose(135.3, 133.5, 0, 1050); // claw on red right loader (141.6, 133.5)
+    chassis.moveToPose(135.3, 133.5, 0, 880); // claw on red right loader (141.6, 133.5)
     chassis.waitUntilDone();
-    chassis.pushUntilStopped(true, 45, 350);
+    chassis.pushUntilStopped(true, 45, 550);
     pull_off_loader(kLoaderLiftDelayMs);
     telemetry::mark(3036);
 }
@@ -207,11 +209,11 @@ void skills_no_donut_right_loop(int level) {
     telemetry::mark(4009);
     chassis.turnToHeading(-20, 900, {.minSpeed = 1, .earlyExitRange = 3});
     telemetry::mark(4010);
-    chassis.moveToPose(135.3, 133.5, 0, 1050); // claw on red right loader (141.6, 133.5)
+    chassis.moveToPose(135.3, 133.5, 0, 880); // claw on red right loader (141.6, 133.5)
     telemetry::mark(4011);
     chassis.waitUntilDone();
     telemetry::mark(4012);
-    chassis.pushUntilStopped(true, 45, 350);
+    chassis.pushUntilStopped(true, 45, 550);
     telemetry::mark(4013);
     pull_off_loader(kLoaderLiftDelayMs);
     telemetry::mark(4014);
