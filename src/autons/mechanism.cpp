@@ -284,8 +284,8 @@ void home_when_below_y(float y) {
  * Scores the held pin as `how` says: waits for the arm to be sent to its pose and for any slam_preload() to finish,
  * pushes the lift down push_down_cm, waits until ready (wait_ready) and, with wait_rocking, for the robot to stop
  * rocking, waits settle_ms, opens the claw, waits drop_ms, raises the lift (not at the low angle), then homes or parks
- * the arm with the lift held until the arm is back past lower_below_arm_deg (or, with lower_after_arm_deg, swings the
- * arm as the lift raises and holds the lift until the arm has come that far back). Returns once the arm starts back.
+ * the arm with the lift held until the arm is back past lower_below_arm_deg (or, with lower_after_arm_deg, until the
+ * arm has come that far back from where it scored). Returns arm_lead_ms after the arm starts back.
  */
 void score(const Score& how) {
     wait_until(arm_sent, kArmSentMaxMs);
@@ -302,9 +302,7 @@ void score(const Score& how) {
     pros::delay(how.drop_ms);
     if (how.raise_cm > 0.0 && !at_low_angle()) {
         lift_to(elevator::target().lift_cm + how.raise_cm);
-        if (how.lower_after_arm_deg <= 0.0) {
-            wait_until(lift_arrived, kRaiseMaxMs);
-        }
+        wait_until(lift_arrived, kRaiseMaxMs);
     }
     const double held = elevator::target().lift_cm;
     const double scored_arm_deg = elevator::pose().arm_deg;
@@ -318,6 +316,7 @@ void score(const Score& how) {
     } else if (how.lower_below_arm_deg > 0.0) {
         lower_lift_once_arm_below(held, how.lower_below_arm_deg);
     }
+    pros::delay(how.arm_lead_ms);
 }
 
 /** Opens the claw once ready (wait_ready), leaving the arm and lift where they are: the last pin of a run. */

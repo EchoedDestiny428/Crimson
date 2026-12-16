@@ -61,9 +61,11 @@ struct Score {
     double raise_cm = 0.0;
     // The lift is held up until the arm swings back past this; 0 moves the lift and arm together.
     double lower_below_arm_deg = 180.0;
-    // > 0: the raise and the arm's swing start together, and the lift is held up until the arm has swung this far back
-    // from where it scored (instead of lower_below_arm_deg).
+    // > 0: the lift is held up until the arm has swung this far back from where it scored (instead of
+    // lower_below_arm_deg).
     double lower_after_arm_deg = 0.0;
+    // score() returns this long after the arm starts back, so the drive away waits for the arm to get going.
+    std::uint32_t arm_lead_ms = 0;
     // > 0: the arm parks here instead of homing.
     double park_arm_deg = 0.0;
     // Also wait for the robot to stop rocking first.

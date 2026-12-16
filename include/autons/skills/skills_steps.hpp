@@ -37,11 +37,12 @@ inline constexpr double kSkillsLoaderLiftCm = 1.0;
 // Where a parking score leaves the arm.
 inline constexpr double kParkArmDeg = 135.0;
 
-// Skills' scores: claw open kSkillsDropMs, then the lift up kSkillsRaiseCm as the arm swings home, and the lift home
-// once the arm is kSkillsLowerAfterArmDeg back (the user, 2026-12-16; was up 11 cm first, then both home together).
+// Skills' scores (the user, 2026-12-16): claw open kSkillsDropMs, the lift up kSkillsRaiseCm, then the arm swings home
+// and the drive leaves kSkillsArmLeadMs later; the lift goes home once the arm is kSkillsLowerAfterArmDeg back.
 inline constexpr std::uint32_t kSkillsDropMs = 200;
 inline constexpr double kSkillsRaiseCm = 5.0;
 inline constexpr double kSkillsLowerAfterArmDeg = 30.0;
+inline constexpr std::uint32_t kSkillsArmLeadMs = 150;
 
 /** A skills score that settles settle_ms (and, with wait_rocking, waits for the robot to stop rocking) first. */
 constexpr Score skills_score(std::uint32_t settle_ms, bool wait_rocking = false) {
@@ -49,6 +50,7 @@ constexpr Score skills_score(std::uint32_t settle_ms, bool wait_rocking = false)
             .raise_cm = kSkillsRaiseCm,
             .lower_below_arm_deg = 0.0,
             .lower_after_arm_deg = kSkillsLowerAfterArmDeg,
+            .arm_lead_ms = kSkillsArmLeadMs,
             .wait_rocking = wait_rocking,
             .settle_ms = settle_ms};
 }
@@ -70,6 +72,7 @@ inline constexpr Score kSkillsSlammedScore{.drop_ms = mech::kPreloadScore.drop_m
                                            .raise_cm = kSkillsRaiseCm,
                                            .lower_below_arm_deg = 0.0,
                                            .lower_after_arm_deg = kSkillsLowerAfterArmDeg,
+                                           .arm_lead_ms = kSkillsArmLeadMs,
                                            .settle_ms = 100};
 
 const Score& goal1_score(int level);
