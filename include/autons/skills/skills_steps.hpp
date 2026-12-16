@@ -117,7 +117,7 @@ inline constexpr Score kSkillsPreloadScore{.drop_ms = mech::kPreloadScore.drop_m
 // settled inside wait_ready's 2 deg band, so every preload waited out its 1.5 s limit (runs 443, 525). The robot
 // leaves 100 ms after the claw opens (the user, 2026-12-17; both preloads waited the preload's 350, runs 547-549).
 inline constexpr Score kSkillsSlammedScore{
-    .drop_ms = 200, .lower_below_arm_deg = 0.0, .settle_ms = 100, .wait_ready = false};
+    .drop_ms = 100, .lower_below_arm_deg = 0.0, .settle_ms = 100, .wait_ready = false};
 // The neutral preload's slam starts kNeutralSlamAtMs into the goal-1 back-in's slow part, in the background
 // (slam_preload_after), about 0.1 s before it used to start after the goal reset: the slow part takes ~540 ms and the
 // reset ~200 ms more (runs 543-548). The user, 2026-12-17: the lift's string slack bounces with the landing's
