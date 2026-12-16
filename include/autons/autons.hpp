@@ -28,6 +28,15 @@ void run_pin_test();
 
 }
 
+// The 5-pin 15 s auton from opt-15s, reordered (2026-12-16): preload, wall pin 1 and both free pins onto red goal 2, wall
+// pin 2 onto goal 1.
+namespace match::five_pin {
+
+void setup();
+void run();
+
+}
+
 namespace skills {
 
 void setup();
