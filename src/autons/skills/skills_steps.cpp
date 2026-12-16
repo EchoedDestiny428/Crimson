@@ -24,13 +24,13 @@ const Score& goal1_score(int level) {
  * no hang (the user, 2026-12-17: from 10 deg short it overshot 222 by 7-9 deg, run 575; before that, hanging at vertical
  * then swinging 180 -> 222 at 120 deg/s took ~0.5 s, and the arm reached 222 0.6-0.7 s after the robot stopped at goal
  * 1, runs 547-548). A low one (L3 at 315) waits at vertical for the lift (mech::kLiftFirstSwing); lower levels go in
- * one move. With hold_low, a low-angle one (arm past kTwoMoveBelowDeg) only goes to kLowAimHoldDeg with the lift at its
+ * one move. With hold_low, a low-angle one (arm past kTwoMoveBelowDeg) only goes to kLowAimHoldShortDeg short of its angle with the lift at its
  * height, until finish_held_aim(). Returns at once.
  */
 void aim_score(int level, Goal goal, bool hold_low) {
     const Pose pose = elevator::preset(level, goal);
     if (hold_low && pose.arm_deg >= kTwoMoveBelowDeg) {
-        elevator::aim({.lift_cm = pose.lift_cm, .arm_deg = kLowAimHoldDeg});
+        elevator::aim({.lift_cm = pose.lift_cm, .arm_deg = pose.arm_deg - kLowAimHoldShortDeg});
     } else if (level < kTwoMoveFromLevel) {
         elevator::aim(pose);
     } else if (pose.arm_deg < kTwoMoveBelowDeg) {

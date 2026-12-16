@@ -83,7 +83,7 @@ inline constexpr Score kSkillsLoopScore = skills_score(0, false, false);
 /**
  * When a skills-with-no-donut loop's arm aim starts, after the robot leaves the loader: so the arm is at its pose about
  * 150 ms before the robot stops at the goal (the user, 2026-12-17: arrive, release, leave; the 315 one holds short at
- * kLowAimHoldDeg). Run 549, all at kLeaveLoaderMs (800): loader to stop 1.37 / 1.22 / 1.21 s for goal 1's L2 / L3 /
+ * kLowAimHoldShortDeg short). Run 549, all at kLeaveLoaderMs (800): loader to stop 1.37 / 1.22 / 1.21 s for goal 1's L2 / L3 /
  * L4 and 1.36 / 1.49 s for red goal 2's L4 / L5; the arm took 1.07 s to swing to 315 (L2) and 0.74-0.80 s to 222,
  * finishing 0.11-0.50 s after the stop. Run 550: the 222 ones were in place 0.15-0.30 s before the stop.
  */
@@ -94,14 +94,15 @@ constexpr std::uint32_t loop_aim_ms(int level, Goal goal) {
     return level <= 4 ? 450 : 550;
 }
 // A low-angle score (arm 315: goal 1's L2 in the left loop and red goal 2's L2 in the transition) aims with the arm
-// held at kLowAimHoldDeg and the lift up, then swings the rest kLowAimFinishMs into the back-in's slow part
+// held at kLowAimHoldShortDeg short and the lift up, then swings the rest kLowAimFinishMs into the back-in's slow part
 // (finish_held_aim). Run 550: aimed in one move, the arm was at 233 deg and the lift at 28.6 cm when the slow part
 // braked the robot from 39 in/s, and it tipped back ~28 deg (stuck ~0.6 s, 5.5 in short of goal 1). The user,
 // 2026-12-17: hold at 210-215, as the two-move swing's pause; 210 keeps more margin from the 233 that tipped. The
 // braking eases after ~200 ms (39 to 25 in/s, runs 547/549) and 210 to 315 takes ~0.45 s, so the arm lands ~0.1 s
 // after the robot stops (run 552: 0.06 s before it, with the back-in capped at kLoaderExitSpeed).
 // Goal 2's L2 too (the user, after run 552: it rocked back ~10 deg with the arm swinging 110 -> 260 as it braked).
-inline constexpr double kLowAimHoldDeg = 210.0;
+// The user, 2026-12-17: held kLowAimHoldShortDeg short of the score angle instead (295 for the 315s; was 210).
+inline constexpr double kLowAimHoldShortDeg = 20.0;
 inline constexpr std::uint32_t kLowAimFinishMs = 200;
 inline constexpr Score kSkillsParkScore{
     .drop_ms = kSkillsDropMs, .raise_cm = kSkillsRaiseCm, .park_arm_deg = kParkArmDeg, .settle_ms = 100};
