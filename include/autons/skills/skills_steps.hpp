@@ -37,15 +37,18 @@ inline constexpr double kSkillsLoaderLiftCm = 1.0;
 // Where a parking score leaves the arm.
 inline constexpr double kParkArmDeg = 135.0;
 
-// Skills' scores: claw open kSkillsDropMs, the lift up kSkillsRaiseCm, the lift and arm home together.
+// Skills' scores: claw open kSkillsDropMs, then the lift up kSkillsRaiseCm as the arm swings home, and the lift home
+// once the arm is kSkillsLowerAfterArmDeg back (the user, 2026-12-16; was up 11 cm first, then both home together).
 inline constexpr std::uint32_t kSkillsDropMs = 200;
-inline constexpr double kSkillsRaiseCm = 11.0;
+inline constexpr double kSkillsRaiseCm = 5.0;
+inline constexpr double kSkillsLowerAfterArmDeg = 30.0;
 
 /** A skills score that settles settle_ms (and, with wait_rocking, waits for the robot to stop rocking) first. */
 constexpr Score skills_score(std::uint32_t settle_ms, bool wait_rocking = false) {
     return {.drop_ms = kSkillsDropMs,
             .raise_cm = kSkillsRaiseCm,
             .lower_below_arm_deg = 0.0,
+            .lower_after_arm_deg = kSkillsLowerAfterArmDeg,
             .wait_rocking = wait_rocking,
             .settle_ms = settle_ms};
 }
@@ -63,8 +66,11 @@ inline constexpr Score kSkillsPreloadScore{.drop_ms = mech::kPreloadScore.drop_m
 
 // A preload's score after slam_preload() has forced the lift down onto the post (skills with no donut, as
 // new-new-robot), so no push down.
-inline constexpr Score kSkillsSlammedScore{
-    .drop_ms = mech::kPreloadScore.drop_ms, .lower_below_arm_deg = 0.0, .settle_ms = 100};
+inline constexpr Score kSkillsSlammedScore{.drop_ms = mech::kPreloadScore.drop_ms,
+                                           .raise_cm = kSkillsRaiseCm,
+                                           .lower_below_arm_deg = 0.0,
+                                           .lower_after_arm_deg = kSkillsLowerAfterArmDeg,
+                                           .settle_ms = 100};
 
 const Score& goal1_score(int level);
 void aim_score(int level, Goal goal);
