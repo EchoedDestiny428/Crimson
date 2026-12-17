@@ -67,6 +67,26 @@ inline constexpr std::array<Stage, 7> kStages{{
 // clang-format on
 inline constexpr int kTopStage = static_cast<int>(kStages.size());
 
+// Front scoring (the user, 2026-12-17): a tap of L1 sends the selected stage to its front preset on the current goal,
+// L1-L6 (L7 already scores in front, from its row above); in Goal order: alliance, neutral, center. Worked out from
+// the back table: the pin always hangs straight down, so only the claw's place counts. The back aligner's centre is
+// 6.4 in behind the arm pivot and the front's 8.25 in ahead; each front pose puts the claw as far from its post, and
+// at the same height, as its back pose does (that pose's own claw offset kept: 4.25 cm at 315, 3.15 at 222), with the
+// arm on the matching side: back 315 (the lift does the height) -> front 35.2, back 222 (the high chain bar) -> front
+// 142.1. Placeholders until tuned on the robot (R1+R2 at a front preset prints the row).
+// clang-format off
+inline constexpr std::array<std::array<Pose, 3>, 6> kFrontStages{{
+    {{{10.69, 35.2}, {15.68, 35.2}, {19.71, 35.2}}},       // L1 placeholder
+    {{{25.76, 35.2}, {32.01, 35.2}, {37.96, 35.2}}},       // L2 placeholder
+    {{{42.15, 35.2}, {0.57, 142.1}, {50.54, 35.2}}},       // L3 placeholder
+    {{{12.41, 142.1}, {17.39, 142.1}, {21.43, 142.1}}},    // L4 placeholder
+    {{{30.02, 142.1}, {35.01, 142.1}, {39.04, 142.1}}},    // L5 placeholder
+    {{{46.35, 142.1}, {51.34, 142.1}, {55.37, 142.1}}},    // L6 placeholder
+}};
+// clang-format on
+// A front preset's target_stage() is its stage plus this, so it reads apart from the back stages.
+inline constexpr int kFrontStageOffset = 10;
+
 // Every stage move, and a stage's lift-up after a score, is capped at this fraction of full power above L5's height.
 inline constexpr float kStageLiftPowerFraction = 0.75f;
 // How long after the claw opens the lift starts up.

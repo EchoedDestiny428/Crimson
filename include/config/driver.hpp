@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 
 // Driver-control tuning: how the mechanisms answer the controller, and what the controller shows.
@@ -46,9 +47,24 @@ inline constexpr double kTuneLiftMinCm = 0.0;
 inline constexpr double kTuneLiftMaxCm = 80.0;
 inline constexpr double kTuneArmMinDeg = 90.0;
 inline constexpr double kTuneArmMaxDeg = 320.0;
+// The front presets' arm tuning range: from just off the front hard stop to vertical.
+inline constexpr double kTuneFrontArmMinDeg = 30.0;
+inline constexpr double kTuneFrontArmMaxDeg = 180.0;
+// L1 released within this of its press is a tap (front scoring); longer is a hold (back scoring).
+inline constexpr std::uint32_t kTapMaxMs = 250;
 
 // Two short buzzes when R1 / R2 select this stage, so the driver feels it without looking.
 inline constexpr int kBuzzStage = 3;
+inline constexpr const char* kStageRumble = "..";
+// What Right buzzes for the goal it lands on, in Goal order: alliance nothing, neutral once, center (goal 0) a spam of
+// buzzes, sent again every kGoalRumbleRepeatMs for as long as that goal stays selected (0: only on landing; the user,
+// 2026-12-17). The controller seems to queue a pattern sent while one plays: 8 buzzes every 1000 ms piled up and ran on
+// after leaving center, so a repeat must outlast its pattern, and a short pattern stops soon after. Leaving a
+// repeating goal for one with no pattern sends kRumbleStop, in case a new pattern cuts the old one off.
+// '.' is a short buzz, '-' a long one, ' ' a pause; at most 8 characters.
+inline constexpr std::array<const char*, 3> kGoalRumbles{nullptr, ".", "..."};
+inline constexpr std::array<std::uint32_t, 3> kGoalRumbleRepeatMs{0, 0, 900};
+inline constexpr const char* kRumbleStop = " ";
 // V5 motors halve their current limit at 55 C and keep cutting it as they heat further; the controller shows the
 // hottest motor from here on.
 inline constexpr double kMotorWarnC = 55.0;

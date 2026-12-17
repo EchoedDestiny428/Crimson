@@ -51,6 +51,12 @@ std::array<std::array<Pose, kGoalCount>, kStages.size()> tuned = [] {
     }
     return table;
 }();
+auto tuned_front = config::presets::kFrontStages;
+
+/** Whether a stage (1-7) has a front preset: L1-L6 (L7 scores in front from its own row). */
+bool has_front(int stage) {
+    return stage >= 1 && stage <= static_cast<int>(config::presets::kFrontStages.size());
+}
 
 /** Runs every step that is ready or out of time, after taking them all out of the list. */
 void run_steps(std::uint32_t now) {
@@ -204,15 +210,23 @@ void home(float lift_power_fraction, double lower_below_arm_deg, std::uint32_t l
 
 /**
  * Driver control's stage move: the lift and arm to the stage's (live-tuned) preset on `goal`. L6's arm waits at
- * vertical until the lift is up; L1's swing finishes slowly.
+ * vertical until the lift is up; L1's swing finishes slowly. With front (L1-L6), its front preset instead, in one
+ * move; its target_stage() is then the stage plus config::presets::kFrontStageOffset.
  */
-void to_stage(int stage, Goal goal, float lift_power_fraction) {
+void to_stage(int stage, Goal goal, float lift_power_fraction, bool front) {
     const std::lock_guard lock(mutex);
     if (stage <= 0) {
         home(lift_power_fraction);
         return;
     }
     stage = std::min(stage, config::presets::kTopStage);
+    if (front && has_front(stage)) {
+        begin_command(config::presets::kFrontStageOffset + stage);
+        const Pose pose = preset(stage, goal, true);
+        lift::set_target_cm(pose.lift_cm, lift_power_fraction);
+        arm::move_to(pose.arm_deg);
+        return;
+    }
     begin_command(stage);
     const config::presets::Stage& row = kStages[static_cast<std::size_t>(stage - 1)];
     const Pose pose = preset(stage, goal);
@@ -367,24 +381,37 @@ bool claw_closed() {
     return claw_piston.is_extended();
 }
 
-/** A stage's preset on a goal, as live tuning has left it. */
-Pose preset(int stage, Goal goal) {
-    const auto row = static_cast<std::size_t>(std::clamp(stage, 1, config::presets::kTopStage) - 1);
+/** A stage's preset on a goal, as live tuning has left it: its back preset, or with front (L1-L6) its front one. */
+Pose preset(int stage, Goal goal, bool front) {
+    const int clamped = std::clamp(stage, 1, config::presets::kTopStage);
+    const auto row = static_cast<std::size_t>(clamped - 1);
+    if (front && has_front(clamped)) {
+        return tuned_front[row][static_cast<std::size_t>(goal)];
+    }
     return tuned[row][static_cast<std::size_t>(goal)];
 }
 
 /**
  * Steps a stage's preset on a goal (until reboot) within config::driver's tuning limits, and prints the stage's row
- * for pasting into config/presets.hpp.
+ * for pasting into config/presets.hpp: its back preset, or with front (L1-L6) its front one, whose arm stays in front
+ * (kTuneFrontArmMinDeg to kTuneFrontArmMaxDeg).
  */
-void tune(int stage, Goal goal, double lift_step_cm, double arm_step_deg) {
-    const auto row = static_cast<std::size_t>(std::clamp(stage, 1, config::presets::kTopStage) - 1);
-    Pose& cell = tuned[row][static_cast<std::size_t>(goal)];
-    cell.lift_cm =
-        std::clamp(cell.lift_cm + lift_step_cm, config::driver::kTuneLiftMinCm, config::driver::kTuneLiftMaxCm);
-    cell.arm_deg =
-        std::clamp(cell.arm_deg + arm_step_deg, config::driver::kTuneArmMinDeg, config::driver::kTuneArmMaxDeg);
-    const std::array<Pose, kGoalCount>& on = tuned[row];
+void tune(int stage, Goal goal, double lift_step_cm, double arm_step_deg, bool front) {
+    namespace drv = config::driver;
+    const int clamped = std::clamp(stage, 1, config::presets::kTopStage);
+    const auto row = static_cast<std::size_t>(clamped - 1);
+    const bool use_front = front && has_front(clamped);
+    std::array<Pose, kGoalCount>& on = use_front ? tuned_front[row] : tuned[row];
+    Pose& cell = on[static_cast<std::size_t>(goal)];
+    cell.lift_cm = std::clamp(cell.lift_cm + lift_step_cm, drv::kTuneLiftMinCm, drv::kTuneLiftMaxCm);
+    cell.arm_deg = std::clamp(cell.arm_deg + arm_step_deg, use_front ? drv::kTuneFrontArmMinDeg : drv::kTuneArmMinDeg,
+                              use_front ? drv::kTuneFrontArmMaxDeg : drv::kTuneArmMaxDeg);
+    if (use_front) {
+        std::printf("FRONT L%d %s: {{{%.3f, %.1f}, {%.3f, %.1f}, {%.3f, %.1f}}},\n", static_cast<int>(row) + 1,
+                    kGoalNames[static_cast<std::size_t>(goal)], on[0].lift_cm, on[0].arm_deg, on[1].lift_cm,
+                    on[1].arm_deg, on[2].lift_cm, on[2].arm_deg);
+        return;
+    }
     std::printf("PRESET L%d %s: .on = {{{%.3f, %.1f}, {%.3f, %.1f}, {%.3f, %.1f}}},\n", static_cast<int>(row) + 1,
                 kGoalNames[static_cast<std::size_t>(goal)], on[0].lift_cm, on[0].arm_deg, on[1].lift_cm, on[1].arm_deg,
                 on[2].lift_cm, on[2].arm_deg);

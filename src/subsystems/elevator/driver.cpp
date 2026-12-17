@@ -24,7 +24,7 @@ using config::presets::kTopStage;
 // An arm target under this is on the home side, in front.
 constexpr double kFrontSideMaxDeg = 90.0;
 
-enum class ScorePhase { Idle, Opened, Raising };
+enum class ScorePhase { Idle, Opened, Raising, FrontOpened };
 
 int selected = 1;
 Goal goal_now = Goal::Alliance;
@@ -33,6 +33,7 @@ bool l1_overridden = false;
 bool lift_manual = false;
 ScorePhase score_phase = ScorePhase::Idle;
 std::uint32_t score_at_ms = 0;
+std::uint32_t l1_down_ms = 0;
 bool release_at_home = false;
 std::uint32_t home_at_ms = 0;
 int claw_seen = -1;
@@ -71,11 +72,20 @@ bool lift_arrived() {
     return std::fabs(lift::target_cm() - lift::height_cm()) < config::elevator::kLiftArrivedCm;
 }
 
-/** The lift and arm to a stage on the current goal (0: home), at the stage moves' power cap. */
-void go_to_stage(int stage) {
+/**
+ * The lift and arm to a stage on the current goal (0: home), at the stage moves' power cap; with front, to its front
+ * preset (L1-L6).
+ */
+void go_to_stage(int stage, bool front = false) {
     carry_at_ms = 0;
     lift_cap = config::presets::kStageLiftPowerFraction;
-    to_stage(std::clamp(stage, 0, kTopStage), goal_now, lift_cap);
+    to_stage(std::clamp(stage, 0, kTopStage), goal_now, lift_cap, front);
+}
+
+/** The stage whose front preset the elevator was last sent to, or 0 for none. */
+int front_stage() {
+    const int stage = stage_now();
+    return stage > config::presets::kFrontStageOffset ? stage - config::presets::kFrontStageOffset : 0;
 }
 
 /** Home after a score's raise: as go_to_stage(0), but the lift holds up until the arm is back past vertical. */
@@ -122,19 +132,31 @@ void claw_buttons() {
     }
 }
 
-/** R1 and R2 step the selected stage, unless both are held (tuning). */
+/**
+ * R1 and R2 step the selected stage, unless both are held (tuning). At a front preset the elevator follows to the new
+ * stage's front preset (L1-L6; L7 has none, so it stays).
+ */
 void select_stage(bool tuning_presets) {
+    int next = selected;
     if (!tuning_presets && pressed(controls::kStageUp) && !held(controls::kStageDown)) {
-        selected = std::min(selected + 1, kTopStage);
+        next = std::min(next + 1, kTopStage);
     }
     if (!tuning_presets && pressed(controls::kStageDown) && !held(controls::kStageUp)) {
-        selected = std::max(selected - 1, 1);
+        next = std::max(next - 1, 1);
+    }
+    if (next == selected) {
+        return;
+    }
+    selected = next;
+    const bool has_front = next <= static_cast<int>(config::presets::kFrontStages.size());
+    if (front_stage() > 0 && score_phase == ScorePhase::Idle && has_front) {
+        go_to_stage(next, true);
     }
 }
 
 /**
- * With R1 and R2 held: Up / Down step the selected stage's preset on the current goal, the right stick steps its arm,
- * and the elevator follows.
+ * With R1 and R2 held: Up / Down step the selected stage's preset on the current goal (its front preset while the
+ * elevator is at it), the right stick steps its arm, and the elevator follows.
  */
 void live_tune() {
     const std::uint32_t now = pros::millis();
@@ -147,10 +169,11 @@ void live_tune() {
     if (lift_steps == 0 && arm_steps == 0) {
         return;
     }
-    tune(selected, goal_now, lift_steps * cfg::kTuneLiftStepCm, arm_steps * cfg::kTuneArmStepDeg);
+    const bool front = front_stage() == selected;
+    tune(selected, goal_now, lift_steps * cfg::kTuneLiftStepCm, arm_steps * cfg::kTuneArmStepDeg, front);
     next_tune_ms = now + cfg::kTuneRepeatMs;
     score_phase = ScorePhase::Idle;
-    go_to_stage(selected);
+    go_to_stage(selected, front);
 }
 
 /** A homes now with the claw left as it is, and makes a held L1 do nothing until it is let go. */
@@ -164,24 +187,36 @@ void home_keep_claw_button() {
     }
 }
 
-/** Holding L1 goes to the selected stage (and follows it if it changes); letting go opens the claw to score. */
+/**
+ * L1. Held: goes to the selected stage (and follows it if it changes); letting go opens the claw to score. Tapped
+ * (let go within cfg::kTapMaxMs, L1-L6; the user, 2026-12-17): goes to the selected stage's front preset, and a tap
+ * there opens the claw to score it in front. A held move starts at the press (home is in front, so it passes the
+ * front preset on its way back and a tap only stops it short), except from a front preset, where it waits until the
+ * press counts as a hold, so a scoring tap doesn't move the arm. L7 already scores in front: there L1 is as before.
+ */
 void score_button(bool tuning_presets, std::uint32_t now) {
     bool go = held(controls::kScore);
     if (l1_overridden) {
         l1_overridden = go;
         go = false;
     }
+    if (go && !score_held) {
+        l1_down_ms = now;
+    }
+    const bool tap = selected < kTopStage && now - l1_down_ms < cfg::kTapMaxMs;
     if (tuning_presets) {
         score_held = false;
     } else if (go) {
         score_phase = ScorePhase::Idle;
         release_at_home = false;
-        if (stage_now() != selected) {
+        if (stage_now() != selected && !(tap && front_stage() > 0)) {
             go_to_stage(selected);
         }
+    } else if (score_held && tap && front_stage() != selected) {
+        go_to_stage(selected, true);
     } else if (score_held) {
         open_claw();
-        score_phase = ScorePhase::Opened;
+        score_phase = tap ? ScorePhase::FrontOpened : ScorePhase::Opened;
         score_at_ms = now;
         cancel_pending();
     }
@@ -192,7 +227,9 @@ void score_button(bool tuning_presets, std::uint32_t now) {
  * After the claw opens: config::presets::kRaiseDelayMs later the lift goes up the stage's raise, then the elevator
  * homes once the lift is up or the raise times out, the lift staying up until the arm is back past vertical
  * (home_after_score). A front stage (L7) instead goes vertical with the lift coming down, and stays there until the
- * driver homes.
+ * driver homes. A front preset's score, kRaiseDelayMs after the claw opens, homes the elevator from just off the front
+ * stop (L1-L3), but from up on the chainbar only drops the lift, the arm staying where it is until the driver homes
+ * (the user, 2026-12-17).
  */
 void advance_score(std::uint32_t now) {
     const config::presets::Stage* row = stage_row(stage_now());
@@ -213,6 +250,14 @@ void advance_score(std::uint32_t now) {
     } else if (score_phase == ScorePhase::Raising && (lift_arrived() || now - score_at_ms >= raise.timeout_ms)) {
         score_phase = ScorePhase::Idle;
         home_after_score();
+    } else if (score_phase == ScorePhase::FrontOpened && now - score_at_ms >= config::presets::kRaiseDelayMs) {
+        score_phase = ScorePhase::Idle;
+        if (arm::target_deg() < kFrontSideMaxDeg) {
+            go_to_stage(0);
+        } else {
+            begin_command(std::nullopt);
+            lift::set_target_cm(home_lift_cm(), lift_cap);
+        }
     }
 }
 
@@ -244,7 +289,9 @@ void manual_lift(bool tuning_presets) {
     }
 }
 
-/** Right cycles the goal. At a stage, the elevator goes to that stage on the new goal; elsewhere only the lift shifts.
+/**
+ * Right cycles the goal. At a stage (or its front preset), the elevator goes to that stage on the new goal; elsewhere
+ * only the lift shifts.
  */
 void goal_cycle() {
     if (!pressed(controls::kGoalCycle)) {
@@ -256,7 +303,9 @@ void goal_cycle() {
     if (lift_manual) {
         return;
     }
-    if (stage_now() > 0) {
+    if (front_stage() > 0) {
+        go_to_stage(front_stage(), true);
+    } else if (stage_now() > 0) {
         go_to_stage(stage_now());
     } else {
         lift::set_target_cm(pose().lift_cm + (new_index - old_index) * cfg::kGoalShiftCm, lift_cap);

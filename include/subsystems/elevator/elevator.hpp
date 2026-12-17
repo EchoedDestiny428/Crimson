@@ -31,7 +31,7 @@ void disable();
 
 void aim(Pose pose, const Aim& how = {});
 void home(float lift_power_fraction = 1.0f, double lower_below_arm_deg = 0.0, std::uint32_t lower_max_ms = 0);
-void to_stage(int stage, Goal goal, float lift_power_fraction);
+void to_stage(int stage, Goal goal, float lift_power_fraction, bool front = false);
 void stop();
 void begin_command(std::optional<int> stage);
 void cancel_pending();
@@ -53,8 +53,8 @@ void close_claw();
 void toggle_claw();
 bool claw_closed();
 
-Pose preset(int stage, Goal goal);
-void tune(int stage, Goal goal, double lift_step_cm, double arm_step_deg);
+Pose preset(int stage, Goal goal, bool front = false);
+void tune(int stage, Goal goal, double lift_step_cm, double arm_step_deg, bool front = false);
 
 Pose pose();
 Pose target();

@@ -1,6 +1,7 @@
 #include "display/controller_hud.hpp"
 #include "config/controls.hpp"
 #include "config/driver.hpp"
+#include "config/presets.hpp"
 #include "devices.hpp"
 #include "display/motor_temps.hpp"
 #include "subsystems/elevator/driver.hpp"
@@ -18,18 +19,42 @@ namespace elevator = subsystems::elevator;
 constexpr std::uint32_t kPrintMs = 60;
 constexpr std::array<char, elevator::kGoalCount> kGoalLetters{'A', 'N', 'C'};
 
+static_assert(config::driver::kGoalRumbles.size() == elevator::kGoalCount);
+
 std::uint32_t last_print_ms = 0;
 int line = 0;
 int last_selected = -1;
-bool buzz_pending = false;
+int last_goal = -1;
+const char* rumble_pending = nullptr;
+std::uint32_t last_rumble_ms = 0;
+
+/** Queues `pattern` (nullptr: none) for the next print slot when `value` has changed since the last look, not on the
+ * first look. */
+void rumble_on_change(int value, int& last, const char* pattern) {
+    if (value != last && last != -1 && pattern != nullptr) {
+        rumble_pending = pattern;
+    }
+    last = value;
+}
+
+/** What landing on goal `goal` from goal `before` (-1: none) buzzes: its pattern, or config::driver::kRumbleStop when
+ * it has none and `before` kept buzzing. */
+const char* goal_rumble(int goal, int before) {
+    const char* pattern = config::driver::kGoalRumbles[static_cast<std::size_t>(goal)];
+    const bool before_repeats =
+        before >= 0 && config::driver::kGoalRumbleRepeatMs[static_cast<std::size_t>(before)] > 0;
+    return pattern == nullptr && before_repeats ? config::driver::kRumbleStop : pattern;
+}
 
 }
 
 /**
  * The controller readout, one line per print slot. Line 1: lift cm and arm deg. Line 2: the claw tip height, the goal
- * and the selected stage, or while tuning the preset being tuned. Line 3: the stage being driven to and its targets,
- * or the hottest motor while one overheats. Selecting config::driver::kBuzzStage buzzes twice in the next slot (unless
- * the selection moves on first). The log-dump button (printing every log over the terminal) is commented out: Left is
+ * and the selected stage, or while tuning the preset being tuned (SETF at a front preset). Line 3: the stage being
+ * driven to (T, or F for a front preset) and its targets, or the hottest motor while one overheats. Selecting
+ * config::driver::kBuzzStage, or changing the goal (config::driver::kGoalRumbles), buzzes in the next slot; the center
+ * goal keeps buzzing while it stays selected (config::driver::kGoalRumbleRepeatMs), and leaving it sends
+ * config::driver::kRumbleStop. The log-dump button (printing every log over the terminal) is commented out: Left is
  * driver skills' takeover now (the user, 2026-12-17).
  */
 void update() {
@@ -38,19 +63,25 @@ void update() {
     // }
 
     const int selected = elevator::driver::selected_stage();
-    if (selected != last_selected) {
-        buzz_pending = selected == config::driver::kBuzzStage && last_selected != -1;
-        last_selected = selected;
-    }
+    rumble_on_change(selected, last_selected,
+                     selected == config::driver::kBuzzStage ? config::driver::kStageRumble : nullptr);
+    const int goal_index = static_cast<int>(elevator::driver::goal());
+    const auto goal_slot = static_cast<std::size_t>(goal_index);
+    rumble_on_change(goal_index, last_goal, goal_rumble(goal_index, last_goal));
 
     const std::uint32_t now = pros::millis();
     if (now - last_print_ms < kPrintMs) {
         return;
     }
     last_print_ms = now;
-    if (buzz_pending) {
-        buzz_pending = false;
-        controller.rumble("..");
+    const std::uint32_t repeat_ms = config::driver::kGoalRumbleRepeatMs[goal_slot];
+    if (rumble_pending == nullptr && repeat_ms > 0 && now - last_rumble_ms >= repeat_ms) {
+        rumble_pending = config::driver::kGoalRumbles[goal_slot];
+    }
+    if (rumble_pending != nullptr) {
+        controller.rumble(rumble_pending);
+        rumble_pending = nullptr;
+        last_rumble_ms = now;
         return;
     }
     if (line == 0) {
@@ -59,16 +90,20 @@ void update() {
     } else if (line == 1) {
         const elevator::Goal goal = elevator::driver::goal();
         if (elevator::driver::tuning()) {
-            const elevator::Pose preset = elevator::preset(selected, goal);
-            controller.print(1, 0, "SET%d L%4.1f A%5.1f", selected, preset.lift_cm, preset.arm_deg);
+            const bool front = elevator::target_stage() == config::presets::kFrontStageOffset + selected;
+            const elevator::Pose preset = elevator::preset(selected, goal, front);
+            controller.print(1, 0, "SET%s%d L%4.1f A%5.1f", front ? "F" : "", selected, preset.lift_cm,
+                             preset.arm_deg);
         } else {
             controller.print(1, 0, "tip%5.1f %c SEL%d  ", elevator::tip_cm(),
                              kGoalLetters[static_cast<std::size_t>(goal)], selected);
         }
     } else if (!motor_temps::print_warning(2)) {
         const elevator::Pose target = elevator::target();
-        controller.print(2, 0, "T%d L%4.1f A%5.1f  ", elevator::target_stage().value_or(-1), target.lift_cm,
-                         target.arm_deg);
+        const int stage = elevator::target_stage().value_or(-1);
+        const bool front = stage > config::presets::kFrontStageOffset;
+        controller.print(2, 0, "%c%d L%4.1f A%5.1f  ", front ? 'F' : 'T',
+                         front ? stage - config::presets::kFrontStageOffset : stage, target.lift_cm, target.arm_deg);
     }
     line = (line + 1) % 3;
 }
