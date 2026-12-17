@@ -42,7 +42,7 @@ void four_pin(bool mirror) {
     telemetry::mark(1010);
     pros::delay(100);
     skills::aim_score(3, Goal::Alliance, true);
-    chassis.moveToPoint(goal2.x, goal2.y, 1150, {.forwards = false, .maxSpeed = entry_speed(l3_lift_cm), .minSpeed = 1, .earlyExitRange = 8}); // red goal 2, note: starts 17.7 in from the centre, inside the 19.2 in fast exit, so all of it slow (40). The old default ran 30% fast here, then slowed it after it rode onto the goal (runs 207-213)
+    chassis.moveToPoint(goal2.x, goal2.y, 1150, {.forwards = false, .maxSpeed = entry_speed(l3_lift_cm), .minSpeed = 1, .earlyExitRange = kGoalBackInExitIn}); // red goal 2, note: starts 17.7 in from the centre, inside the 19.2 in fast exit, so all of it slow (40). The old default ran 30% fast here, then slowed it after it rode onto the goal (runs 207-213)
     skills::finish_held_aim(3, Goal::Alliance);
     chassis.waitUntilDone();
     telemetry::mark(1011);
@@ -55,7 +55,7 @@ void four_pin(bool mirror) {
     telemetry::mark(1013);
     pros::delay(150);
     elevator::aim(l4);
-    chassis.moveToPoint(goal2.x, goal2.y, 1150, {.forwards = false, .maxSpeed = entry_speed(l4.lift_cm), .minSpeed = 1, .earlyExitRange = 8}); // red goal 2, note: straight back from (96, 96), ~17.7 in, inside the 19.2 in fast exit, so all of it slow, at L4's entry speed
+    chassis.moveToPoint(goal2.x, goal2.y, 1150, {.forwards = false, .maxSpeed = entry_speed(l4.lift_cm), .minSpeed = 1, .earlyExitRange = kGoalBackInExitIn}); // red goal 2, note: straight back from (96, 96), ~17.7 in, inside the 19.2 in fast exit, so all of it slow, at L4's entry speed
     chassis.waitUntilDone();
     telemetry::mark(1014);
     chassis.setPoseFromGoal(goal2.x, goal2.y, {.distance = 7.17, .holdPower = 40});

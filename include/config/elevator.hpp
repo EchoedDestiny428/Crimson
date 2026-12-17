@@ -84,7 +84,7 @@ inline constexpr int kMoveDownPower = 89;
 // much more motor turn (lift::to_motor_deg); a height in cm is how far the lift has risen. 360 deg (the user,
 // 2026-12-16; 90, then 180 after L3 scored about 2 in low, then 315; new-new-robot measured 140). Heights from before,
 // counted from the lift's rest at power-on with the rise 130.8 deg above it, were 3.92 cm higher.
-inline constexpr double kSlackDeg = 430.0; // 430 (the user, 2026-12-17: everything higher; was 360, then 380, then 400)
+inline constexpr double kSlackDeg = 460.0; // 460 (the user, 2026-12-17: everything higher; was 360, 380, 400, 430)
 // The zero (elevator::zero_lift(), at power-on): forced down at kDownPower until it moves less than kZeroStallDeg in
 // kZeroStallMs (at most kZeroTimeoutMs), and that bottom is 0.
 inline constexpr double kZeroStallDeg = 3.0;

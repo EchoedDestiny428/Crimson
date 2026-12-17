@@ -17,6 +17,12 @@ using subsystems::elevator::Goal;
 using subsystems::elevator::Pose;
 using util::wait_until;
 
+// A goal back-in's last drive ends this far from the goal's centre (its earlyExitRange), then setPoseFromGoal's push
+// seats it at 7.17 in. 7.5 (the user, 2026-12-17; was 8): the drive carries it further in, so the slow constant-power
+// push only covers the last ~0.3 in. 6.75 everywhere (run 647) left goal 1's L3 and L4 back-ins pushing against the
+// goal for their full 1.6 s timeout and the (96, 96) L2 onto red goal 2 for ~1 s; only goal 1's L2 keeps it
+// (skills::kGoal1L2ExitIn). Under 7.17 a drive only ends if odometry reads past the seat.
+inline constexpr float kGoalBackInExitIn = 7.5f;
 // Skills runs 60 s; drop_at_deadline() drops the last pin before then.
 inline constexpr std::uint32_t kSkillsRunMs = 60000;
 // The 15 s match autons don't move before this far into the auton (the user: required; it was their opening 0.8 s

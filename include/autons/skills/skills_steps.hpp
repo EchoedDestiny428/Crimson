@@ -86,6 +86,12 @@ inline constexpr Score kSkillsL5Score = skills_score(100, true);
 // the arm to hold steady (it rocks +-3.5 deg from the impact; the user: fine). Run 549 opened 0.66-1.34 s after the
 // robot stopped. Goal 1's L3 loses kSkillsL3Score's 200 ms settle (the user's, 2026-12-04, no reason recorded).
 inline constexpr Score kSkillsLoopScore = skills_score(0, false, false);
+// Red goal 2's L5 (the second right loop) backs its last 12 in into the goal at this speed, not 35 (the user,
+// 2026-12-17: it went in too fast and the arm swung too much; a 500 ms settle before the release was tried instead).
+inline constexpr float kL5AllianceSlowSpeed = 25.0f;
+// Goal 1's L2 (the first left loop) ends its back-in 0.75 in deeper than mech::kGoalBackInExitIn (the user,
+// 2026-12-17): run 647 finished that drive in 0.6 s at 6.75 in.
+inline constexpr float kGoal1L2ExitIn = 6.75f;
 
 /**
  * When a skills-with-no-donut loop's arm aim starts, after the robot leaves the loader: so the arm is at its pose about

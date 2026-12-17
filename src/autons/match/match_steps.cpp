@@ -52,7 +52,10 @@ void score_preload(bool mirror) {
     chassis.cancelMotion();
     telemetry::mark(1002);
     chassis.moveToPoint(aim.x, aim.y, 1300,
-                        {.forwards = false, .maxSpeed = entry_speed(lift_cm), .minSpeed = 1, .earlyExitRange = 8});
+                        {.forwards = false,
+                         .maxSpeed = entry_speed(lift_cm),
+                         .minSpeed = 1,
+                         .earlyExitRange = kGoalBackInExitIn});
     chassis.waitUntilDone();
     telemetry::mark(1003);
     chassis.setPoseFromGoal(goal.x, goal.y, {.distance = 7.17});
@@ -115,7 +118,10 @@ void wall_pin_5_onto_goal_2(bool mirror) {
     telemetry::mark(1007);
     elevator::aim(l2);
     chassis.moveToPoint(goal2.x, goal2.y, 900,
-                        {.forwards = false, .maxSpeed = entry_speed(l2.lift_cm), .minSpeed = 1, .earlyExitRange = 8});
+                        {.forwards = false,
+                         .maxSpeed = entry_speed(l2.lift_cm),
+                         .minSpeed = 1,
+                         .earlyExitRange = kGoalBackInExitIn});
     chassis.waitUntilDone();
     telemetry::mark(1008);
     chassis.setPoseFromGoal(goal2.x, goal2.y, {.distance = 7.17, .holdPower = 40});
