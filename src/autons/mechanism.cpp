@@ -12,6 +12,8 @@ namespace autons::mech {
 
 namespace {
 
+constexpr std::uint32_t kFlickWaitMaxMs = 1600;
+constexpr std::uint32_t kStartTurnMs = 500;
 constexpr double kArriveLiftCm = 1.5;
 constexpr double kArriveArmDeg = 4.0;
 constexpr std::uint32_t kStillHoldMs = 80;
@@ -335,6 +337,22 @@ void raise_for_wall_pin(double arm_deg, double lift_cm) {
 /** In the background: both side toggles stroke up, down, up together, then brake. */
 void flick_side_toggles() {
     subsystems::side_toggle::flick();
+}
+
+/**
+ * The start the autons share (skills, the preload autons, default): grabs the preload and flicks both side toggles.
+ * Once they are down (and not before still_ms into the auton), it turns to turn_deg while the last stroke goes up,
+ * then returns as soon as the flick is done (kFlickWaitMaxMs at most for each). The user, 2026-12-17: up and down
+ * first, then the turn with the last up; the turn is only for the toggles, so the drive goes once they finish (was a
+ * 1 s wait). The turn starts ~0.86 s in and the drive ~1.08 s (runs 577-581).
+ */
+void toggle_start(float turn_deg, std::uint32_t still_ms) {
+    grab_now();
+    flick_side_toggles();
+    wait_until(subsystems::side_toggle::flick_down_done, kFlickWaitMaxMs);
+    wait_until([still_ms] { return pros::millis() - autons::auton_start_ms() >= still_ms; }, still_ms);
+    chassis.turnToHeading(turn_deg, kStartTurnMs);
+    wait_until(subsystems::side_toggle::flick_done, kFlickWaitMaxMs);
 }
 
 /**

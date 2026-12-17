@@ -10,15 +10,18 @@ namespace config::presets {
 
 using subsystems::elevator::Pose;
 
-// After the claw opens: the lift goes cm higher, at power_fraction of full power above L5's height, and the arm swings
-// home once the lift is up or timeout_ms passes. L5 and L6 go further so the claw clears the taller stack.
+// After the claw opens: the lift goes cm higher (neutral_extra_cm more on a neutral goal), at power_fraction of full
+// power above L5's height, and the arm swings home once the lift is up or timeout_ms passes. L5 and L6 go further so
+// the claw clears the taller stack. L6 on a neutral goal goes 5 cm further (the user, 2026-12-17), so 31 cm; its
+// timeout 950 (was 800) leaves the ~0.9 s that takes at the lift's ~35 cm/s.
 struct Raise {
     double cm;
     std::uint32_t timeout_ms;
     float power_fraction;
+    double neutral_extra_cm = 0.0;
 };
 inline constexpr Raise kRaise{11.0, 200, 0.75f};
-inline constexpr Raise kHighRaise{26.0, 800, 0.90f};
+inline constexpr Raise kHighRaise{26.0, 950, 0.90f, 5.0};
 
 struct Stage {
     // Where the lift and arm go on each goal, in Goal order: alliance, neutral, center.

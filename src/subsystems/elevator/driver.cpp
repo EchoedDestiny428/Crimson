@@ -78,6 +78,13 @@ void go_to_stage(int stage) {
     to_stage(std::clamp(stage, 0, kTopStage), goal_now, lift_cap);
 }
 
+/** Home after a score's raise: as go_to_stage(0), but the lift holds up until the arm is back past vertical. */
+void home_after_score() {
+    carry_at_ms = 0;
+    lift_cap = config::presets::kStageLiftPowerFraction;
+    home(lift_cap, config::elevator::kArmVerticalDeg, cfg::kScoreLowerMaxMs);
+}
+
 /** After a clamp: lifts to the carry height if the lift is headed lower, remembering where it was headed. */
 void lift_off_floor() {
     const double before = lift::target_cm();
@@ -183,8 +190,9 @@ void score_button(bool tuning_presets, std::uint32_t now) {
 
 /**
  * After the claw opens: config::presets::kRaiseDelayMs later the lift goes up the stage's raise, then the elevator
- * homes once the lift is up or the raise times out. A front stage (L7) instead goes vertical with the lift coming down,
- * and stays there until the driver homes.
+ * homes once the lift is up or the raise times out, the lift staying up until the arm is back past vertical
+ * (home_after_score). A front stage (L7) instead goes vertical with the lift coming down, and stays there until the
+ * driver homes.
  */
 void advance_score(std::uint32_t now) {
     const config::presets::Stage* row = stage_row(stage_now());
@@ -197,13 +205,14 @@ void advance_score(std::uint32_t now) {
             score_phase = ScorePhase::Idle;
         } else {
             lift_cap = raise.power_fraction;
-            lift::set_target_cm(lift::target_cm() + raise.cm, lift_cap);
+            const double extra_cm = goal_now == Goal::Neutral ? raise.neutral_extra_cm : 0.0;
+            lift::set_target_cm(lift::target_cm() + raise.cm + extra_cm, lift_cap);
             score_phase = ScorePhase::Raising;
             score_at_ms = now;
         }
     } else if (score_phase == ScorePhase::Raising && (lift_arrived() || now - score_at_ms >= raise.timeout_ms)) {
         score_phase = ScorePhase::Idle;
-        go_to_stage(0);
+        home_after_score();
     }
 }
 

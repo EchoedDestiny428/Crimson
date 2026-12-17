@@ -19,6 +19,9 @@ using util::wait_until;
 
 // Skills runs 60 s; drop_at_deadline() drops the last pin before then.
 inline constexpr std::uint32_t kSkillsRunMs = 60000;
+// The 15 s match autons don't move before this far into the auton (the user: required; it was their opening 0.8 s
+// wait). toggle_start() holds its turn until then.
+inline constexpr std::uint32_t kMatchStillMs = 800;
 
 // score(): the claw stays open this long before the arm moves.
 inline constexpr std::uint32_t kDropMs = 100;
@@ -110,6 +113,7 @@ void release_when_arrived();
 
 void raise_for_wall_pin(double arm_deg = kWallPinArmDeg, double lift_cm = 0.0);
 void flick_side_toggles();
+void toggle_start(float turn_deg, std::uint32_t still_ms = 0);
 void drop_at_deadline(std::uint32_t end_ms);
 
 double preload_lift_cm(Goal goal);

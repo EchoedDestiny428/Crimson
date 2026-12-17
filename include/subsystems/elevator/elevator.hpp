@@ -30,7 +30,7 @@ void enable();
 void disable();
 
 void aim(Pose pose, const Aim& how = {});
-void home(float lift_power_fraction = 1.0f);
+void home(float lift_power_fraction = 1.0f, double lower_below_arm_deg = 0.0, std::uint32_t lower_max_ms = 0);
 void to_stage(int stage, Goal goal, float lift_power_fraction);
 void stop();
 void begin_command(std::optional<int> stage);

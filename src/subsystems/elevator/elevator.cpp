@@ -187,13 +187,19 @@ void aim(Pose pose, const Aim& how) {
 
 /**
  * Home, the intake pose: the arm swings to cfg::kHomeArmDeg and is pushed onto its hard stop (re-zeroing it), and the
- * lift goes to home_lift_cm(). Returns at once.
+ * lift goes to home_lift_cm(). With lower_below_arm_deg, the lift holds where it is until the arm is back under that
+ * angle (lower_max_ms at most), so the claw can't come down on a stack the arm is still over. Returns at once.
  */
-void home(float lift_power_fraction) {
+void home(float lift_power_fraction, double lower_below_arm_deg, std::uint32_t lower_max_ms) {
     const std::lock_guard lock(mutex);
     begin_command(0);
-    lift::set_target_cm(home_lift_cm(), lift_power_fraction);
     arm::home(cfg::kHomeArmDeg);
+    const auto lower = [lift_power_fraction] { lift::set_target_cm(home_lift_cm(), lift_power_fraction); };
+    if (lower_below_arm_deg > 0.0) {
+        when([lower_below_arm_deg] { return !(pose().arm_deg >= lower_below_arm_deg); }, lower, lower_max_ms, true);
+        return;
+    }
+    lower();
 }
 
 /**

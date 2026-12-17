@@ -21,6 +21,10 @@ inline constexpr double kClampStillThereCm = 0.9;
 inline constexpr std::uint32_t kCarryDelayMs = 500;
 // B homes, then opens the claw once the arm is on the hard stop and the lift is home, or after this long.
 inline constexpr std::uint32_t kHomeReleaseTimeoutMs = 2000;
+// After a score's raise, the elevator homes with the lift held up until the arm is back past vertical
+// (config::elevator::kArmVerticalDeg), at most this long (the user, 2026-12-17: the lift may only drop once the arm
+// reaches 180).
+inline constexpr std::uint32_t kScoreLowerMaxMs = 1500;
 // Right cycles the goal (alliance, neutral, center). Away from a stage it only shifts the lift, this much per goal.
 inline constexpr double kGoalShiftCm = 7.0;
 // Manual lift power: full up; down is capped by config::elevator::lift::kDownPower.

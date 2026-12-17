@@ -19,11 +19,7 @@ lemlib::Pose start_pose() { return {135, 72, -90}; }
 
 // skills-no-donut/start
 void skills_no_donut_start() {
-    grab_now();
-    flick_side_toggles();
-    wait_until(subsystems::side_toggle::flick_down_done, 1600); // up and down first, then the turn with the last up (the user, 2026-12-17)
-    chassis.turnToHeading(-100, 500);
-    wait_until(subsystems::side_toggle::flick_done, 1600); // the turn is only for the toggles: go as soon as they finish (the user, 2026-12-17; was a 1 s wait)
+    toggle_start(-100);
     telemetry::mark(1001);
     swing_preload(preload_lift_cm(Goal::Neutral) + kSkillsPreloadRaiseCm);
     chassis.moveToPoint(120.5, 48.8, 550, {.forwards = false, .maxSpeed = 100}); // goal 1, note: skills-no-donut (2026-12-15): back into goal 1a and score the preload seated: no donut. Aimed 1 in short of the goal's centre along the approach from the start (2026-12-17, the user: it overshot the goal)
