@@ -49,7 +49,7 @@ void skills_no_donut_start() {
     telemetry::mark(1012);
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
-    chassis.moveToPose(135.3, 16.5, 0, 950); // claw on red left loader (141.6, 14.75), biased 0.75 in +y to enter it (the user, 2026-12-17; was 15.75), note: skills-no-donut (2026-12-15): into the left loader, square, after turning to face it at (110, 17)
+    chassis.moveToPose(135.3, 14.5, 0, 950); // claw on red left loader (141.6, 13.75; every left-loader spot 1 in lower, the user 2026-12-17: it was 14.75), biased 1.75 in +y to enter it (the user, 2026-12-17; 15.75, then 16.5, now 1 in lower with the loader), note: skills-no-donut (2026-12-15): into the left loader, square, after turning to face it at (110, 17)
     telemetry::mark(1013);
     chassis.waitUntilDone();
     telemetry::mark(1014);
@@ -60,7 +60,8 @@ void skills_no_donut_start() {
 }
 
 // skills-no-donut/left loop
-void skills_no_donut_left_loop(int level, std::uint32_t lift_delay_ms) {
+void skills_no_donut_left_loop(int level, std::uint32_t lift_delay_ms,
+                               double grab_lift_cm = config::elevator::kRestLiftCm) {
     chassis.moveToPoint(120, 48, 1600, {.forwards = false, .maxSpeed = kLoaderExitSpeed, .minSpeed = 1, .earlyExitRange = 19.2}); // goal 1, exits 12 in short of the stack (seated 7.17 in from the centre; was 10) into the slow move (the user, 2026-12-17). Note: Slowdown 0.5 at 30/127 (was 0.4 at 40): in runs 149/150 the robot reached goal 1a ~1.3 s after leaving the loader at 13-19 in/s with the arm still swinging, and wobbled (the user: "we hit the goal a bit too fast"); this arrives ~0.4 s later and gentler, after the arm has settled. Timeout 1600 (was 1200) so the slower slow part (~1.2 s) isn't cut short. No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
     telemetry::mark(2001);
     aim_score_after(level, Goal::Neutral, loop_aim_ms(level, Goal::Neutral), true);
@@ -93,17 +94,17 @@ void skills_no_donut_left_loop(int level, std::uint32_t lift_delay_ms) {
     } else {
         score(kSkillsLoopScore);
     }
-    chassis.moveToPoint(125.9, 16.25, 1400, {.minSpeed = 1, .earlyExitRange = 1.5}); // note: aimed at y 16.25 (2026-12-17, the user: it overshot leaving goal 1; it came to rest at y 13.5-14.1 aiming at 15, runs 543-548), so it rests near 15. Ends within 1.5 in, then the 150 ms settle so it is at rest before the turn (2026-12-17: stopping fully, it coasted ~1.2 in past, never met LemLib's exit and sat ~0.35 s to the 1.4 s timeout every loop, run 547; ending 2.5 in early before, loop 3 of run 541 rolled into the turn and hit the loader at 6 deg); turn timeout 700 (was 350: in run 540 it cut a slow-starting turn at 13 deg while still spinning, and the grab came in at 8.6 deg). y 14 (was 13, 2026-12-04): it settled 0.6-0.7 in past in run 170.
+    chassis.moveToPoint(125.9, 14.25, 1400, {.minSpeed = 1, .earlyExitRange = 1.5}); // note: aimed at y 15.25, 1 in lower with the left loader (the user, 2026-12-17; was 16.25). Aimed at y 16.25 (2026-12-17, the user: it overshot leaving goal 1; it came to rest at y 13.5-14.1 aiming at 15, runs 543-548), so it rests near 15. Ends within 1.5 in, then the 150 ms settle so it is at rest before the turn (2026-12-17: stopping fully, it coasted ~1.2 in past, never met LemLib's exit and sat ~0.35 s to the 1.4 s timeout every loop, run 547; ending 2.5 in early before, loop 3 of run 541 rolled into the turn and hit the loader at 6 deg); turn timeout 700 (was 350: in run 540 it cut a slow-starting turn at 13 deg while still spinning, and the grab came in at 8.6 deg). y 14 (was 13, 2026-12-04): it settled 0.6-0.7 in past in run 170.
     telemetry::mark(2007);
     chassis.waitUntilDone();
     telemetry::mark(2008);
     wait_claw_low();
-    lift_to(config::elevator::kRestLiftCm);
+    lift_to(grab_lift_cm);
     pros::delay(150);
     telemetry::mark(2009);
     chassis.turnToHeading(0, 700, {.minSpeed = 1, .earlyExitRange = 3});
     telemetry::mark(2010);
-    chassis.moveToPose(135.3, 14.75, 0, 650); // claw on red left loader (141.6, 14.75), note: Loader drive cut at 650 ms, about 5 in out (runs 31/34: 5 in out at 0.59-0.60 s), then chassis.pushUntilStopped at 45/127 finishes it. Before, LemLib crept the last inches to the timeout. Wait 100 ms for the claw grab (was 250; the user, 2026-12-01).
+    chassis.moveToPose(135.3, 12.75, 0, 650); // claw on red left loader (141.6, 13.75; 1 in lower, the user 2026-12-17: it was 14.75), note: Loader drive cut at 650 ms, about 5 in out (runs 31/34: 5 in out at 0.59-0.60 s), then chassis.pushUntilStopped at 45/127 finishes it. Before, LemLib crept the last inches to the timeout. Wait 100 ms for the claw grab (was 250; the user, 2026-12-01).
     telemetry::mark(2011);
     chassis.waitUntilDone();
     telemetry::mark(2012);
@@ -139,7 +140,7 @@ void skills_no_donut_transition() {
     wait_until(preload_ready, 800);
     telemetry::mark(3011);
     slam_preload();
-    score(Score{.drop_ms = 200, .lower_below_arm_deg = 0.0, .settle_ms = 100, .wait_ready = false}); // as kSkillsSlammedScore, but 200 ms after the release before the arm and lift move (the user, 2026-12-17)
+    score(Score{.drop_ms = 500, .lower_below_arm_deg = 0.0, .settle_ms = 100, .wait_ready = false}); // note: as kSkillsSlammedScore, but 500 ms after the release before the arm homes and the robot leaves (the user, 2026-12-17: the single pin on the alliance goal waits 0.5 s before leaving; was 200). as kSkillsSlammedScore, but 200 ms after the release before the arm and lift move (the user, 2026-12-17)
     {
         const lemlib::Pose at = chassis.getPose();
         const float h = lemlib::degToRad(at.theta);
@@ -194,14 +195,14 @@ void skills_no_donut_transition() {
     score(free_pin_2);
     wait_arm_forward();
     drive_straight(4.0f, 600);
-    chassis.moveToPoint(118.3, 129.4, 1500, {.minSpeed = 1, .earlyExitRange = 1.5});
+    chassis.moveToPoint(118.3, 128.9, 1500, {.minSpeed = 1, .earlyExitRange = 1.5}); // note: y 128.9, 0.5 in lower with the right loader (the user, 2026-12-17; was 129.4)
     telemetry::mark(3029);
     chassis.waitUntilDone();
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
     pros::delay(150);
     chassis.turnToHeading(-20, 900, {.minSpeed = 1, .earlyExitRange = 3});
-    chassis.moveToPose(135.3, 133.5, 0, 880); // claw on red right loader (141.6, 133.5)
+    chassis.moveToPose(135.3, 133, 0, 880); // claw on red right loader (141.6, 133), note: every right-loader spot 0.5 in lower (the user, 2026-12-17; was 133.5)
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 45, 550);
     pull_off_loader(kLoaderLiftDelayMs);
@@ -209,7 +210,7 @@ void skills_no_donut_transition() {
 }
 
 // skills-no-donut/right loop
-void skills_no_donut_right_loop(int level) {
+void skills_no_donut_right_loop(int level, double grab_lift_cm = config::elevator::kRestLiftCm) {
     chassis.moveToPoint(120, 96, 1600, {.forwards = false, .maxSpeed = kLoaderExitSpeed, .minSpeed = 1, .earlyExitRange = 19.2}); // red goal 2, exits 12 in short of the stack (was 10) into the slow move, as the left loop (the user, 2026-12-17). Note: Slowdown 0.5 at 30/127 (was 0.4 at 40), timeout 1600, as the left loops (run 152): in run 159 the robot reached goal 2 ~1.1-1.3 s after leaving the loader with the arm still swinging (56 rpm), and the claw opened 810 / 470 ms after the reset (the user: "large delay on the first right-loop pin"); this arrives ~0.4 s later, after the arm has settled. No 250 ms wait after the score (2026-12-01, the user): the arm's score() already waits for a steady arm and drops the pin.
     telemetry::mark(4001);
     aim_score_after(level, Goal::Alliance, loop_aim_ms(level, Goal::Alliance), true);
@@ -240,17 +241,17 @@ void skills_no_donut_right_loop(int level) {
     if (level == 6) {
         return; // the last loop: no reload, run() goes straight to mid from here (the user, 2026-12-17)
     }
-    chassis.moveToPoint(118.3, 129.4, 1500, {.minSpeed = 1, .earlyExitRange = 1.5}); // note: ends within 1.5 in, then the 150 ms settle before the turn (2026-12-17: stopping fully it sat ~0.3 s at rest each visit, run 547). Aimed at y 129.4 because it coasts ~1 in toward the wall and lands near 130.4, keeping the turn ~3 in off the wall (run 443: 1.8 in past, the corner on the wall)
+    chassis.moveToPoint(118.3, 128.9, 1500, {.minSpeed = 1, .earlyExitRange = 1.5}); // note: y 128.9, 0.5 in lower with the right loader (the user, 2026-12-17; was 129.4). Ends within 1.5 in, then the 150 ms settle before the turn (2026-12-17: stopping fully it sat ~0.3 s at rest each visit, run 547). Aimed at y 129.4 because it coasts ~1 in toward the wall and lands near 130.4, keeping the turn ~3 in off the wall (run 443: 1.8 in past, the corner on the wall)
     telemetry::mark(4007);
     chassis.waitUntilDone();
     telemetry::mark(4008);
     wait_claw_low();
-    lift_to(config::elevator::kRestLiftCm);
+    lift_to(grab_lift_cm);
     telemetry::mark(4009);
     pros::delay(150);
     chassis.turnToHeading(-20, 900, {.minSpeed = 1, .earlyExitRange = 3});
     telemetry::mark(4010);
-    chassis.moveToPose(135.3, 133.5, 0, 880); // claw on red right loader (141.6, 133.5)
+    chassis.moveToPose(135.3, 133, 0, 880); // claw on red right loader (141.6, 133), note: every right-loader spot 0.5 in lower (the user, 2026-12-17; was 133.5)
     telemetry::mark(4011);
     chassis.waitUntilDone();
     telemetry::mark(4012);
@@ -333,21 +334,23 @@ void skills_no_donut_ending() {
 // 5 in skills, so a 6th pin there would not count), in one back-in from the loader between red goals 2 and 3 (the free
 // pins took the (96, 96) and (120, 120) cups). Backed onto goal 0 it is parked, even if the score misses. Route from
 // PointWeaver: ~2.5 s of driving and ~0.8 s to the claw opening, so it lands before 60 s if right loop 2 ends by
-// ~56.5 s.
+// ~56.5 s. The pin rides kMidPinRaiseCm (2 in) over the center preload height and is slammed onto the post before the
+// claw opens (kSkillsSlammedScore), as red goal 2's preload (the user, 2026-12-17; it scored with kSkillsPreloadScore).
 void skills_no_donut_mid() {
-    swing_slam_after(kSlamSwingDelayMs);
+    swing_slam_after(kSlamSwingDelayMs, kMidPinRaiseCm);
     chassis.moveToPoint(107.5, 106.5, 1500, {.forwards = false, .maxSpeed = 100, .minSpeed = 60, .earlyExitRange = 4}); // note: midway between red goals 2 and 3: aimed straight at goal 0 from the pull-off pose, the turn off the loader swings it ~2.9 in from goal 3; through here the gaps are 6.3 in each side, for 0.05 s
     telemetry::mark(6001);
     chassis.moveToPoint(72, 72, 1500, {.forwards = false, .maxSpeed = 100, .minSpeed = 1, .earlyExitRange = 25}); // goal 0, note: fast until 25 in from its centre (~18 in short of the seat): braking from 100 to the centre preload's entry speed needs more room than the loops' 70 to 35 in 12 in. 100 as the start's and transition's preload back-ins
     telemetry::mark(6002);
-    chassis.moveToPoint(72, 72, 1200, {.forwards = false, .maxSpeed = entry_speed(preload_lift_cm(Goal::Center)), .minSpeed = 1, .earlyExitRange = 8}); // goal 0, note: the last ~18 in at the centre preload's entry speed (~55)
+    chassis.moveToPoint(72, 72, 1200, {.forwards = false, .maxSpeed = entry_speed(preload_lift_cm(Goal::Center) + kMidPinRaiseCm), .minSpeed = 1, .earlyExitRange = 8}); // goal 0, note: the last ~18 in at the centre preload's entry speed (~55)
     telemetry::mark(6003);
     chassis.waitUntilDone();
     telemetry::mark(6004);
     chassis.setPoseFromGoal(72, 72, {.distance = 7.17});
     telemetry::mark(6005);
     wait_until(preload_ready, 800);
-    score(kSkillsPreloadScore);
+    slam_preload();
+    score(kSkillsSlammedScore);
 }
 
 // The route. Kept uncalled: skills_no_donut_ending() (goal 0 then the (48, 48) and (24, 24) cups onto it) and
@@ -359,10 +362,10 @@ void run() {
     skills_no_donut_start();
     skills_no_donut_left_loop(2, kLoaderLiftDelayMs);
     skills_no_donut_left_loop(3, kLoaderLiftDelayMs);
-    skills_no_donut_left_loop(4, kGoal2PinLiftDelayMs);
+    skills_no_donut_left_loop(4, kGoal2PinLiftDelayMs, kLastLoopGrabLiftCm);
     skills_no_donut_transition();
     skills_no_donut_right_loop(4);
-    skills_no_donut_right_loop(5);
+    skills_no_donut_right_loop(5, kLastLoopGrabLiftCm);
     skills_no_donut_mid();
 }
 

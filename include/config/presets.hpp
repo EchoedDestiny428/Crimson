@@ -43,7 +43,8 @@ struct Stage {
 // 0.5 in more. L3 on the neutral goal (goal 1) is the lift at 0 and the arm at L4-L6's 219.3, the user's pose, not
 // the alliance height plus the riser. Then the arm at 222 wherever it was 219.3, neutral L3-L6 and alliance L4-L6
 // up 0.75 in; L1 and L2 on every goal and alliance L3 (the low-angle scores) 1 in more. Then L4 and L5 up 0.5 in
-// (1.27 cm) on every goal (2026-12-17). Before that, the following.
+// (1.27 cm) on every goal (2026-12-17); then alliance L2 0.5 in lower (1.27 cm; 23.83 -> 22.56; the user,
+// 2026-12-17, alliance only). Before that, the following.
 // Lift heights are real heights (config::elevator::lift::kSlackDeg): each is 3.92 cm under its 2026-12-12 value,
 // which counted from the lift's rest at power-on with the rise 130.8 deg above it.
 // L1-L6 (2026-12-12): the alliance column is from the bench stack run (run 321), in lift motor degrees over where the
@@ -56,7 +57,7 @@ struct Stage {
 // clang-format off
 inline constexpr std::array<Stage, 7> kStages{{
     {.on = {{{7.49, 315.0}, {12.48, 315.0}, {16.51, 315.0}}}, .raise = kRaise, .slow_finish = true}, // placeholder: N C
-    {.on = {{{23.83, 315.0}, {28.81, 315.0}, {34.76, 315.0}}}, .raise = kRaise},                    // placeholder: N C
+    {.on = {{{22.56, 315.0}, {28.81, 315.0}, {34.76, 315.0}}}, .raise = kRaise},                    // placeholder: N C
     {.on = {{{38.95, 315.0}, {1.91, 222.0}, {47.34, 315.0}}}, .raise = kRaise, .via_vertical = true},  // placeholder: C
     {.on = {{{13.75, 222.0}, {18.73, 222.0}, {22.77, 222.0}}}, .raise = kRaise},                    // placeholder: N C
     {.on = {{{31.36, 222.0}, {36.35, 222.0}, {40.38, 222.0}}}, .raise = kRaise},                    // placeholder: N C

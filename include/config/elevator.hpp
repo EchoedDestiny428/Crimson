@@ -37,7 +37,8 @@ inline constexpr double kLiftArrivedCm = 1.5;
 // The lift's two pickup heights, real heights over the slack, shared by driver control and the autons (the user,
 // 2026-12-16): kRestLiftCm, where it waits before a grab (home with the claw open, the approach to a loader or a free
 // pin), and kCarryLiftCm, where it lifts a grabbed piece (the clamp, holding a piece at home, after an auton grab).
-inline constexpr double kRestLiftCm = 3.5;
+// Rest 4.5 (the user, 2026-12-17; was 3.5).
+inline constexpr double kRestLiftCm = 4.5;
 inline constexpr double kCarryLiftCm = 8.5;
 // While the claw holds a piece and the arm is below kFloorClearDeg, a swing to a pose whose lift is under kCarryLiftCm
 // holds the lift there until the arm passes kFloorClearDeg (at most kFloorClearMaxMs), so the piece doesn't drag on the

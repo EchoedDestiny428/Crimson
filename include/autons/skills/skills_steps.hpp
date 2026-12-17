@@ -18,6 +18,9 @@ using mech::Score;
 inline constexpr std::uint32_t kLeaveLoaderMs = 800;
 inline constexpr std::uint32_t kWallPinAimDelayMs = 500;
 inline constexpr std::uint32_t kSlamSwingDelayMs = 350;
+// Skills' last pin, onto goal 0 (skills_no_donut_mid), is carried this much over the center preload height, then
+// slammed down onto the post before the claw opens (the user, 2026-12-17).
+inline constexpr double kMidPinRaiseCm = util::in_to_cm(2.0);
 // The claw's bite on a loader pin.
 inline constexpr std::uint32_t kLoaderGripMs = 150;
 // A loader grab (skills with no donut, the user 2026-12-16; pull_off_loader): after the push the claw closes and the
@@ -25,6 +28,10 @@ inline constexpr std::uint32_t kLoaderGripMs = 150;
 // the claw wraps around the loader; kLoaderLiftDelayMs after the close (kGoal2PinLiftDelayMs for the pin it carries
 // to red goal 2) the lift goes up to config::elevator::kCarryLiftCm.
 inline constexpr std::uint32_t kLoaderLiftDelayMs = 250;
+// Each side's last loader grab (left loop 4's pin, carried to red goal 2 in the transition, and right loop 5's,
+// carried to goal 0) is with the lift all the way down (the user, 2026-12-17), not at config::elevator::kRestLiftCm as
+// the other grabs.
+inline constexpr double kLastLoopGrabLiftCm = 0.0;
 inline constexpr std::uint32_t kGoal2PinLiftDelayMs = 750;
 inline constexpr float kLoaderBackOffIn = 2.0f;
 inline constexpr float kLoaderBackOffSpeed = 25.0f;
@@ -38,7 +45,7 @@ inline constexpr float kLoaderExitSpeed = 70.0f;
 // The arm homes once the robot drives below this y.
 inline constexpr float kHomeBelowY = 30.0f;
 // The preloads go this much over mechanism's preload height.
-inline constexpr double kSkillsPreloadRaiseCm = util::in_to_cm(0.5) + 5.5; // 1 cm more, then 5 more, then 1.5 less (the user, 2026-12-17)
+inline constexpr double kSkillsPreloadRaiseCm = util::in_to_cm(0.5) + 6.5; // 1 cm more, then 5 more, then 1.5 less (the user, 2026-12-17)
 // The arm's angle for a skills wall pin. (A loader pin is grabbed at config::elevator::kRestLiftCm.)
 inline constexpr double kSkillsWallPinArmDeg = 37.5;
 // Where a parking score leaves the arm.
@@ -122,8 +129,9 @@ inline constexpr Score kSkillsSlammedScore{
 // The neutral preload's slam starts kNeutralSlamAtMs into the goal-1 back-in's slow part, in the background
 // (slam_preload_after), about 0.1 s before it used to start after the goal reset: the slow part takes ~540 ms and the
 // reset ~200 ms more (runs 543-548). The user, 2026-12-17: the lift's string slack bounces with the landing's
-// momentum, so slamming a little earlier catches it; 0.4 s earlier (400) was too much (run 549).
-inline constexpr std::uint32_t kNeutralSlamAtMs = 640;
+// momentum, so slamming a little earlier catches it; 0.4 s earlier (400) was too much (run 549). Then 0.5 s later
+// (the user, 2026-12-17: it slammed too early; was 640), so ~0.4 s after the goal reset instead of ~0.1 s before it.
+inline constexpr std::uint32_t kNeutralSlamAtMs = 1140;
 // The free pins' claw drives stop kFreePinShortIn short of the pin (free_pin_reach; the user, 2026-12-17: both
 // overshot ~5 in, and odometry came back ~3 in behind after the (96, 96) leg).
 inline constexpr float kFreePinShortIn = 4.0f;
@@ -133,7 +141,7 @@ void aim_score(int level, Goal goal, bool hold_low = false);
 void aim_score_after(int level, Goal goal, std::uint32_t delay_ms, bool hold_low = false);
 void finish_held_aim(int level, Goal goal);
 void aim_wall_pin_after(int level, Goal goal, std::uint32_t delay_ms);
-void swing_slam_after(std::uint32_t delay_ms);
+void swing_slam_after(std::uint32_t delay_ms, double raise_cm = 0.0);
 void pull_off_loader(std::uint32_t lift_delay_ms);
 float free_pin_reach();
 

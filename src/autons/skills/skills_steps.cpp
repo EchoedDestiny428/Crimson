@@ -66,9 +66,11 @@ void aim_wall_pin_after(int level, Goal goal, std::uint32_t delay_ms) {
     mech::after(delay_ms, [pose] { elevator::aim(pose); });
 }
 
-/** The center preload's swing onto the back stop, delay_ms from now, in the background. */
-void swing_slam_after(std::uint32_t delay_ms) {
-    mech::after(delay_ms, [] { elevator::aim({mech::preload_lift_cm(Goal::Center), 0.0}, mech::kBackStopSwing); });
+/** The center preload's swing onto the back stop, raise_cm over its height, delay_ms from now, in the background. */
+void swing_slam_after(std::uint32_t delay_ms, double raise_cm) {
+    mech::after(delay_ms, [raise_cm] {
+        elevator::aim({mech::preload_lift_cm(Goal::Center) + raise_cm, 0.0}, mech::kBackStopSwing);
+    });
 }
 
 /**
