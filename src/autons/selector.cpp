@@ -22,8 +22,8 @@ struct Routine {
 };
 
 // Every routine on the selector, in screen order: skills and skills with no donuts, PointWeaver's 15 s match auton and
-// its mirror (red goal 3's side), the preload-only match auton onto red goal 2 and its mirror onto red goal 3, the
-// donut bench on red goal 2 (settings A-E) and on goal 1 (settings A, C, E), and none.
+// its mirror (red goal 3's side), the preload-only match auton and its mirror, the secondary match auton (red goal 2
+// and goal 1) and its mirror, the donut bench on red goal 2 (settings A-E) and on goal 1 (settings A, C, E), and none.
 constexpr std::array kRoutines{
     // Routine{"Skills", skills::setup, skills::run},
     Routine{"Skills no donut", skills::no_donut::setup, skills::no_donut::run},
@@ -31,6 +31,8 @@ constexpr std::array kRoutines{
     Routine{"Default mirror", match::default_match::setup_mirror, match::default_match::run_mirror},
     Routine{"Preload", match::preload::setup, match::preload::run},
     Routine{"Preload mirror", match::preload::setup_mirror, match::preload::run_mirror},
+    Routine{"Secondary", match::secondary::setup, match::secondary::run},
+    Routine{"Secondary mirror", match::secondary::setup_mirror, match::secondary::run_mirror},
     // Routine{"Donut bench", donut_bench::setup, donut_bench::run},
     // Routine{"Donut bench 1", donut_bench::setup_1, donut_bench::run_1},
     Routine{"None", nullptr, nullptr},
