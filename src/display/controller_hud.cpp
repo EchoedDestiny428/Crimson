@@ -29,12 +29,13 @@ bool buzz_pending = false;
  * The controller readout, one line per print slot. Line 1: lift cm and arm deg. Line 2: the claw tip height, the goal
  * and the selected stage, or while tuning the preset being tuned. Line 3: the stage being driven to and its targets,
  * or the hottest motor while one overheats. Selecting config::driver::kBuzzStage buzzes twice in the next slot (unless
- * the selection moves on first). The log-dump button prints every log over the terminal.
+ * the selection moves on first). The log-dump button (printing every log over the terminal) is commented out: Left is
+ * driver skills' takeover now (the user, 2026-12-17).
  */
 void update() {
-    if (controller.get_digital_new_press(config::controls::kLogDump)) {
-        logger.dump();
-    }
+    // if (controller.get_digital_new_press(config::controls::kLogDump)) {
+    //     logger.dump();
+    // }
 
     const int selected = elevator::driver::selected_stage();
     if (selected != last_selected) {

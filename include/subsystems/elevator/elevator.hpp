@@ -35,6 +35,7 @@ void to_stage(int stage, Goal goal, float lift_power_fraction);
 void stop();
 void begin_command(std::optional<int> stage);
 void cancel_pending();
+void clear_pending();
 void when(std::function<bool()> ready, std::function<void()> action, std::uint32_t timeout_ms, bool cancel_on_command);
 bool settled();
 bool wait_steady();

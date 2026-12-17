@@ -43,6 +43,8 @@ constexpr std::uint32_t kSlamStallMs = 100;
 constexpr std::uint32_t kPollMs = 10;
 
 std::atomic<bool> slamming{false};
+// Counts stop_auton() calls, so background steps started before one (the deadline, a delayed slam) do nothing.
+std::atomic<std::uint32_t> auton_stops{0};
 
 /** kGripMs after a grab: the lift up to the swing carry height if the arm is still low and the lift is under it. */
 void carry_after_grip() {
@@ -358,17 +360,24 @@ void toggle_start(float turn_deg, std::uint32_t still_ms) {
 /**
  * In the background, timed from the auton's start: kHoldBeforeEndMs before end_ms the lift and arm stop and hold
  * (cancelling any wait or swing), and kDropBeforeEndMs before it the claw opens, so the last pin drops wherever the run
- * has got to.
+ * has got to. Neither happens after a stop_auton().
  */
 void drop_at_deadline(std::uint32_t end_ms) {
-    pros::Task task([end_ms] {
+    const std::uint32_t stops = auton_stops;
+    pros::Task task([end_ms, stops] {
         std::uint32_t wake = autons::auton_start_ms();
         if (wake == 0) {
             wake = pros::millis();
         }
         pros::Task::delay_until(&wake, end_ms - kHoldBeforeEndMs);
+        if (auton_stops != stops) {
+            return;
+        }
         elevator::stop();
         pros::Task::delay_until(&wake, kHoldBeforeEndMs - kDropBeforeEndMs);
+        if (auton_stops != stops) {
+            return;
+        }
         elevator::open_claw();
     });
 }
@@ -439,14 +448,30 @@ void slam_preload() {
 
 /**
  * slam_preload() delay_ms from now, in the background. It counts as slamming from the call, so a score() that starts
- * before the slam does still waits for it before the claw opens.
+ * before the slam does still waits for it before the claw opens. Not after a stop_auton().
  */
 void slam_preload_after(std::uint32_t delay_ms) {
     slamming = true;
-    pros::Task task([delay_ms] {
+    const std::uint32_t stops = auton_stops;
+    pros::Task task([delay_ms, stops] {
         pros::delay(delay_ms);
-        slam_preload();
+        if (auton_stops == stops) {
+            slam_preload();
+        }
     });
+}
+
+/**
+ * Stops an auton part-way (driver skills' takeover, after its task is removed): cancels the drive's motions, keeps
+ * any drop_at_deadline() or slam_preload_after() still waiting from acting, clears the elevator's pending steps (a
+ * slam's end too), and stops the lift and arm where they are.
+ */
+void stop_auton() {
+    ++auton_stops;
+    chassis.cancelAllMotions();
+    elevator::clear_pending();
+    slamming = false;
+    elevator::stop();
 }
 
 }

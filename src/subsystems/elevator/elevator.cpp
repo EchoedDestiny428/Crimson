@@ -246,6 +246,12 @@ void begin_command(std::optional<int> stage) {
     cancel_pending();
 }
 
+/** Cancels every pending step, the ones a new command keeps too: an auton stopped part-way (driver skills). */
+void clear_pending() {
+    const std::lock_guard lock(mutex);
+    steps.clear();
+}
+
 /** Cancels the pending steps that a new command overrides (the floor clear, a two-move's second swing, L6's wait). */
 void cancel_pending() {
     const std::lock_guard lock(mutex);

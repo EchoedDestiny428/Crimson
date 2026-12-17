@@ -340,13 +340,13 @@ void skills_no_donut_mid() {
     swing_slam_after(kSlamSwingDelayMs, kMidPinRaiseCm);
     chassis.moveToPoint(107.5, 106.5, 1500, {.forwards = false, .maxSpeed = 100, .minSpeed = 60, .earlyExitRange = 4}); // note: midway between red goals 2 and 3: aimed straight at goal 0 from the pull-off pose, the turn off the loader swings it ~2.9 in from goal 3; through here the gaps are 6.3 in each side, for 0.05 s
     telemetry::mark(6001);
-    chassis.moveToPoint(72, 68, 1500, {.forwards = false, .maxSpeed = 100, .minSpeed = 1, .earlyExitRange = 25}); // goal 0, note: aimed at (72, 68), 4 in below its centre (the user, 2026-12-17: at (72, 72) it came in too high); the reset still uses (72, 72). fast until 25 in from its centre (~18 in short of the seat): braking from 100 to the centre preload's entry speed needs more room than the loops' 70 to 35 in 12 in. 100 as the start's and transition's preload back-ins
+    chassis.moveToPoint(68.61, 64.32, 1500, {.forwards = false, .maxSpeed = 100, .minSpeed = 1, .earlyExitRange = 25}); // goal 0, note: aimed at (68.61, 64.32): 4 in below its centre (the user, 2026-12-17: at (72, 72) it came in too high), then 5 in further along the approach (the user, 2026-12-17: it stopped ~2 in short of the goal at 2 in, so 3 more); the reset still uses (72, 72). fast until 25 in from its centre (~18 in short of the seat): braking from 100 to the centre preload's entry speed needs more room than the loops' 70 to 35 in 12 in. 100 as the start's and transition's preload back-ins
     telemetry::mark(6002);
-    chassis.moveToPoint(72, 68, 1200, {.forwards = false, .maxSpeed = entry_speed(preload_lift_cm(Goal::Center) + kMidPinRaiseCm), .minSpeed = 1, .earlyExitRange = kGoalBackInExitIn}); // goal 0, note: the last ~18 in at the centre preload's entry speed (~55)
+    chassis.moveToPoint(68.61, 64.32, 1600, {.forwards = false, .maxSpeed = entry_speed(preload_lift_cm(Goal::Center) + kMidPinRaiseCm), .minSpeed = 1, .earlyExitRange = kGoalBackInExitIn}); // goal 0, note: the last ~18 in at the centre preload's entry speed (~55)
     telemetry::mark(6003);
     chassis.waitUntilDone();
     telemetry::mark(6004);
-    chassis.setPoseFromGoal(72, 72, {.distance = 7.17});
+    chassis.setPoseFromGoal(72, 72, {.distance = 7.17, .pushPower = 30, .pushTimeout = 1000}); // note: creeps in at 30 for up to 1 s (was 40 for 0.5 s; the user, 2026-12-17: it stopped ~2 in short)
     telemetry::mark(6005);
     wait_until(preload_ready, 800);
     slam_preload();
@@ -364,8 +364,8 @@ void run() {
     skills_no_donut_left_loop(3, kLoaderLiftDelayMs);
     skills_no_donut_left_loop(4, kGoal2PinLiftDelayMs, kLastLoopGrabLiftCm);
     skills_no_donut_transition();
-    skills_no_donut_right_loop(4);
-    skills_no_donut_right_loop(5, kLastLoopGrabLiftCm);
+    skills_no_donut_right_loop(4, kLastLoopGrabLiftCm);
+    // skills_no_donut_right_loop(5, kLastLoopGrabLiftCm);
     skills_no_donut_mid();
 }
 

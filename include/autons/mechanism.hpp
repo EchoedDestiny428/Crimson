@@ -128,5 +128,6 @@ void swing_preload(double lift_cm);
 bool preload_ready();
 void slam_preload();
 void slam_preload_after(std::uint32_t delay_ms);
+void stop_auton();
 
 }

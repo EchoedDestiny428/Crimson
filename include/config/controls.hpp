@@ -32,7 +32,11 @@ inline constexpr Button kLiftDown = pros::E_CONTROLLER_DIGITAL_DOWN;
 inline constexpr Axis kTuneArm = pros::E_CONTROLLER_ANALOG_RIGHT_Y;
 // Hold: both side toggles spin.
 inline constexpr Button kSideToggleSpin = pros::E_CONTROLLER_DIGITAL_Y;
-// Press: print every log file on the SD card over the terminal (tools/pull-logs.ps1 collects them).
-inline constexpr Button kLogDump = pros::E_CONTROLLER_DIGITAL_LEFT;
+// Press: print every log file on the SD card over the terminal (tools/pull-logs.ps1 collects them). Commented out
+// (the user, 2026-12-17): Left is driver skills' takeover.
+// inline constexpr Button kLogDump = pros::E_CONTROLLER_DIGITAL_LEFT;
+// Press while driver skills runs the skills auton (config::driver::kDriverRunsSkills): stop it there and hand over to
+// the driver.
+inline constexpr Button kSkillsTakeover = pros::E_CONTROLLER_DIGITAL_LEFT;
 
 }
