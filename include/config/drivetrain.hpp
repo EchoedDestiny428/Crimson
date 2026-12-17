@@ -67,10 +67,12 @@ inline constexpr std::uint32_t kPushStoppedMs = 60;
 inline constexpr std::uint32_t kPushMinMs = 80;
 // setPoseFromGoal's fallback: a push that timed out still resets if raw odometry moved under kPushFallbackNetIn over
 // its last kPushFallbackWindowMs and the correction is at most kPushFallbackMaxCorrectionIn. A robot rocking against a
-// goal moves about 0.16 in in that time; a real miss at 40/127 moves 3 in or more.
+// goal moves about 0.16 in in that time; a real miss at 40/127 moves 3 in or more. 4 in (the user, 2026-12-17; was 2
+// from run 99, 2026-11-29): runs 553-581 skipped 17 resets this way, rocking on the goal (0.03-0.6 in moved, from the
+// arm landing at 315 or the preload slam) while needing 2.0-3.7 in, the size the first left loop always needs at goal 1.
 inline constexpr float kPushFallbackNetIn = 0.5f;
 inline constexpr std::uint32_t kPushFallbackWindowMs = 200;
-inline constexpr float kPushFallbackMaxCorrectionIn = 2.0f;
+inline constexpr float kPushFallbackMaxCorrectionIn = 4.0f;
 
 // The donut's default split (DonutParams): at full turn one side drives +127 and the other -25. At 127/35 the robot
 // walked off the goal; at 127/25 it stays within 7.8 in of the goal centre (7.17 seated).

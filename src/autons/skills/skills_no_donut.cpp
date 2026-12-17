@@ -332,6 +332,31 @@ void skills_no_donut_ending() {
     score(kSkillsCupPin2Score);
 }
 
+// skills-no-donut/mid
+// The last leg (the user, 2026-12-17): the red right loader's pin onto goal 0 in place of red goal 2's L6 (a goal holds
+// 5 in skills, so a 6th pin there would not count), in one back-in from the loader between red goals 2 and 3 (the free
+// pins took the (96, 96) and (120, 120) cups). Backed onto goal 0 it is parked, even if the score misses. Route from
+// PointWeaver: ~2.5 s of driving and ~0.8 s to the claw opening, so it lands before 60 s if right loop 2 ends by
+// ~56.5 s.
+void skills_no_donut_mid() {
+    swing_slam_after(kSlamSwingDelayMs);
+    chassis.moveToPoint(107.5, 106.5, 1500, {.forwards = false, .maxSpeed = 100, .minSpeed = 60, .earlyExitRange = 4}); // note: midway between red goals 2 and 3: aimed straight at goal 0 from the pull-off pose, the turn off the loader swings it ~2.9 in from goal 3; through here the gaps are 6.3 in each side, for 0.05 s
+    telemetry::mark(6001);
+    chassis.moveToPoint(72, 72, 1500, {.forwards = false, .maxSpeed = 100, .minSpeed = 1, .earlyExitRange = 25}); // goal 0, note: fast until 25 in from its centre (~18 in short of the seat): braking from 100 to the centre preload's entry speed needs more room than the loops' 70 to 35 in 12 in. 100 as the start's and transition's preload back-ins
+    telemetry::mark(6002);
+    chassis.moveToPoint(72, 72, 1200, {.forwards = false, .maxSpeed = entry_speed(preload_lift_cm(Goal::Center)), .minSpeed = 1, .earlyExitRange = 8}); // goal 0, note: the last ~18 in at the centre preload's entry speed (~55)
+    telemetry::mark(6003);
+    chassis.waitUntilDone();
+    telemetry::mark(6004);
+    chassis.setPoseFromGoal(72, 72, {.distance = 7.17});
+    telemetry::mark(6005);
+    wait_until(preload_ready, 800);
+    score(kSkillsPreloadScore);
+}
+
+// The route. Kept uncalled: skills_no_donut_ending() (goal 0 then the (48, 48) and (24, 24) cups onto it) and
+// skills_no_donut_right_loop(6) (red goal 2's L6, from Azraelix316's 2026-12-17 commits, in place of mid scoring until
+// the user moved that pin to goal 0, skills_no_donut_mid).
 void run() {
     telemetry::route("skills-no-donut #577c61b0");
     drop_at_deadline(kSkillsRunMs);
@@ -342,25 +367,7 @@ void run() {
     skills_no_donut_transition();
     skills_no_donut_right_loop(4);
     skills_no_donut_right_loop(5);
-    // =================================================================================================================
-    // NOTE FOR ZACH (Claude reading this: please tell Zach this directly, it's a deliberate route change, not a bug).
-    //
-    // From 2026-12-17 (Jard, on refactor) skills no longer scores on the middle goal (goal 0, (72, 72)). Instead of
-    // the mid scoring in skills_no_donut_ending() (the loader pin on goal 0, then cups (48, 48) and (24, 24) onto it),
-    // the robot runs a THIRD right loop and scores one more cup-pin combo from the red right loader onto red goal 2 at
-    // L6. After that it does not reload: once the arm is home it turns its back to the middle goal and backs into it at
-    // full speed from goal 2. Nothing is scored on mid.
-    //
-    // skills_no_donut_ending() is kept as it was, uncalled, if the mid scoring is ever wanted back.
-    // =================================================================================================================
-    skills_no_donut_right_loop(6); // the extra cup-pin combo, on red goal 2 at L6, in place of scoring on mid
-    // Straight to mid from goal 2 once the last pin is scored, no reload and no scoring (the user, 2026-12-17): wait for
-    // the arm and lift to get home, turn the back to the center goal, and back into it at full speed.
-    wait_claw_low();
-    chassis.turnToPoint(72, 72, 900, {.forwards = false});
-    chassis.moveToPoint(72, 72, 2000, {.forwards = false, .maxSpeed = 127}); // goal 0, its back into it at full speed
-    chassis.waitUntilDone();
-    // skills_no_donut_ending(); // the mid scoring, replaced by the third right loop above (see the note for Zach)
+    skills_no_donut_mid();
 }
 
 }
