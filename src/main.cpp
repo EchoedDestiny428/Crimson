@@ -72,12 +72,18 @@ void autonomous() {
 }
 
 /**
- * Driver control: odometry back at the selected auton's start (not where the auton ended), the drive coasting, the lift
- * zeroed again at the bottom (at power-on the robot may be disabled, so that zero can't force it down) and then homed
- * to its rest height (config::elevator::kRestLiftCm; the carry height with a piece held), the mechanisms and the
- * HUD in their own tasks, the drive here on the main task.
+ * Driver control: with config::driver::kDriverRunsSkills, skills with no donut runs first, as autonomous() would run it
+ * (driver skills). Then odometry back at the selected auton's start (not where the auton ended), the drive coasting,
+ * the lift zeroed again at the bottom (at power-on the robot may be disabled, so that zero can't force it down) and
+ * then homed to its rest height (config::elevator::kRestLiftCm; the carry height with a piece held), the mechanisms
+ * and the HUD in their own tasks, the drive here on the main task.
  */
 void opcontrol() {
+    if (config::driver::kDriverRunsSkills) {
+        elevator::enable();
+        elevator::set_rest_lift_cm(config::elevator::kRestLiftCm);
+        autons::run_skills();
+    }
     logger.begin_run("driver", false);
     chassis.cancelAllMotions();
     autons::place_at_start();

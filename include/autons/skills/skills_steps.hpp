@@ -19,8 +19,8 @@ inline constexpr std::uint32_t kLeaveLoaderMs = 800;
 inline constexpr std::uint32_t kWallPinAimDelayMs = 500;
 inline constexpr std::uint32_t kSlamSwingDelayMs = 350;
 // Skills' last pin, onto goal 0 (skills_no_donut_mid), is carried this much over the center preload height, then
-// slammed down onto the post before the claw opens (the user, 2026-12-17).
-inline constexpr double kMidPinRaiseCm = util::in_to_cm(2.0);
+// slammed down onto the post before the claw opens (the user, 2026-12-17: 2 in, then 2 in more).
+inline constexpr double kMidPinRaiseCm = util::in_to_cm(4.0);
 // The claw's bite on a loader pin.
 inline constexpr std::uint32_t kLoaderGripMs = 150;
 // A loader grab (skills with no donut, the user 2026-12-16; pull_off_loader): after the push the claw closes and the

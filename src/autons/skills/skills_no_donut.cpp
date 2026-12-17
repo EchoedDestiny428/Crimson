@@ -152,8 +152,8 @@ void skills_no_donut_transition() {
     lift_to(config::elevator::kRestLiftCm);
     chassis.turnToPoint(120, 82, 1000);
     chassis.moveToPoint(120, 82, 900, {.minSpeed = 30, .earlyExitRange = 2});
-    chassis.moveClawTo(95.75, 95.57, [] { return claw_reach() + 3.45f + 5.0f; }, 1500); // note: (96, 96) aimed 0.5 in to the robot's left as it drives in from (120, 82) (the user, 2026-12-17: it landed 0.5 in right). stops with the claw 5 in short, then the slow move (new-new-robot's, the user 2026-12-17); reach +3.45 in, it went 3.45 in too far (the user, 2026-12-17)
-    chassis.moveClawTo(95.75, 95.57, [] { return claw_reach() + 3.45f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.moveClawTo(95.37, 94.92, [] { return claw_reach() + 3.45f + 5.0f; }, 1500); // note: (96, 96) aimed 1.25 in to the robot's left as it drives in from (120, 82) (the user, 2026-12-17: 0.5 in left, then 0.75 in more). stops with the claw 5 in short, then the slow move (new-new-robot's, the user 2026-12-17); reach +3.45 in, it went 3.45 in too far (the user, 2026-12-17)
+    chassis.moveClawTo(95.37, 94.92, [] { return claw_reach() + 3.45f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
@@ -173,9 +173,9 @@ void skills_no_donut_transition() {
     lift_to(config::elevator::kRestLiftCm);
     chassis.turnToPoint(105, 108, 1000);
     chassis.moveToPoint(105, 108, 900, {.minSpeed = 30, .earlyExitRange = 2});
-    chassis.turnToPoint(120.17, 121.82, 600); // note: the second free pin at (120, 122), aimed 0.25 in to the robot's right as it drives in from (105, 108) (the user, 2026-12-17: 0.5 in left landed too far left, so 0.75 back right)
-    chassis.moveClawTo(120.17, 121.82, [] { return claw_reach() + 4.95f + 5.0f; }, 1500); // note: stops with the claw 5 in short, then the slow move (new-new-robot's, the user 2026-12-17); reach +4.95 in, it went 4.95 in too far (the user, 2026-12-17)
-    chassis.moveClawTo(120.17, 121.82, [] { return claw_reach() + 4.95f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.turnToPoint(119.66, 122.37, 600); // note: the second free pin at (120, 122), aimed 0.5 in to the robot's left as it drives in from (105, 108) (the user, 2026-12-17: 0.5 left, 0.75 back right, then 0.75 left again)
+    chassis.moveClawTo(119.66, 122.37, [] { return claw_reach() + 4.95f + 5.0f; }, 1500); // note: stops with the claw 5 in short, then the slow move (new-new-robot's, the user 2026-12-17); reach +4.95 in, it went 4.95 in too far (the user, 2026-12-17)
+    chassis.moveClawTo(119.66, 122.37, [] { return claw_reach() + 4.95f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
@@ -340,9 +340,9 @@ void skills_no_donut_mid() {
     swing_slam_after(kSlamSwingDelayMs, kMidPinRaiseCm);
     chassis.moveToPoint(107.5, 106.5, 1500, {.forwards = false, .maxSpeed = 100, .minSpeed = 60, .earlyExitRange = 4}); // note: midway between red goals 2 and 3: aimed straight at goal 0 from the pull-off pose, the turn off the loader swings it ~2.9 in from goal 3; through here the gaps are 6.3 in each side, for 0.05 s
     telemetry::mark(6001);
-    chassis.moveToPoint(72, 72, 1500, {.forwards = false, .maxSpeed = 100, .minSpeed = 1, .earlyExitRange = 25}); // goal 0, note: fast until 25 in from its centre (~18 in short of the seat): braking from 100 to the centre preload's entry speed needs more room than the loops' 70 to 35 in 12 in. 100 as the start's and transition's preload back-ins
+    chassis.moveToPoint(72, 68, 1500, {.forwards = false, .maxSpeed = 100, .minSpeed = 1, .earlyExitRange = 25}); // goal 0, note: aimed at (72, 68), 4 in below its centre (the user, 2026-12-17: at (72, 72) it came in too high); the reset still uses (72, 72). fast until 25 in from its centre (~18 in short of the seat): braking from 100 to the centre preload's entry speed needs more room than the loops' 70 to 35 in 12 in. 100 as the start's and transition's preload back-ins
     telemetry::mark(6002);
-    chassis.moveToPoint(72, 72, 1200, {.forwards = false, .maxSpeed = entry_speed(preload_lift_cm(Goal::Center) + kMidPinRaiseCm), .minSpeed = 1, .earlyExitRange = kGoalBackInExitIn}); // goal 0, note: the last ~18 in at the centre preload's entry speed (~55)
+    chassis.moveToPoint(72, 68, 1200, {.forwards = false, .maxSpeed = entry_speed(preload_lift_cm(Goal::Center) + kMidPinRaiseCm), .minSpeed = 1, .earlyExitRange = kGoalBackInExitIn}); // goal 0, note: the last ~18 in at the centre preload's entry speed (~55)
     telemetry::mark(6003);
     chassis.waitUntilDone();
     telemetry::mark(6004);
@@ -355,9 +355,7 @@ void skills_no_donut_mid() {
 
 // The route. Kept uncalled: skills_no_donut_ending() (goal 0 then the (48, 48) and (24, 24) cups onto it) and
 // skills_no_donut_right_loop(6) (red goal 2's L6, from Azraelix316's 2026-12-17 commits, in place of mid scoring until
-// the user moved that pin to goal 0, skills_no_donut_mid). The second right loop (red goal 2's L5) is commented out
-// (the user, 2026-12-17: cut the L5 cycle, still score mid, ~98 points), so right loop 4 is the right side's last
-// loop and reloads the mid pin with the lift all the way down.
+// the user moved that pin to goal 0, skills_no_donut_mid).
 void run() {
     telemetry::route("skills-no-donut #577c61b0");
     drop_at_deadline(kSkillsRunMs);
@@ -366,8 +364,8 @@ void run() {
     skills_no_donut_left_loop(3, kLoaderLiftDelayMs);
     skills_no_donut_left_loop(4, kGoal2PinLiftDelayMs, kLastLoopGrabLiftCm);
     skills_no_donut_transition();
-    skills_no_donut_right_loop(4, kLastLoopGrabLiftCm);
-    // skills_no_donut_right_loop(5, kLastLoopGrabLiftCm);
+    skills_no_donut_right_loop(4);
+    skills_no_donut_right_loop(5, kLastLoopGrabLiftCm);
     skills_no_donut_mid();
 }
 

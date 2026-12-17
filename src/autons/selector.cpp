@@ -51,6 +51,10 @@ constexpr std::size_t index_of(std::string_view name) {
 constexpr std::size_t kDefaultIndex = index_of(kDefaultRoutine);
 static_assert(kDefaultIndex < kRoutines.size(), "kDefaultRoutine must match a name in kRoutines");
 
+// The routine driver skills runs (run_skills()).
+constexpr std::size_t kSkillsIndex = index_of("Skills no donut");
+static_assert(kSkillsIndex < kRoutines.size(), "run_skills() needs \"Skills no donut\" in kRoutines");
+
 constexpr auto kNames = [] {
     std::array<const char*, kRoutines.size()> names{};
     for (std::size_t i = 0; i < kRoutines.size(); ++i) {
@@ -76,6 +80,27 @@ void prepare() {
 void change_selection(std::size_t index) {
     selected = index;
     prepare();
+}
+
+/**
+ * Runs a routine, selecting it first: notes the start time (before setup, the log file and the lift's zero, so a
+ * deadline counts from the real start), runs its setup (odometry at its start), starts a log file named after it,
+ * zeroes the lift at the bottom (at power-on the robot is often disabled, so that zero lands wherever the lift rests:
+ * runs 465-524 had it 110-416 deg up), then runs it.
+ */
+void run_routine(std::size_t index) {
+    auton_started_ms = pros::millis();
+    selected = index;
+    prepare();
+    prepared = false;
+    auton_ran = true;
+
+    logger.begin_run(kRoutines[index].name, true);
+    subsystems::elevator::zero_lift();
+
+    if (kRoutines[index].run != nullptr) {
+        kRoutines[index].run();
+    }
 }
 
 }
@@ -130,24 +155,14 @@ void draw_selector() {
     dashboard.show_autons(kNames, selected, {pose.x, pose.y, pose.theta});
 }
 
-/**
- * Runs the selected routine: notes the start time (before setup, the log file and the lift's zero, so a deadline counts
- * from the real start), runs its setup (odometry at its start), starts a log file named after it, zeroes the lift at
- * the bottom (at power-on the robot is often disabled, so that zero lands wherever the lift rests: runs 465-524 had it
- * 110-416 deg up), then runs it.
- */
+/** Runs the selected routine (run_routine()). */
 void run_selected() {
-    auton_started_ms = pros::millis();
-    prepare();
-    prepared = false;
-    auton_ran = true;
+    run_routine(selected);
+}
 
-    logger.begin_run(kRoutines[selected].name, true);
-    subsystems::elevator::zero_lift();
-
-    if (kRoutines[selected].run != nullptr) {
-        kRoutines[selected].run();
-    }
+/** Runs skills with no donut whatever is selected (run_routine()): driver skills, config::driver::kDriverRunsSkills. */
+void run_skills() {
+    run_routine(kSkillsIndex);
 }
 
 }

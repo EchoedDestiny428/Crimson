@@ -79,6 +79,7 @@ lemlib::Pose start_pose_1();
 void select();
 void draw_selector();
 void run_selected();
+void run_skills();
 void start_at(const lemlib::Pose& pose);
 void place_at_start();
 std::uint32_t auton_start_ms();
