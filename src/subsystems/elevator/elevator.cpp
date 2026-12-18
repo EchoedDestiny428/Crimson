@@ -53,11 +53,6 @@ std::array<std::array<Pose, kGoalCount>, kStages.size()> tuned = [] {
 }();
 auto tuned_front = config::presets::kFrontStages;
 
-/** Whether a stage (1-7) has a front preset: L1-L6 (L7 scores in front from its own row). */
-bool has_front(int stage) {
-    return stage >= 1 && stage <= static_cast<int>(config::presets::kFrontStages.size());
-}
-
 /** Runs every step that is ready or out of time, after taking them all out of the list. */
 void run_steps(std::uint32_t now) {
     std::vector<Step> due;
@@ -210,8 +205,8 @@ void home(float lift_power_fraction, double lower_below_arm_deg, std::uint32_t l
 
 /**
  * Driver control's stage move: the lift and arm to the stage's (live-tuned) preset on `goal`. L6's arm waits at
- * vertical until the lift is up; L1's swing finishes slowly. With front (L1-L6), its front preset instead, in one
- * move; its target_stage() is then the stage plus config::presets::kFrontStageOffset.
+ * vertical until the lift is up; L1's swing finishes slowly. With front, its front preset instead, in one move; its
+ * target_stage() is then the stage plus config::presets::kFrontStageOffset.
  */
 void to_stage(int stage, Goal goal, float lift_power_fraction, bool front) {
     const std::lock_guard lock(mutex);
@@ -220,7 +215,7 @@ void to_stage(int stage, Goal goal, float lift_power_fraction, bool front) {
         return;
     }
     stage = std::min(stage, config::presets::kTopStage);
-    if (front && has_front(stage)) {
+    if (front) {
         begin_command(config::presets::kFrontStageOffset + stage);
         const Pose pose = preset(stage, goal, true);
         lift::set_target_cm(pose.lift_cm, lift_power_fraction);
@@ -381,11 +376,11 @@ bool claw_closed() {
     return claw_piston.is_extended();
 }
 
-/** A stage's preset on a goal, as live tuning has left it: its back preset, or with front (L1-L6) its front one. */
+/** A stage's preset on a goal, as live tuning has left it: its back preset, or with front its front one. */
 Pose preset(int stage, Goal goal, bool front) {
     const int clamped = std::clamp(stage, 1, config::presets::kTopStage);
     const auto row = static_cast<std::size_t>(clamped - 1);
-    if (front && has_front(clamped)) {
+    if (front) {
         return tuned_front[row][static_cast<std::size_t>(goal)];
     }
     return tuned[row][static_cast<std::size_t>(goal)];
@@ -393,20 +388,19 @@ Pose preset(int stage, Goal goal, bool front) {
 
 /**
  * Steps a stage's preset on a goal (until reboot) within config::driver's tuning limits, and prints the stage's row
- * for pasting into config/presets.hpp: its back preset, or with front (L1-L6) its front one, whose arm stays in front
+ * for pasting into config/presets.hpp: its back preset, or with front its front one, whose arm stays in front
  * (kTuneFrontArmMinDeg to kTuneFrontArmMaxDeg).
  */
 void tune(int stage, Goal goal, double lift_step_cm, double arm_step_deg, bool front) {
     namespace drv = config::driver;
     const int clamped = std::clamp(stage, 1, config::presets::kTopStage);
     const auto row = static_cast<std::size_t>(clamped - 1);
-    const bool use_front = front && has_front(clamped);
-    std::array<Pose, kGoalCount>& on = use_front ? tuned_front[row] : tuned[row];
+    std::array<Pose, kGoalCount>& on = front ? tuned_front[row] : tuned[row];
     Pose& cell = on[static_cast<std::size_t>(goal)];
     cell.lift_cm = std::clamp(cell.lift_cm + lift_step_cm, drv::kTuneLiftMinCm, drv::kTuneLiftMaxCm);
-    cell.arm_deg = std::clamp(cell.arm_deg + arm_step_deg, use_front ? drv::kTuneFrontArmMinDeg : drv::kTuneArmMinDeg,
-                              use_front ? drv::kTuneFrontArmMaxDeg : drv::kTuneArmMaxDeg);
-    if (use_front) {
+    cell.arm_deg = std::clamp(cell.arm_deg + arm_step_deg, front ? drv::kTuneFrontArmMinDeg : drv::kTuneArmMinDeg,
+                              front ? drv::kTuneFrontArmMaxDeg : drv::kTuneArmMaxDeg);
+    if (front) {
         std::printf("FRONT L%d %s: {{{%.3f, %.1f}, {%.3f, %.1f}, {%.3f, %.1f}}},\n", static_cast<int>(row) + 1,
                     kGoalNames[static_cast<std::size_t>(goal)], on[0].lift_cm, on[0].arm_deg, on[1].lift_cm,
                     on[1].arm_deg, on[2].lift_cm, on[2].arm_deg);

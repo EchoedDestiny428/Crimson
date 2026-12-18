@@ -68,22 +68,25 @@ inline constexpr std::array<Stage, 7> kStages{{
 inline constexpr int kTopStage = static_cast<int>(kStages.size());
 
 // Front scoring (the user, 2026-12-17): a tap of L1 sends the selected stage to its front preset on the current goal,
-// L1-L6 (L7 already scores in front, from its row above); in Goal order: alliance, neutral, center. Worked out from
-// the back table: the pin always hangs straight down, so only the claw's place counts. The back aligner's centre is
-// 6.4 in behind the arm pivot and the front's 8.25 in ahead; each front pose puts the claw as far from its post, and
-// at the same height, as its back pose does (that pose's own claw offset kept: 4.25 cm at 315, 3.15 at 222), with the
-// arm on the matching side: back 315 (the lift does the height) -> front 35.2, back 222 (the high chain bar) -> front
-// 142.1. Placeholders until tuned on the robot (R1+R2 at a front preset prints the row).
+// L1-L7; in Goal order: alliance, neutral, center. L7 is its back row (it already scores in front; the user,
+// 2026-12-18). L1-L6 were worked out from the back table: the pin always hangs straight down, so only the claw's
+// place counts. The back aligner's centre is 6.4 in behind the arm pivot and the front's 8.25 in ahead; each front
+// pose puts the claw as far from its post, and at the same height, as its back pose does (that pose's own claw offset
+// kept: 4.25 cm at 315, 3.15 at 222), with the arm on the matching side: back 315 (the lift does the height) -> front
+// 35.2, back 222 (the high chain bar) -> front 142.1. Placeholders until tuned on the robot (R1+R2 at a front preset
+// prints the row).
 // clang-format off
-inline constexpr std::array<std::array<Pose, 3>, 6> kFrontStages{{
-    {{{10.69, 45}, {15.68, 35.2}, {19.71, 35.2}}},       // L1 placeholder
-    {{{25.76, 45}, {32.01, 35.2}, {37.96, 35.2}}},       // L2 placeholder
-    {{{42.15, 45}, {0.57, 142.1}, {50.54, 35.2}}},       // L3 placeholder
-    {{{12.41, 140}, {17.39, 142.1}, {21.43, 142.1}}},    // L4 placeholder
-    {{{30.02, 140}, {35.01, 142.1}, {39.04, 142.1}}},    // L5 placeholder
-    {{{46.35, 140}, {51.34, 142.1}, {55.37, 142.1}}},    // L6 placeholder
+inline constexpr std::array<std::array<Pose, 3>, 7> kFrontStages{{
+    {{{10.69, 45}, {15.68, 45}, {19.71, 45}}},       // L1 placeholder
+    {{{25.76, 45}, {32.01, 45}, {37.96, 45}}},       // L2 placeholder
+    {{{42.15, 45}, {0.57, 142.1}, {50.54, 45}}},       // L3 placeholder
+    {{{12.41, 159.5}, {17.39, 159.5}, {21.43, 159.5}}},    // L4 placeholder
+    {{{30.02, 159.5}, {35.01, 159.5}, {39.04, 159.5}}},    // L5 placeholder
+    {{{46.35, 159.5}, {51.34, 159.5}, {55.37, 159.5}}},    // L6 placeholder
+    {{{53.17, 159.5}, {58.26, 159.5}, {67.17, 159.5}}},  // L7 placeholder: the back L7 row
 }};
 // clang-format on
+static_assert(kFrontStages.size() == kStages.size());
 // A front preset's target_stage() is its stage plus this, so it reads apart from the back stages.
 inline constexpr int kFrontStageOffset = 10;
 

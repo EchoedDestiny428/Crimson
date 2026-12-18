@@ -74,7 +74,7 @@ bool lift_arrived() {
 
 /**
  * The lift and arm to a stage on the current goal (0: home), at the stage moves' power cap; with front, to its front
- * preset (L1-L6).
+ * preset.
  */
 void go_to_stage(int stage, bool front = false) {
     carry_at_ms = 0;
@@ -134,7 +134,7 @@ void claw_buttons() {
 
 /**
  * R1 and R2 step the selected stage, unless both are held (tuning). At a front preset the elevator follows to the new
- * stage's front preset (L1-L6; L7 has none, so it stays).
+ * stage's front preset.
  */
 void select_stage(bool tuning_presets) {
     int next = selected;
@@ -148,8 +148,7 @@ void select_stage(bool tuning_presets) {
         return;
     }
     selected = next;
-    const bool has_front = next <= static_cast<int>(config::presets::kFrontStages.size());
-    if (front_stage() > 0 && score_phase == ScorePhase::Idle && has_front) {
+    if (front_stage() > 0 && score_phase == ScorePhase::Idle) {
         go_to_stage(next, true);
     }
 }
@@ -189,10 +188,10 @@ void home_keep_claw_button() {
 
 /**
  * L1. Held: goes to the selected stage (and follows it if it changes); letting go opens the claw to score. Tapped
- * (let go within cfg::kTapMaxMs, L1-L6; the user, 2026-12-17): goes to the selected stage's front preset, and a tap
- * there opens the claw to score it in front. A held move starts at the press (home is in front, so it passes the
- * front preset on its way back and a tap only stops it short), except from a front preset, where it waits until the
- * press counts as a hold, so a scoring tap doesn't move the arm. L7 already scores in front: there L1 is as before.
+ * (let go within cfg::kTapMaxMs; the user, 2026-12-17, L7 too from 2026-12-18): goes to the selected stage's front
+ * preset, and a tap there opens the claw to score it in front. A held move starts at the press (home is in front, so
+ * it passes the front preset on its way back and a tap only stops it short), except from a front preset, where it
+ * waits until the press counts as a hold, so a scoring tap doesn't move the arm.
  */
 void score_button(bool tuning_presets, std::uint32_t now) {
     bool go = held(controls::kScore);
@@ -203,7 +202,7 @@ void score_button(bool tuning_presets, std::uint32_t now) {
     if (go && !score_held) {
         l1_down_ms = now;
     }
-    const bool tap = selected < kTopStage && now - l1_down_ms < cfg::kTapMaxMs;
+    const bool tap = now - l1_down_ms < cfg::kTapMaxMs;
     if (tuning_presets) {
         score_held = false;
     } else if (go) {
