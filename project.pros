@@ -1,7 +1,7 @@
 {
   "py/object": "pros.conductor.project.Project",
   "py/state": {
-    "project_name": "game",
+    "project_name": "skrills",
     "target": "v5",
     "templates": {
       "hot-cold-asset": {
@@ -644,7 +644,7 @@
     "upload_options": {
       "description": "zach",
       "remote_name": "game",
-      "slot": 1
+      "slot": 2
     },
     "use_early_access": false
   }

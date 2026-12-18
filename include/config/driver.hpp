@@ -12,7 +12,7 @@ inline constexpr std::uint32_t kLoopMs = 20;
 // Driver skills (the user, 2026-12-17): driver control first runs skills with no donut (autons::run_skills()), then
 // hands over to the driver. It does this in every driver period, a match's included, so it must be false for
 // matches.
-inline constexpr bool kDriverRunsSkills = false;
+inline constexpr bool kDriverRunsSkills = true;
 
 // Side toggle power while Y is held (out of 127). Negative spins them the way Y has to.
 inline constexpr int kSideTogglePower = -127;

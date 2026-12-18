@@ -223,20 +223,24 @@ void skills_no_donut_right_loop(int level, double grab_lift_cm = config::elevato
     telemetry::mark(4005);
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
     telemetry::mark(4006);
-    // Slammed 8 cm down once the arm is there, as goal 1's L4 in the left loop (the user, 2026-12-17).
-    wait_until(arrived, 1000);
-    lift_to(elevator::target().lift_cm - 8.0);
-    wait_until(lift_arrived, 400);
-    Score slammed = kSkillsLoopScore;
-    slammed.raise_cm += 8.0;
-    slammed.raise_wait_ms = 250;
-    if (level == 6) {
-        // The last loop: the lift 20 cm over the score height (28 cm up from the slam) before the arm homes and the robot
-        // moves off, about 0.8 s at the lift's ~35 cm/s (the user, 2026-12-17).
-        slammed.raise_cm = 8.0 + 20.0;
-        slammed.raise_wait_ms = 800;
+    if (level == 4) {
+        score(kSkillsSettledScore);
+    } else {
+        // Slammed 8 cm down once the arm is there, as goal 1's L4 in the left loop (the user, 2026-12-17).
+        wait_until(arrived, 1000);
+        lift_to(elevator::target().lift_cm - 8.0);
+        wait_until(lift_arrived, 400);
+        Score slammed = kSkillsLoopScore;
+        slammed.raise_cm += 8.0;
+        slammed.raise_wait_ms = 250;
+        if (level == 6) {
+            // The last loop: the lift 20 cm over the score height (28 cm up from the slam) before the arm homes and the
+            // robot moves off, about 0.8 s at the lift's ~35 cm/s (the user, 2026-12-17).
+            slammed.raise_cm = 8.0 + 20.0;
+            slammed.raise_wait_ms = 800;
+        }
+        score(slammed);
     }
-    score(slammed);
     drive_straight(5.0f, 700, {.minSpeed = 60, .earlyExitRange = 2});
     if (level == 6) {
         return; // the last loop: no reload, run() goes straight to mid from here (the user, 2026-12-17)
@@ -336,17 +340,20 @@ void skills_no_donut_ending() {
 // PointWeaver: ~2.5 s of driving and ~0.8 s to the claw opening, so it lands before 60 s if right loop 2 ends by
 // ~56.5 s. The pin rides kMidPinRaiseCm (2 in) over the center preload height and is slammed onto the post before the
 // claw opens (kSkillsSlammedScore), as red goal 2's preload (the user, 2026-12-17; it scored with kSkillsPreloadScore).
+// No goal reset at the end (the user, 2026-12-18): the slow drive ends at kMidSlowMs, the robot backs on at
+// kMidPushPower until it stops against goal 0 (kMidPushMaxMs at most), and then keeps driving back at that power to
+// the end of the run, through the slam and the score.
 void skills_no_donut_mid() {
     swing_slam_after(kSlamSwingDelayMs, kMidPinRaiseCm);
     chassis.moveToPoint(107.5, 106.5, 1500, {.forwards = false, .maxSpeed = 100, .minSpeed = 60, .earlyExitRange = 4}); // note: midway between red goals 2 and 3: aimed straight at goal 0 from the pull-off pose, the turn off the loader swings it ~2.9 in from goal 3; through here the gaps are 6.3 in each side, for 0.05 s
     telemetry::mark(6001);
-    chassis.moveToPoint(68.61, 64.32, 1500, {.forwards = false, .maxSpeed = 100, .minSpeed = 1, .earlyExitRange = 25}); // goal 0, note: aimed at (68.61, 64.32): 4 in below its centre (the user, 2026-12-17: at (72, 72) it came in too high), then 5 in further along the approach (the user, 2026-12-17: it stopped ~2 in short of the goal at 2 in, so 3 more); the reset still uses (72, 72). fast until 25 in from its centre (~18 in short of the seat): braking from 100 to the centre preload's entry speed needs more room than the loops' 70 to 35 in 12 in. 100 as the start's and transition's preload back-ins
+    chassis.moveToPoint(68.61, 62.32, 1500, {.forwards = false, .maxSpeed = 100, .minSpeed = 1, .earlyExitRange = 25}); // goal 0, note: aimed at (68.61, 64.32): 4 in below its centre (the user, 2026-12-17: at (72, 72) it came in too high), then 5 in further along the approach (the user, 2026-12-17: it stopped ~2 in short of the goal at 2 in, so 3 more); the reset still uses (72, 72). fast until 25 in from its centre (~18 in short of the seat): braking from 100 to the centre preload's entry speed needs more room than the loops' 70 to 35 in 12 in. 100 as the start's and transition's preload back-ins
     telemetry::mark(6002);
-    chassis.moveToPoint(68.61, 64.32, 1600, {.forwards = false, .maxSpeed = entry_speed(preload_lift_cm(Goal::Center) + kMidPinRaiseCm), .minSpeed = 1, .earlyExitRange = kGoalBackInExitIn}); // goal 0, note: the last ~18 in at the centre preload's entry speed (~55)
+    chassis.moveToPoint(68.61, 62.32, kMidSlowMs, {.forwards = false, .maxSpeed = entry_speed(preload_lift_cm(Goal::Center) + kMidPinRaiseCm), .minSpeed = 1, .earlyExitRange = kGoalBackInExitIn}); // goal 0, note: the last ~18 in at the centre preload's entry speed (~55)
     telemetry::mark(6003);
-    chassis.waitUntilDone();
+    chassis.pushUntilStopped(false, kMidPushPower, kMidPushMaxMs);
     telemetry::mark(6004);
-    chassis.setPoseFromGoal(72, 72, {.distance = 7.17, .pushPower = 30, .pushTimeout = 1000}); // note: creeps in at 30 for up to 1 s (was 40 for 0.5 s; the user, 2026-12-17: it stopped ~2 in short)
+    chassis.tank(-kMidPushPower, -kMidPushPower, true);
     telemetry::mark(6005);
     wait_until(preload_ready, 800);
     slam_preload();
