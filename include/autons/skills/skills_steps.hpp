@@ -28,11 +28,10 @@ inline constexpr double kMidPinRaiseCm = util::in_to_cm(4.0);
 inline constexpr int kMidSlowMs = 700;
 inline constexpr int kMidPushPower = 50;
 inline constexpr int kMidPushMaxMs = 800;
-// Its slam drops the lift kMidSlamCm below where it carried the pin, then the claw opens once it is there or
-// kMidSlamMaxMs passes. About half the old slam (the user, 2026-12-18: "we can't slam to zero"): slam_preload() drove
-// it down until it stopped, and in run 698 nothing stopped it before the bottom (27.7 cm to 0 in ~0.3 s).
+// Its slam drops the lift kMidSlamCm below where it carried the pin (mech::slam_preload's set depth), then the claw
+// opens. About half the old slam (the user, 2026-12-18: "we can't slam to zero"): a stall slam drove it down until it
+// stopped, and in run 698 nothing stopped it before the bottom (27.7 cm to 0 in ~0.3 s).
 inline constexpr double kMidSlamCm = 14.0;
-inline constexpr std::uint32_t kMidSlamMaxMs = 500;
 // The claw's bite on a loader pin.
 inline constexpr std::uint32_t kLoaderGripMs = 150;
 // A loader grab (skills with no donut, the user 2026-12-16; pull_off_loader): after the push the claw closes and the
@@ -155,6 +154,10 @@ inline constexpr Score kSkillsSlammedScore{
 // momentum, so slamming a little earlier catches it; 0.4 s earlier (400) was too much (run 549). Then 0.5 s later
 // (the user, 2026-12-17: it slammed too early; was 640), so ~0.4 s after the goal reset instead of ~0.1 s before it.
 inline constexpr std::uint32_t kNeutralSlamAtMs = 1140;
+// That slam drops the lift this far below the preload's carry height (mech::slam_preload's set depth), about half of
+// what it could go (the user, 2026-12-18: slam less). It was a stall slam: full power down until the lift stopped,
+// from ~17.8 cm, so to the bottom if nothing stopped it first.
+inline constexpr double kNeutralSlamCm = 9.0;
 // The free pins' claw drives stop kFreePinShortIn short of the pin (free_pin_reach; the user, 2026-12-17: both
 // overshot ~5 in, and odometry came back ~3 in behind after the (96, 96) leg).
 inline constexpr float kFreePinShortIn = 4.0f;

@@ -126,8 +126,8 @@ double preload_lift_cm(Goal goal);
 float entry_speed(double lift_cm);
 void swing_preload(double lift_cm);
 bool preload_ready();
-void slam_preload();
-void slam_preload_after(std::uint32_t delay_ms);
+void slam_preload(double drop_cm = 0.0);
+void slam_preload_after(std::uint32_t delay_ms, double drop_cm = 0.0);
 void stop_auton();
 
 }

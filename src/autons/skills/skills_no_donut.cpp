@@ -30,7 +30,7 @@ void skills_no_donut_start() {
     telemetry::mark(1004);
     chassis.moveToPoint(120.5, 48.8, 1300, {.forwards = false, .maxSpeed = entry_speed(preload_lift_cm(Goal::Neutral) + kSkillsPreloadRaiseCm), .minSpeed = 1, .earlyExitRange = kGoalBackInExitIn}); // last 80%
     telemetry::mark(1005);
-    slam_preload_after(kNeutralSlamAtMs);
+    slam_preload_after(kNeutralSlamAtMs, kNeutralSlamCm);
     chassis.waitUntilDone();
     telemetry::mark(1006);
     chassis.setPoseFromGoal(120, 48, {.distance = 7.17});
@@ -357,8 +357,7 @@ void skills_no_donut_mid() {
     chassis.tank(-kMidPushPower, -kMidPushPower, true);
     telemetry::mark(6005);
     wait_until(preload_ready, 800);
-    lift_to(elevator::target().lift_cm - kMidSlamCm);
-    wait_until(lift_arrived, kMidSlamMaxMs);
+    slam_preload(kMidSlamCm);
     score(kSkillsSlammedScore);
 }
 

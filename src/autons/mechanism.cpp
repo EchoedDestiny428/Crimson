@@ -422,11 +422,17 @@ bool preload_ready() {
 /**
  * Starts the preload slam in the background and returns at once: the lift driven down at its down power
  * (config::elevator::lift::kDownPower) until it stalls (moving under kSlamStillCm for kSlamStallMs, kSlamMaxMs at
- * most), which with this stringing forces it down onto the post, then held there. score() waits for it to finish
- * before the claw opens.
+ * most), which with this stringing forces it down onto the post, then held there. With drop_cm, a set depth instead:
+ * the lift sent drop_cm below its target, done once it arrives (kSlamMaxMs at most); a stall slam meeting nothing
+ * goes to the bottom (the user, 2026-12-18). score() waits for it to finish before the claw opens.
  */
-void slam_preload() {
+void slam_preload(double drop_cm) {
     slamming = true;
+    if (drop_cm > 0.0) {
+        lift_to(elevator::target().lift_cm - drop_cm);
+        elevator::when(lift_arrived, [] { slamming = false; }, kSlamMaxMs, false);
+        return;
+    }
     elevator::set_lift_power(-config::elevator::lift::kDownPower);
     elevator::when(
         [still_cm = elevator::pose().lift_cm, still_since = pros::millis()]() mutable {
@@ -447,16 +453,16 @@ void slam_preload() {
 }
 
 /**
- * slam_preload() delay_ms from now, in the background. It counts as slamming from the call, so a score() that starts
- * before the slam does still waits for it before the claw opens. Not after a stop_auton().
+ * slam_preload(drop_cm) delay_ms from now, in the background. It counts as slamming from the call, so a score() that
+ * starts before the slam does still waits for it before the claw opens. Not after a stop_auton().
  */
-void slam_preload_after(std::uint32_t delay_ms) {
+void slam_preload_after(std::uint32_t delay_ms, double drop_cm) {
     slamming = true;
     const std::uint32_t stops = auton_stops;
-    pros::Task task([delay_ms, stops] {
+    pros::Task task([delay_ms, stops, drop_cm] {
         pros::delay(delay_ms);
         if (auton_stops == stops) {
-            slam_preload();
+            slam_preload(drop_cm);
         }
     });
 }
