@@ -104,6 +104,30 @@ bool lift_arrived() {
     return std::fabs(lift::target_cm() - lift::height_cm()) < cfg::kLiftArrivedCm;
 }
 
+/**
+ * The zero's stall check, made as the lift starts down: true once the lift motors have moved less than
+ * cfg::lift::kZeroStallDeg over a cfg::lift::kZeroStallMs window.
+ */
+std::function<bool()> lift_stalled() {
+    return [window_ms = pros::millis(), window_deg = lift::motor_deg()]() mutable {
+        const std::uint32_t now = pros::millis();
+        if (now - window_ms < cfg::lift::kZeroStallMs) {
+            return false;
+        }
+        const double now_deg = lift::motor_deg();
+        const bool still = std::fabs(now_deg - window_deg) < cfg::lift::kZeroStallDeg;
+        window_deg = now_deg;
+        window_ms = now;
+        return still;
+    };
+}
+
+/** Where the lift is now is its bottom, 0, and it holds there. */
+void set_lift_zero() {
+    lift::set_height_cm(0.0);
+    lift::set_target_cm(0.0);
+}
+
 }
 
 /** Starts the lift and arm, and the elevator task that runs them. */
@@ -120,23 +144,40 @@ void init() {
  */
 void zero_lift() {
     lift::set_manual(-cfg::lift::kDownPower);
+    const std::function<bool()> stalled = lift_stalled();
     const std::uint32_t start_ms = pros::millis();
-    std::uint32_t window_ms = start_ms;
-    double window_deg = lift::motor_deg();
-    while (pros::millis() - start_ms < cfg::lift::kZeroTimeoutMs) {
+    do {
         pros::delay(kPollMs);
-        if (pros::millis() - window_ms < cfg::lift::kZeroStallMs) {
-            continue;
-        }
-        const double now_deg = lift::motor_deg();
-        if (std::fabs(now_deg - window_deg) < cfg::lift::kZeroStallDeg) {
-            break;
-        }
-        window_deg = now_deg;
-        window_ms = pros::millis();
-    }
-    lift::set_height_cm(0.0);
-    lift::set_target_cm(0.0);
+    } while (pros::millis() - start_ms < cfg::lift::kZeroTimeoutMs && !stalled());
+    set_lift_zero();
+}
+
+/**
+ * Driver control's re-zero (the user, 2026-12-18), after a home: once the arm is on its stop (the claw in front, over
+ * the floor), the lift is forced down as zero_lift() does, in the background on the elevator task, and where it stalls
+ * is 0; then it goes back up to home_lift_cm(). Returns at once. A new lift and arm command cancels it, and so does any
+ * other lift command before the stall (the driver taking the lift by hand), so a stop that isn't the bottom is never
+ * taken as 0. An arm still homing after cfg::lift::kRezeroArmWaitMs skips it.
+ */
+void zero_lift_after_home() {
+    const std::lock_guard lock(mutex);
+    when([] { return !arm::homing(); },
+         [] {
+             if (arm::homing()) {
+                 return;
+             }
+             lift::set_manual(-cfg::lift::kDownPower);
+             const std::uint32_t mine = lift::commands();
+             when([stalled = lift_stalled(), mine]() mutable { return lift::commands() != mine || stalled(); },
+                  [mine] {
+                      if (lift::commands() == mine) {
+                          set_lift_zero();
+                          lift::set_target_cm(home_lift_cm());
+                      }
+                  },
+                  cfg::lift::kZeroTimeoutMs, true);
+         },
+         cfg::lift::kRezeroArmWaitMs, true);
 }
 
 /** Auton and driver control: the arm holds its position. */

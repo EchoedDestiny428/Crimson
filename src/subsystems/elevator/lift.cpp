@@ -14,6 +14,7 @@ namespace cfg = config::elevator::lift;
 
 std::atomic<bool> manual{false};
 std::atomic<float> power_fraction_now{1.0f};
+std::atomic<std::uint32_t> command_count{0};
 
 /** Motor degrees for a lift height in cm: above the bottom, plus the string's slack (cfg::kSlackDeg) taken up first. */
 double to_motor_deg(double cm) {
@@ -77,6 +78,7 @@ void tick() {
  * stage moves); 1 leaves it uncapped. Going down is always capped at cfg::kMoveDownPower.
  */
 void set_target_cm(double cm, float power_fraction) {
+    ++command_count;
     manual = false;
     power_fraction_now = power_fraction;
     motor.set_target(static_cast<float>(to_motor_deg(cm)));
@@ -84,6 +86,7 @@ void set_target_cm(double cm, float power_fraction) {
 
 /** Holds the lift where it is now, with the same power cap as set_target_cm. */
 void hold(float power_fraction) {
+    ++command_count;
     const double now = motor.position();
     if (std::isfinite(now)) {
         manual = false;
@@ -96,12 +99,14 @@ void hold(float power_fraction) {
 
 /** Open-loop power, never capped and with no software limits, so the driver keeps control if the encoder skips. */
 void set_manual(int power) {
+    ++command_count;
     manual = true;
     motor.set_manual(power);
 }
 
 /** Declares the lift to be at `cm` now (re-zeroing its encoders), and holds there. */
 void set_height_cm(double cm) {
+    ++command_count;
     manual = false;
     power_fraction_now = 1.0f;
     motor.set_position(static_cast<float>(to_motor_deg(cm)));
@@ -125,6 +130,11 @@ double target_cm() {
 /** Whether the PID has settled on its target. */
 bool is_settled() {
     return motor.is_settled();
+}
+
+/** How many lift commands (a target, a hold, manual power, a re-zero) there have been: a change means a new one. */
+std::uint32_t commands() {
+    return command_count;
 }
 
 }

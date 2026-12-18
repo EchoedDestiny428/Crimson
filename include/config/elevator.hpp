@@ -90,6 +90,9 @@ inline constexpr double kSlackDeg = 460.0; // 460 (the user, 2026-12-17: everyth
 inline constexpr double kZeroStallDeg = 3.0;
 inline constexpr std::uint32_t kZeroStallMs = 100;
 inline constexpr std::uint32_t kZeroTimeoutMs = 1500;
+// Driver control's re-zero (elevator::zero_lift_after_home(): A, B, Right onto alliance) waits for the arm's home to
+// finish first, at most this long; an arm still homing then skips it.
+inline constexpr std::uint32_t kRezeroArmWaitMs = 3000;
 // A move's power cap below 1 (driver control) applies above kHighSlowAboveCm, easing in over the kHighSlowRampCm below
 // it, so the lift slows gradually instead of stopping hard.
 inline constexpr double kHighSlowAboveCm = 29.88;

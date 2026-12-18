@@ -26,6 +26,7 @@ struct Aim {
 
 void init();
 void zero_lift();
+void zero_lift_after_home();
 void enable();
 void disable();
 

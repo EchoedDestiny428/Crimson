@@ -175,12 +175,24 @@ void live_tune() {
     go_to_stage(selected, front);
 }
 
-/** A homes now with the claw left as it is, and makes a held L1 do nothing until it is let go. */
+/**
+ * Home as go_to_stage(0); with the claw empty the lift is then re-zeroed at the bottom once the arm is home
+ * (zero_lift_after_home; the user, 2026-12-18). Holding a piece, forcing the lift down would push it into the floor
+ * and take that as the bottom, so it only homes.
+ */
+void rehome() {
+    go_to_stage(0);
+    if (!claw_closed()) {
+        zero_lift_after_home();
+    }
+}
+
+/** A homes now with the claw left as it is (rehome), and makes a held L1 do nothing until it is let go. */
 void home_keep_claw_button() {
     if (pressed(controls::kHomeKeepClaw)) {
         score_phase = ScorePhase::Idle;
         release_at_home = false;
-        go_to_stage(0);
+        rehome();
         l1_overridden = true;
         score_held = false;
     }
@@ -260,7 +272,11 @@ void advance_score(std::uint32_t now) {
     }
 }
 
-/** B homes, then opens the claw once the arm is on the hard stop and the lift is home (or the release times out). */
+/**
+ * B homes, then opens the claw once the arm is on the hard stop and the lift is home (or the release times out), then
+ * re-zeroes the lift (zero_lift_after_home; the user, 2026-12-18). The open is marked seen (claw_seen) so follow_claw
+ * doesn't send the lift to the rest height and cancel the re-zero; the re-zero ends there itself.
+ */
 void home_open_claw_button(std::uint32_t now) {
     if (pressed(controls::kHomeOpenClaw)) {
         score_phase = ScorePhase::Idle;
@@ -271,6 +287,9 @@ void home_open_claw_button(std::uint32_t now) {
     if (release_at_home && ((!arm::homing() && lift_arrived()) || now - home_at_ms >= cfg::kHomeReleaseTimeoutMs)) {
         release_at_home = false;
         open_claw();
+        claw_seen = 0;
+        carry_at_ms = 0;
+        zero_lift_after_home();
     }
 }
 
@@ -288,9 +307,16 @@ void manual_lift(bool tuning_presets) {
     }
 }
 
+/** Whether the elevator is low and idle: not at a stage or front preset, no score or release going, arm in front. */
+bool resting() {
+    return stage_now() <= 0 && score_phase == ScorePhase::Idle && !release_at_home &&
+           arm::target_deg() < kFrontSideMaxDeg;
+}
+
 /**
- * Right cycles the goal. At a stage (or its front preset), the elevator goes to that stage on the new goal; elsewhere
- * only the lift shifts.
+ * Right cycles the goal. At a stage (or its front preset), the elevator goes to that stage on the new goal. Landing on
+ * alliance at rest re-homes it, re-zeroing the lift with the claw empty (rehome; the user, 2026-12-18), so a lift
+ * that has drifted low comes back. Elsewhere only the lift shifts.
  */
 void goal_cycle() {
     if (!pressed(controls::kGoalCycle)) {
@@ -302,7 +328,9 @@ void goal_cycle() {
     if (lift_manual) {
         return;
     }
-    if (front_stage() > 0) {
+    if (goal_now == Goal::Alliance && resting()) {
+        rehome();
+    } else if (front_stage() > 0) {
         go_to_stage(front_stage(), true);
     } else if (stage_now() > 0) {
         go_to_stage(stage_now());
