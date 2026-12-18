@@ -136,4 +136,16 @@ void claw_onto_pin(lemlib::Pose spot) {
     chassis.waitUntilDone();
 }
 
+/**
+ * turnToPoint's direction for turning the long way round (the user, 2026-12-18): the opposite of the shorter turn
+ * from the robot's heading now to facing (x, y), or to backing onto it with forwards false. Heading rises clockwise,
+ * so a shorter turn that raises it is clockwise. Read from the live pose, so it holds mirrored too.
+ */
+lemlib::AngularDirection long_way_to(float x, float y, bool forwards) {
+    const lemlib::Pose at = chassis.getPose();
+    const double facing = lemlib::radToDeg(std::atan2(-(y - at.y), x - at.x)) + (forwards ? 0.0 : 180.0);
+    const double short_turn = util::wrap_signed_degrees(facing - at.theta);
+    return short_turn > 0.0 ? lemlib::AngularDirection::CCW_COUNTERCLOCKWISE : lemlib::AngularDirection::CW_CLOCKWISE;
+}
+
 }

@@ -43,7 +43,7 @@ void two_goals(bool mirror) {
     wait_claw_low();
     drive_straight(16.0f, 1000, {.minSpeed = 1, .earlyExitRange = 1}); // note: straight off goal 2 along the heading the donut ended on, to ~(128, 74): a fixed-spot drive would turn in its first inches and swing the back into goal 2
     telemetry::mark(1020);
-    chassis.turnToPoint(goal1.x, goal1.y, 900, {.forwards = false, .minSpeed = 1, .earlyExitRange = 3}); // note: ~140 deg in open space, its back to goal 1
+    chassis.turnToPoint(goal1.x, goal1.y, 1400, {.forwards = false, .direction = long_way_to(goal1.x, goal1.y, false), .minSpeed = 1, .earlyExitRange = 3}); // note: the long way round, ~220 deg (the user, 2026-12-18; was the short ~140 in 900 ms), in open space, its back to goal 1
     chassis.moveToPoint(goal1.x, goal1.y, 900, {.forwards = false, .minSpeed = 1, .earlyExitRange = 19.2}); // goal 1
     chassis.moveToPoint(goal1.x, goal1.y, 900, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = kGoalBackInExitIn}); // goal 1, note: the claw is empty: 40, as the old donut seats
     chassis.waitUntilDone();
