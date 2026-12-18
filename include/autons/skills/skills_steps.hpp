@@ -30,8 +30,13 @@ inline constexpr int kMidPushPower = 50;
 inline constexpr int kMidPushMaxMs = 800;
 // Its slam drops the lift kMidSlamCm below where it carried the pin (mech::slam_preload's set depth), then the claw
 // opens. About half the old slam (the user, 2026-12-18: "we can't slam to zero"): a stall slam drove it down until it
-// stopped, and in run 698 nothing stopped it before the bottom (27.7 cm to 0 in ~0.3 s).
-inline constexpr double kMidSlamCm = 14.0;
+// stopped, and in run 698 nothing stopped it before the bottom (27.7 cm to 0 in ~0.3 s). 0.5 in deeper (the user,
+// 2026-12-18): in run 736 the 14 cm drop met nothing and the pin was let go too high.
+inline constexpr double kMidSlamCm = 14.0 + util::in_to_cm(0.5);
+// Its score: as kSkillsSlammedScore, but the claw just lets go and the arm and lift stay put, since the robot goes
+// nowhere after it (the user, 2026-12-18).
+inline constexpr Score kSkillsLastPinScore{
+    .drop_ms = 100, .lower_below_arm_deg = 0.0, .settle_ms = 100, .wait_ready = false, .stay = true};
 // The claw's bite on a loader pin.
 inline constexpr std::uint32_t kLoaderGripMs = 150;
 // A loader grab (skills with no donut, the user 2026-12-16; pull_off_loader): after the push the claw closes and the

@@ -343,7 +343,8 @@ void skills_no_donut_ending() {
 // No goal reset at the end (the user, 2026-12-18): the slow drive ends at kMidSlowMs, the robot backs on at
 // kMidPushPower until it stops against goal 0 (kMidPushMaxMs at most), and then keeps driving back at that power to
 // the end of the run, through the slam and the score. The slam drops the lift kMidSlamCm, about half way down, not
-// to the bottom (the user, 2026-12-18).
+// to the bottom, and the claw then just lets go, the arm and lift staying put (kSkillsLastPinScore; the user,
+// 2026-12-18).
 void skills_no_donut_mid() {
     swing_slam_after(kSlamSwingDelayMs, kMidPinRaiseCm);
     chassis.moveToPoint(107.5, 106.5, 1500, {.forwards = false, .maxSpeed = 100, .minSpeed = 60, .earlyExitRange = 4}); // note: midway between red goals 2 and 3: aimed straight at goal 0 from the pull-off pose, the turn off the loader swings it ~2.9 in from goal 3; through here the gaps are 6.3 in each side, for 0.05 s
@@ -358,7 +359,7 @@ void skills_no_donut_mid() {
     telemetry::mark(6005);
     wait_until(preload_ready, 800);
     slam_preload(kMidSlamCm);
-    score(kSkillsSlammedScore);
+    score(kSkillsLastPinScore);
 }
 
 // The route. Kept uncalled: skills_no_donut_ending() (goal 0 then the (48, 48) and (24, 24) cups onto it) and

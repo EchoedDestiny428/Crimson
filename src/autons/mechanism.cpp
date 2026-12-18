@@ -273,7 +273,7 @@ void home_when_below_y(float y) {
  * with hold_steady) and, with wait_rocking, for the robot to stop rocking, waits settle_ms, opens the claw, waits
  * drop_ms, raises the lift (not at the low angle; on once it is raise_wait_fraction of the way up), then homes or parks
  * the arm with the lift held until the arm is back past lower_below_arm_deg (raise_wait_ms instead of the fraction, if
- * set). Returns once the arm starts back.
+ * set). Returns once the arm starts back; with how.stay, right after the drop, the arm and lift left where they are.
  */
 void score(const Score& how) {
     wait_until(arm_sent, kArmSentMaxMs);
@@ -290,6 +290,9 @@ void score(const Score& how) {
     pros::delay(how.settle_ms);
     elevator::open_claw();
     pros::delay(how.drop_ms);
+    if (how.stay) {
+        return;
+    }
     if (how.raise_cm > 0.0 && !at_low_angle()) {
         const double from = elevator::target().lift_cm;
         lift_to(from + how.raise_cm);

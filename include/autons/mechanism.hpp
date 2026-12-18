@@ -94,6 +94,8 @@ struct Score {
     double raise_wait_fraction = 1.0;
     // > 0: the arm swings home this long after the raise starts, instead of at raise_wait_fraction.
     std::uint32_t raise_wait_ms = 0;
+    // After the drop, the arm and lift stay where they are: no raise, no home (a run's last pin).
+    bool stay = false;
 };
 inline constexpr Score kPreloadScore{.drop_ms = 350, .lower_below_arm_deg = 0.0};
 inline constexpr Score kCupPin1Score{.drop_ms = 75};
