@@ -76,12 +76,12 @@ inline constexpr int kTopStage = static_cast<int>(kStages.size());
 // 142.1. Placeholders until tuned on the robot (R1+R2 at a front preset prints the row).
 // clang-format off
 inline constexpr std::array<std::array<Pose, 3>, 6> kFrontStages{{
-    {{{10.69, 35.2}, {15.68, 35.2}, {19.71, 35.2}}},       // L1 placeholder
-    {{{25.76, 35.2}, {32.01, 35.2}, {37.96, 35.2}}},       // L2 placeholder
-    {{{42.15, 35.2}, {0.57, 142.1}, {50.54, 35.2}}},       // L3 placeholder
-    {{{12.41, 142.1}, {17.39, 142.1}, {21.43, 142.1}}},    // L4 placeholder
-    {{{30.02, 142.1}, {35.01, 142.1}, {39.04, 142.1}}},    // L5 placeholder
-    {{{46.35, 142.1}, {51.34, 142.1}, {55.37, 142.1}}},    // L6 placeholder
+    {{{10.69, 45}, {15.68, 35.2}, {19.71, 35.2}}},       // L1 placeholder
+    {{{25.76, 45}, {32.01, 35.2}, {37.96, 35.2}}},       // L2 placeholder
+    {{{42.15, 45}, {0.57, 142.1}, {50.54, 35.2}}},       // L3 placeholder
+    {{{12.41, 140}, {17.39, 142.1}, {21.43, 142.1}}},    // L4 placeholder
+    {{{30.02, 140}, {35.01, 142.1}, {39.04, 142.1}}},    // L5 placeholder
+    {{{46.35, 140}, {51.34, 142.1}, {55.37, 142.1}}},    // L6 placeholder
 }};
 // clang-format on
 // A front preset's target_stage() is its stage plus this, so it reads apart from the back stages.

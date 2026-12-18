@@ -29,13 +29,13 @@ void setup_mirror() {
  * to arrive square, so it donuts into wall pin 5's gap, out of it, and into wall pin 4's (curving in clipped in every
  * ghost try). Below 75 the drive-off nears the wall cup at (141.8, 88) (60: 1.65 in; 55 clips it). 3 pins, 30
  * points; PointWeaver's ghost 9.39 s, robot ~12.6 s (was 10.03 / ~13.3). Mirrored (on_side()) onto red goal 3, goal
- * 4b at (48, 120) and wall pin 3 at (48, 141.8); the wall-pin robot spots keep the aim on the robot's side. Marks:
- * 1001-1009 the shared steps, then 1020 on.
+ * 4b at (48, 120) and wall pin 3 at (48, 141.8); the wall-pin robot spots keep the aim on the robot's side. Wall pin
+ * 4 is aimed dead on, no aim-right offset (the user, 2026-12-18). Marks: 1001-1009 the shared steps, then 1020 on.
  */
 void two_goals(bool mirror) {
     const lemlib::Pose goal1 = on_side({120.0f, 48.0f, 0.0f}, mirror);
     const lemlib::Pose goal2 = on_side({120.0f, 96.0f, 0.0f}, mirror);
-    const lemlib::Pose wall4_spot = mirror ? lemlib::Pose(47.0f, 135.5f) : lemlib::Pose(135.5f, 49.0f);
+    const lemlib::Pose wall4_spot = mirror ? lemlib::Pose(48.0f, 135.5f) : lemlib::Pose(135.5f, 48.0f);
     const double goal1_lift_cm = elevator::preset(2, Goal::Neutral).lift_cm;
     score_preload(mirror);
     wall_pin_5_onto_goal_2(mirror);
@@ -51,7 +51,7 @@ void two_goals(bool mirror) {
     chassis.setPoseFromGoal(goal1.x, goal1.y, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(1022);
     donut_on_goal(goal1, heading_on_side(0.0f, mirror), 1200, 80.0f); // note: ~72 deg clockwise (it seats at ~-72) to face wall pin 4; exit hold as before wall pin 5's ram
-    ram_wall_pin(wall4_spot); // claw on wall pin 4 (141.8, 48), note: aim right -1, as wall pin 5
+    ram_wall_pin(wall4_spot); // claw on wall pin 4 (141.8, 48), note: aim 0 (was aim right -1, as wall pin 5)
     telemetry::mark(1023);
     skills::aim_score(2, Goal::Neutral, true);
     chassis.moveToPoint(goal1.x, goal1.y, 900, {.forwards = false, .maxSpeed = entry_speed(goal1_lift_cm), .minSpeed = 1, .earlyExitRange = kGoalBackInExitIn}); // goal 1, note: ~8.3 in, all of it slow (~45)
