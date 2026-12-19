@@ -105,8 +105,9 @@ void autonomous() {
  * ends or the driver presses config::controls::kSkillsTakeover (run_skills_until_takeover()). Then odometry back at
  * the selected auton's start (not where the auton ended), the drive coasting, the lift zeroed again at the bottom (at
  * power-on the robot may be disabled, so that zero can't force it down) and then homed to its rest height
- * (config::elevator::kRestLiftCm; the carry height with a piece held), the mechanisms
- * and the HUD in their own tasks, the drive here on the main task.
+ * (config::elevator::kRestLiftCm; the carry height with a piece held), the mechanisms and the HUD in their own tasks,
+ * the drive here on the main task. arm-tuning: while Right is held as a jog (elevator::driver::jogging()) the sticks
+ * drive the elevator, so the drive stops.
  */
 void opcontrol() {
     if (config::driver::kDriverRunsSkills) {
@@ -125,7 +126,11 @@ void opcontrol() {
 
     std::uint32_t now = pros::millis();
     while (true) {
-        subsystems::drive::update();
+        if (elevator::driver::jogging()) {
+            subsystems::drive::stop();
+        } else {
+            subsystems::drive::update();
+        }
         pros::Task::delay_until(&now, config::driver::kLoopMs);
     }
 }

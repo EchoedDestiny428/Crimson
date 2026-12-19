@@ -17,4 +17,10 @@ void update() {
     right_motors.move(throttle - turn);
 }
 
+/** Stops both sides (the sticks are jogging the elevator, arm-tuning). */
+void stop() {
+    left_motors.move(0);
+    right_motors.move(0);
+}
+
 }

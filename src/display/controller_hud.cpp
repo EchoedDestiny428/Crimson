@@ -51,7 +51,8 @@ const char* goal_rumble(int goal, int before) {
 /**
  * The controller readout, one line per print slot. Line 1: lift cm and arm deg. Line 2: the claw tip height, the goal
  * and the selected stage, or while tuning the preset being tuned (SETF at a front preset). Line 3: the stage being
- * driven to (T, or F for a front preset) and its targets, or the hottest motor while one overheats. Selecting
+ * driven to (T, or F for a front preset) and its targets, JOG and the claw tip height while Right jogs the elevator
+ * (arm-tuning), or the hottest motor while one overheats. Selecting
  * config::driver::kBuzzStage, or changing the goal (config::driver::kGoalRumbles), buzzes in the next slot; the center
  * goal keeps buzzing while it stays selected (config::driver::kGoalRumbleRepeatMs), and leaving it sends
  * config::driver::kRumbleStop. The log-dump button (printing every log over the terminal) is commented out: Left is
@@ -98,6 +99,8 @@ void update() {
             controller.print(1, 0, "tip%5.1f %c SEL%d  ", elevator::tip_cm(),
                              kGoalLetters[static_cast<std::size_t>(goal)], selected);
         }
+    } else if (elevator::driver::jogging()) {
+        controller.print(2, 0, "JOG tip%5.1f        ", elevator::tip_cm());
     } else if (!motor_temps::print_warning(2)) {
         const elevator::Pose target = elevator::target();
         const int stage = elevator::target_stage().value_or(-1);

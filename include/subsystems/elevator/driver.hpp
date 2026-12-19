@@ -10,5 +10,6 @@ void stop();
 int selected_stage();
 Goal goal();
 bool tuning();
+bool jogging();
 
 }

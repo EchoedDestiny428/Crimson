@@ -5,5 +5,6 @@ namespace subsystems::drive {
 
 void calibrate();
 void update();
+void stop();
 
 }

@@ -186,6 +186,12 @@ void stop() {
     motor.hold_current();
 }
 
+/** Open-loop power, for jogging the arm by hand (arm-tuning); limit_filter still slows it near both stops. */
+void set_manual(int power) {
+    clear_modes();
+    motor.set_manual(power);
+}
+
 /**
  * Swings to `deg`. Normal swings run their last cfg::kOutFinishFraction slowly; fast swings (the preload) run at
  * cfg::kFastSwingSpeedDegPerS with a shorter finish. slow_finish (L1) caps the last cfg::kSlowRangeDeg at

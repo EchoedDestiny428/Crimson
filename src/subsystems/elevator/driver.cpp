@@ -9,8 +9,11 @@
 #include "subsystems/elevator/elevator.hpp"
 #include "subsystems/elevator/lift.hpp"
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 
 namespace subsystems::elevator::driver {
 
@@ -46,6 +49,11 @@ double clamp_from_cm = 0.0;
 double clamp_to_cm = 0.0;
 float lift_cap = config::presets::kStageLiftPowerFraction;
 std::uint32_t next_tune_ms = 0;
+std::uint32_t right_down_ms = 0;
+bool right_was_down = false;
+std::atomic<bool> jog_on{false};
+bool lift_jogged = false;
+bool arm_jogged = false;
 
 /** Whether a button is held. */
 bool held(controls::Button button) {
@@ -293,8 +301,11 @@ void home_open_claw_button(std::uint32_t now) {
     }
 }
 
-/** Up / Down drive the lift by hand (full up, capped down); it holds where it is let go. */
+/** Up / Down drive the lift by hand (full up, capped down); it holds where it is let go. Not during a jog. */
 void manual_lift(bool tuning_presets) {
+    if (jog_on) {
+        return;
+    }
     const bool up = !tuning_presets && held(controls::kLiftUp);
     const bool down = !tuning_presets && held(controls::kLiftDown) && !up;
     if (up || down) {
@@ -314,14 +325,11 @@ bool resting() {
 }
 
 /**
- * Right cycles the goal. At a stage (or its front preset), the elevator goes to that stage on the new goal. Landing on
- * alliance at rest re-homes it, re-zeroing the lift with the claw empty (rehome; the user, 2026-12-18), so a lift
- * that has drifted low comes back. Elsewhere only the lift shifts.
+ * Cycles the goal (a tap of Right). At a stage (or its front preset), the elevator goes to that stage on the new goal.
+ * Landing on alliance at rest re-homes it, re-zeroing the lift with the claw empty (rehome; the user, 2026-12-18), so
+ * a lift that has drifted low comes back. Elsewhere only the lift shifts.
  */
-void goal_cycle() {
-    if (!pressed(controls::kGoalCycle)) {
-        return;
-    }
+void cycle_goal() {
     const int old_index = static_cast<int>(goal_now);
     const int new_index = (old_index + 1) % static_cast<int>(kGoalCount);
     goal_now = static_cast<Goal>(new_index);
@@ -336,6 +344,81 @@ void goal_cycle() {
         go_to_stage(stage_now());
     } else {
         lift::set_target_cm(pose().lift_cm + (new_index - old_index) * cfg::kGoalShiftCm, lift_cap);
+    }
+}
+
+/** A stick's jog power: past cfg::kJogDeadband, scaled so a full stick is max_power; 0 inside it. */
+int jog_power(int stick, int max_power) {
+    return std::abs(stick) > cfg::kJogDeadband ? stick * max_power / 127 : 0;
+}
+
+/** One jog tick: the lift and the arm each run at their stick's power, and hold where they are once it is let go. */
+void jog() {
+    const int lift_power = jog_power(controller.get_analog(controls::kThrottle), cfg::kJogLiftMaxPower);
+    const int arm_power = jog_power(controller.get_analog(controls::kTuneArm), cfg::kJogArmMaxPower);
+    if (lift_power != 0) {
+        lift::set_manual(lift_power);
+        lift_jogged = true;
+    } else if (lift_jogged) {
+        lift::hold(lift_cap);
+        lift_jogged = false;
+    }
+    if (arm_power != 0) {
+        arm::set_manual(arm_power);
+        arm_jogged = true;
+    } else if (arm_jogged) {
+        arm::stop();
+        arm_jogged = false;
+    }
+}
+
+/** Starts a jog: a score, release or carry under way is dropped, pending elevator steps cancelled, and both hold. */
+void start_jog() {
+    jog_on = true;
+    score_phase = ScorePhase::Idle;
+    release_at_home = false;
+    carry_at_ms = 0;
+    lift_manual = true;
+    lift_jogged = false;
+    arm_jogged = false;
+    begin_command(std::nullopt);
+    lift::hold(lift_cap);
+    arm::stop();
+}
+
+/** Ends a jog: both hold where they are, and the pose goes to the terminal as a {lift, arm} pair to paste. */
+void end_jog() {
+    jog_on = false;
+    lift_manual = false;
+    lift::hold(lift_cap);
+    arm::stop();
+    const Pose now = pose();
+    std::printf("JOG lift %.2f cm, arm %.1f deg, tip %.1f cm: {%.2f, %.1f}\n", now.lift_cm, now.arm_deg, tip_cm(),
+                now.lift_cm, now.arm_deg);
+}
+
+/**
+ * Right (arm-tuning, the user 2026-12-19): a tap (let go within cfg::kTapMaxMs) cycles the goal on its release
+ * (cycle_goal); held longer, the sticks jog the elevator (jog) until it is let go, and the drive stops (jogging()).
+ */
+void right_button(std::uint32_t now) {
+    const bool down = held(controls::kGoalCycle);
+    if (down && !right_was_down) {
+        right_down_ms = now;
+    }
+    if (down && !jog_on && now - right_down_ms >= cfg::kTapMaxMs) {
+        start_jog();
+    }
+    if (!down && right_was_down) {
+        if (jog_on) {
+            end_jog();
+        } else {
+            cycle_goal();
+        }
+    }
+    right_was_down = down;
+    if (jog_on) {
+        jog();
     }
 }
 
@@ -405,7 +488,7 @@ void update() {
     advance_score(now);
     home_open_claw_button(now);
     manual_lift(tuning_presets);
-    goal_cycle();
+    right_button(now);
     follow_claw();
     if (lift_manual) {
         carry_at_ms = 0;
@@ -413,13 +496,15 @@ void update() {
     update_carry();
 }
 
-/** Ends driver control: clears the score, release and carry, and stops the elevator where it is. */
+/** Ends driver control: clears the score, release, carry and any jog, and stops the elevator where it is. */
 void stop() {
     carry_at_ms = 0;
     score_phase = ScorePhase::Idle;
     release_at_home = false;
     score_held = false;
     lift_manual = false;
+    jog_on = false;
+    right_was_down = false;
     elevator::stop();
 }
 
@@ -436,6 +521,11 @@ Goal goal() {
 /** Whether R1 and R2 are both held: tuning the selected preset. */
 bool tuning() {
     return held(controls::kStageUp) && held(controls::kStageDown);
+}
+
+/** Whether Right is held as a jog (arm-tuning): the sticks drive the elevator, so the drive stays still. */
+bool jogging() {
+    return jog_on;
 }
 
 }

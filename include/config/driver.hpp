@@ -12,7 +12,7 @@ inline constexpr std::uint32_t kLoopMs = 20;
 // Driver skills (the user, 2026-12-17): driver control first runs skills with no donut (autons::run_skills()), then
 // hands over to the driver. It does this in every driver period, a match's included, so it must be false for
 // matches.
-inline constexpr bool kDriverRunsSkills = true;
+inline constexpr bool kDriverRunsSkills = false;
 
 // Side toggle power while Y is held (out of 127). Negative spins them the way Y has to.
 inline constexpr int kSideTogglePower = -127;
@@ -52,6 +52,13 @@ inline constexpr double kTuneFrontArmMinDeg = 30.0;
 inline constexpr double kTuneFrontArmMaxDeg = 180.0;
 // L1 released within this of its press is a tap (front scoring); longer is a hold (back scoring).
 inline constexpr std::uint32_t kTapMaxMs = 250;
+// arm-tuning's jog (the user, 2026-12-19): Right held past kTapMaxMs hands the sticks to the elevator until it is let
+// go, the drive stopped: left stick Y the lift (up raises it), right stick Y the arm (up swings it toward the back),
+// each at kJogLiftMaxPower / kJogArmMaxPower (out of 127) at full stick, nothing inside kJogDeadband, and each holds
+// where its stick is let go. A tap of Right still cycles the goal, on the release.
+inline constexpr int kJogDeadband = 10;
+inline constexpr int kJogLiftMaxPower = 100;
+inline constexpr int kJogArmMaxPower = 60;
 
 // Two short buzzes when R1 / R2 select this stage, so the driver feels it without looking.
 inline constexpr int kBuzzStage = 3;
