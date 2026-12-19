@@ -38,8 +38,8 @@ inline constexpr double kLiftArrivedCm = 1.5;
 // 2026-12-16): kRestLiftCm, where it waits before a grab (home with the claw open, the approach to a loader or a free
 // pin), and kCarryLiftCm, where it lifts a grabbed piece (the clamp, holding a piece at home, after an auton grab).
 // Rest 6.5 (the user, 2026-12-17: 3.5, then 4.5, then 2 cm more).
-inline constexpr double kRestLiftCm = 4.5;
-inline constexpr double kCarryLiftCm = 8.5;
+inline constexpr double kRestLiftCm = 5.0;
+inline constexpr double kCarryLiftCm = 8.0;
 // While the claw holds a piece and the arm is below kFloorClearDeg, a swing to a pose whose lift is under kCarryLiftCm
 // holds the lift there until the arm passes kFloorClearDeg (at most kFloorClearMaxMs), so the piece doesn't drag on the
 // floor. At 60 deg the claw is already 25 cm up, higher than at home with the lift at the carry height.
@@ -84,7 +84,7 @@ inline constexpr int kMoveDownPower = 89;
 // much more motor turn (lift::to_motor_deg); a height in cm is how far the lift has risen. 360 deg (the user,
 // 2026-12-16; 90, then 180 after L3 scored about 2 in low, then 315; new-new-robot measured 140). Heights from before,
 // counted from the lift's rest at power-on with the rise 130.8 deg above it, were 3.92 cm higher.
-inline constexpr double kSlackDeg = 550.0; // the user, 2026-12-18: 50 more; was 360, 380, 400, 430, 460
+inline constexpr double kSlackDeg = 580.0; // the user, 2026-12-18: 50 more; was 360, 380, 400, 430, 460
 // The zero (elevator::zero_lift(), at power-on): forced down at kDownPower until it moves less than kZeroStallDeg in
 // kZeroStallMs (at most kZeroTimeoutMs), and that bottom is 0.
 inline constexpr double kZeroStallDeg = 3.0;

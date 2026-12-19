@@ -77,9 +77,9 @@ inline constexpr int kTopStage = static_cast<int>(kStages.size());
 // prints the row).
 // clang-format off
 inline constexpr std::array<std::array<Pose, 3>, 7> kFrontStages{{
-    {{{10.69, 45}, {15.68, 48}, {19.71, 45}}},       // L1 placeholder
-    {{{25.76, 45}, {32.01, 48}, {37.96, 45}}},       // L2 placeholder
-    {{{42.15, 45}, {0.57, 159.5}, {50.54, 45}}},       // L3 placeholder
+    {{{10.69, 50}, {15.68, 50}, {19.71, 45}}},       // L1 placeholder
+    {{{25.76, 50}, {32.01, 50}, {37.96, 45}}},       // L2 placeholder
+    {{{42.15, 50}, {0.57, 159.5}, {50.54, 45}}},       // L3 placeholder
     {{{12.41, 159.5}, {20.39, 159.5}, {21.43, 159.5}}},    // L4 placeholder
     {{{30.02, 159.5}, {35.01, 159.5}, {39.04, 159.5}}},    // L5 placeholder
     {{{46.35, 159.5}, {51.34, 159.5}, {55.37, 159.5}}},    // L6 placeholder

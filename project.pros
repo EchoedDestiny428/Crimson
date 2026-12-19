@@ -1,7 +1,7 @@
 {
   "py/object": "pros.conductor.project.Project",
   "py/state": {
-    "project_name": "skills",
+    "project_name": "game",
     "target": "v5",
     "templates": {
       "hot-cold-asset": {
@@ -644,7 +644,7 @@
     "upload_options": {
       "description": "zach",
       "remote_name": "game",
-      "slot": 2
+      "slot": 1
     },
     "use_early_access": false
   }
