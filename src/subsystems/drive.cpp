@@ -1,17 +1,18 @@
 #include "subsystems/drive.hpp"
 #include "config/controls.hpp"
-#include "robotconfig.hpp"
+#include "devices.hpp"
 
 namespace subsystems::drive {
 
-void init() {
+/** Calibrates the chassis: the IMU and odometry. */
+void calibrate() {
     chassis.calibrate();
 }
 
-// Plain arcade: no drive curve and no slew. Motor groups clamp to +/-127.
+/** Driver control: plain arcade, no drive curve and no slew (the motor groups clamp to +/-127). */
 void update() {
-    const int throttle = controller.get_analog(controls::kThrottle);
-    const int turn = controller.get_analog(controls::kTurn);
+    const int throttle = controller.get_analog(config::controls::kThrottle);
+    const int turn = controller.get_analog(config::controls::kTurn);
     left_motors.move(throttle + turn);
     right_motors.move(throttle - turn);
 }

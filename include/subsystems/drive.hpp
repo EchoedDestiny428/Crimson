@@ -1,8 +1,9 @@
 #pragma once
 
+// The drivetrain in driver control.
 namespace subsystems::drive {
 
-void init();
+void calibrate();
 void update();
 
 }

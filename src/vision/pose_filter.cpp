@@ -1,71 +1,82 @@
 #include "vision/pose_filter.hpp"
+#include "config/vision.hpp"
 #include "util/angle.hpp"
 #include <cmath>
 #include <limits>
 
 namespace vision {
 
+namespace cfg = config::vision;
+
 namespace {
 
-constexpr double kStartHeadingSigmaDeg = 3.0;
-// Odometry drift: variance grows by this many mm^2 per mm driven, about 30 mm (3%) after a metre and 42 mm after two.
-// A guess to tune from logs (camera minus odometry while driving).
-constexpr double kOdomDriftMm2PerMm = 0.9;
-// Floor so the estimate never gets so sure of itself that a real correction can't get in, even standing still.
-constexpr double kPositionDriftMmPerRootS = 10.0;
-constexpr double kHeadingDriftDegPerRootS = 0.1;
-
-constexpr double kBaseSigmaMm = 20.0;
-constexpr double kSigmaPerRange = 0.05;
-constexpr double kManyGoalsSigmaScale = 0.5;
-constexpr double kYawSigmaDeg = 1.0;
-
-constexpr double kGateSigmas = 4.0;
-constexpr int kRelockFrames = 5;
-constexpr double kRelockRadiusMm = 200.0;
-
+/** value squared. */
 constexpr double square(double value) {
     return value * value;
 }
 
+/**
+ * A camera fix's position variance: its base uncertainty plus a share of its range, smaller when it saw two or more
+ * goals.
+ */
 double position_variance(const Candidate& candidate) {
-    const double sigma = kBaseSigmaMm + kSigmaPerRange * candidate.range_mm;
-    return square(candidate.goals >= 2 ? sigma * kManyGoalsSigmaScale : sigma);
+    const double sigma = cfg::kBaseSigmaMm + cfg::kSigmaPerRange * candidate.range_mm;
+    return square(candidate.goals >= 2 ? sigma * cfg::kManyGoalsSigmaScale : sigma);
 }
 
 }
 
+/** Starts over at value with this variance. */
 void Kalman1D::reset(double value, double variance) {
     value_ = value;
     variance_ = variance;
 }
 
+/**
+ * Moves by `control` (how far the state is known to have moved since the last step), growing the variance by
+ * process_variance.
+ */
 void Kalman1D::predict(double control, double process_variance) {
     value_ += control;
     variance_ += process_variance;
 }
 
+/** Blends in a measurement `innovation` away from the value, weighted by the two variances. */
 void Kalman1D::correct(double innovation, double measurement_variance) {
     const double gain = variance_ / (variance_ + measurement_variance);
     value_ += gain * innovation;
     variance_ *= 1.0 - gain;
 }
 
+/**
+ * Starts over at `start`, sigma_mm unsure of the position (a setPose the robot trusts can pass less than boot's
+ * default).
+ */
 void PoseFilter::reset(const Pose& start, double sigma_mm) {
     x_.reset(start.x_mm, square(sigma_mm));
     y_.reset(start.y_mm, square(sigma_mm));
-    heading_.reset(start.heading_deg, square(kStartHeadingSigmaDeg));
+    heading_.reset(start.heading_deg, square(cfg::kStartHeadingSigmaDeg));
     pending_frames_ = 0;
 }
 
+/**
+ * Moves the estimate by however far odometry moved, the uncertainty growing with the distance driven and a little with
+ * time.
+ */
 void PoseFilter::predict(double dx_mm, double dy_mm, double dheading_deg, double dt_s) {
     const double position_noise =
-        kOdomDriftMm2PerMm * std::hypot(dx_mm, dy_mm) + square(kPositionDriftMmPerRootS) * dt_s;
+        cfg::kOdomDriftMm2PerMm * std::hypot(dx_mm, dy_mm) + square(cfg::kPositionDriftMmPerRootS) * dt_s;
     x_.predict(dx_mm, position_noise);
     y_.predict(dy_mm, position_noise);
-    heading_.predict(dheading_deg, square(kHeadingDriftDegPerRootS) * dt_s);
+    heading_.predict(dheading_deg, square(cfg::kHeadingDriftDegPerRootS) * dt_s);
 }
 
+/**
+ * Takes a camera solution. One candidate inside the gate is applied; several are ambiguous. One clear answer far from
+ * the estimate is either a glitch or odometry being wrong: it is rejected until kRelockFrames repeat it in the same
+ * place (candidates are already moved forward to now, so a moving robot still repeats in place), then the estimate
+ * jumps there.
+ */
 Fix PoseFilter::update(const Solution& solution) {
     if (solution.count == 0) {
         return Fix::None;
@@ -80,7 +91,7 @@ Fix PoseFilter::update(const Solution& solution) {
         const double variance = position_variance(candidate);
         const double distance = square(candidate.pose.x_mm - x_.value()) / (x_.variance() + variance) +
                                 square(candidate.pose.y_mm - y_.value()) / (y_.variance() + variance);
-        inside_gate += distance <= square(kGateSigmas) ? 1 : 0;
+        inside_gate += distance <= square(cfg::kGateSigmas) ? 1 : 0;
         if (distance < nearest_distance) {
             nearest_distance = distance;
             nearest = &candidate;
@@ -96,14 +107,12 @@ Fix PoseFilter::update(const Solution& solution) {
         return Fix::Ambiguous;
     }
 
-    // One clear answer far from the estimate: either a glitch, or odometry is wrong. Repeats mean odometry is wrong.
-    // Candidates are already moved forward to the current time, so a moving robot still repeats in place.
     const Candidate& only = solution.candidates[0];
     const bool repeat = pending_frames_ > 0 && std::hypot(only.pose.x_mm - pending_.pose.x_mm,
-                                                          only.pose.y_mm - pending_.pose.y_mm) < kRelockRadiusMm;
+                                                          only.pose.y_mm - pending_.pose.y_mm) < cfg::kRelockRadiusMm;
     pending_ = only;
     pending_frames_ = repeat ? pending_frames_ + 1 : 1;
-    if (pending_frames_ < kRelockFrames) {
+    if (pending_frames_ < cfg::kRelockFrames) {
         return Fix::Rejected;
     }
 
@@ -114,17 +123,19 @@ Fix PoseFilter::update(const Solution& solution) {
     return Fix::Accepted;
 }
 
+/** The estimate, heading wrapped to [0, 360). */
 Pose PoseFilter::pose() const {
     return {x_.value(), y_.value(), util::wrap_degrees(heading_.value())};
 }
 
+/** Corrects the estimate with a fix: x and y always, heading only if the fix measured it. */
 void PoseFilter::apply(const Candidate& candidate) {
     const double variance = position_variance(candidate);
     x_.correct(candidate.pose.x_mm - x_.value(), variance);
     y_.correct(candidate.pose.y_mm - y_.value(), variance);
     if (candidate.yaw_solved) {
         const double innovation = util::wrap_signed_degrees(candidate.pose.heading_deg - heading_.value());
-        heading_.correct(innovation, square(kYawSigmaDeg));
+        heading_.correct(innovation, square(cfg::kYawSigmaDeg));
     }
 }
 

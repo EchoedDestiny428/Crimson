@@ -4,24 +4,29 @@
 #include <cstddef>
 #include <span>
 
+// Solving the robot's field pose from the AprilTags the camera sees.
 namespace vision {
 
+// An image point in pixels.
 struct Pixel {
     double u;
     double v;
 };
 
+// One tag the camera saw: its ID and corners.
 struct Detection {
     int id;
     std::array<Pixel, 4> corners;
 };
 
+// A field pose in mm and degrees.
 struct Pose {
     double x_mm;
     double y_mm;
     double heading_deg;
 };
 
+// The camera's intrinsics and mount.
 struct Camera {
     double height_mm;
     double fx;
@@ -37,6 +42,7 @@ struct Camera {
     double yaw_deg = 0.0;
 };
 
+// One pose that explains a view: its fit error, range, goals in view, and whether it measured heading.
 struct Candidate {
     Pose pose;
     double error_px;
@@ -55,12 +61,8 @@ struct Solution {
     std::size_t count = 0;
 };
 
-// Returns the corners as top left, top right, bottom right, bottom left, in whatever order they arrive.
 std::array<Pixel, 4> order_corners(std::array<Pixel, 4> corners);
 
-// Finds every field pose of the robot's turning centre that explains the detections, given the robot's current heading.
-// Heading is treated as known unless two or more goals are in view and the view leaves no doubt about which plate each
-// tag sits on. range_mm in each candidate is still measured from the lens.
 Solution solve(std::span<const Detection> detections, double heading_deg, const Camera& camera);
 
 }

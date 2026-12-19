@@ -1,242 +1,84 @@
+#include "autons/match/match_steps.hpp"
 #include "autons/routine.hpp"
-#include "config/ports.hpp"
-#include "pros/motors.hpp"
-#include "pros/rtos.hpp"
-#include <cmath>
-#include <cstdint>
+#include "autons/skills/skills_steps.hpp"
 
 namespace autons::match::default_match {
 
-namespace {
-
-constexpr double kArriveLiftCm = 1.5;
-constexpr double kArriveArmDeg = 4.0;
-constexpr std::uint32_t kDropMs = 250;
-constexpr float kGrabWithinIn = 1.0f;
-constexpr int kNeutral = 1;
-constexpr macros::Pose kWallPin{6.0, 30.0};
-constexpr double kStillRpm = 10.0;
-constexpr double kClawLowDeg = 45.0;
-constexpr double kPreloadHoverDeg = 25.0;
-
-bool lift_arrived() {
-    return std::fabs(macros::pose_now().lift_cm - macros::target_now().lift_cm) < kArriveLiftCm;
-}
-
-bool arrived() {
-    return lift_arrived() && std::fabs(macros::pose_now().arm_deg - macros::target_now().arm_deg) < kArriveArmDeg;
-}
-
-bool arrived_still() {
-    const double rpm = arm_pivot_motor.get_actual_velocity();
-    return arrived() && (!std::isfinite(rpm) || std::fabs(rpm) < kStillRpm);
-}
-
-macros::Pose preload_pose() {
-    macros::Pose pose = macros::stage(1);
-    pose.lift_cm -= 1.75;
-    return pose;
-}
-
-macros::Pose preload_hover() {
-    macros::Pose pose = preload_pose();
-    pose.arm_deg -= kPreloadHoverDeg;
-    return pose;
-}
-
-template <typename Done> void wait_until(Done done, std::uint32_t timeout_ms) {
-    const std::uint32_t start = pros::millis();
-    while (!done() && pros::millis() - start < timeout_ms) {
-        pros::delay(10);
-    }
-}
-
-void wait_arrived(std::uint32_t timeout_ms) {
-    wait_until(arrived, timeout_ms);
-}
-
-void wait_claw_low() {
-    wait_until([] { return macros::pose_now().arm_deg < kClawLowDeg && lift_arrived(); }, 2000);
-}
-
-void score() {
-    wait_until(arrived_still, 1500);
-    claw::release();
-    pros::delay(kDropMs);
-    macros::home_async();
-}
-
-void score_preload() {
-    macros::aim(preload_pose());
-    wait_until(arrived_still, 800);
-    claw::release();
-    pros::delay(kDropMs);
-    macros::home_async();
-}
-
-void grab_near(float x, float y) {
-    while (chassis.isInMotion()) {
-        const lemlib::Pose pose = chassis.getPose();
-        if (std::hypot(pose.x - x, pose.y - y) <= kGrabWithinIn) {
-            break;
-        }
-        pros::delay(10);
-    }
-    claw::grab();
-}
-
-void grab_on_arrival() {
-    chassis.waitUntilDone();
-    claw::grab();
-}
-
-void release_when_arrived() {
-    wait_until(arrived_still, 1500);
-    claw::release();
-}
-
-void flick_side_toggles() {
-    pros::Task task([] {
-        pros::Motor toggle_left(ports::kSideToggleLeft);
-        pros::Motor toggle_right(ports::kSideToggleRight);
-        toggle_left.move_relative(-360.0, 200);
-        pros::delay(150);
-        toggle_right.move_relative(-360.0, 200);
-        pros::delay(300);
-        side_toggle_motors.brake();
-    });
-}
-
-}
+using namespace mech;
 
 void setup() {
-    chassis.setBrakeMode(pros::E_MOTOR_BRAKE_BRAKE);
+    start_at(start_pose());
 }
 
-// default, made in PointWeaver.
+void setup_mirror() {
+    start_at(start_pose_mirror());
+}
+
+// default, made in PointWeaver (wall pin first, 4 pins, 2026-12-17).
 // Field frame: (0, 0) is the corner on blue's right, +X toward red, heading 0 faces red, clockwise. Inches.
 
-// red-snacky/main
-void red_snacky_main() {
-    pros::delay(450);
-    telemetry::mark(1001);
-    chassis.moveToPoint(120, 96, 900, {.forwards = false}); // red goal 2, note: Red goal 2, backing straight up x = 120. Slowed for the last ~10 in at 40/127 (RedSnacky: 11 in full, then 45). Crimson starts the chain bar to a hover 25 deg short of the preload drop during this back-in, then score_preload() after the reset. Donut 1250 ms (run 37: it stalled at 171 deg from 1.25 s and gained 0.7 deg in its last 0.25 s; was 1500). Donut to 180 faces pin (96, 96).
-    telemetry::mark(1002);
-    macros::aim(preload_hover());
-    chassis.waitUntil(17.11);
-    telemetry::mark(1003);
-    chassis.cancelMotion();
-    telemetry::mark(1004);
-    chassis.moveToPoint(120, 96, 400, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // last 40%
-    telemetry::mark(1005);
-    chassis.waitUntilDone();
-    telemetry::mark(1006);
-    chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
-    telemetry::mark(1007);
-    score_preload();
-    chassis.donut(180, 1250, {.forwards = false, .earlyExitRange = 6});
-    telemetry::mark(1008);
+/**
+ * The 15 s match auton (the user, 2026-12-17; PointWeaver's route): the preload and wall pin 5 on red goal 2
+ * (score_preload, wall_pin_5_onto_goal_2), a donut counterclockwise to -90, (120, 120) onto goal 2 at L3, a donut on
+ * to 180, then (96, 96) straight back onto goal 2 at L4 (~17.7 in, all of it slow, as the old 4-pin route's L4: aimed
+ * in one move, Score{}). All 4 pins on red goal 2, as the old 4-pin route, but with 226 deg of donuts against its 405:
+ * PointWeaver's model has the 4th score at 13.4 s (ghost 9.41 s). The user chose this over carrying (96, 96) to goal 1
+ * at L2 neutral, which the model put at 14.7 s, on the edge of 15. The (120, 120) back-in carries a 315 deg score
+ * (lift 39 cm), so its aim holds at kLowAimHoldDeg and finishes in the slow part (skills' hold; run 550 tipped without
+ * it). Mirrored (on_side()) onto red goal 3; the free pins' robot spots are the old Default mirror's (aim right kept on
+ * the robot's side). Marks: 1001-1009 the shared steps, then 1010 on.
+ */
+void four_pin(bool mirror) {
+    const lemlib::Pose goal2 = on_side({120.0f, 96.0f, 0.0f}, mirror);
+    const lemlib::Pose cup4_spot = mirror ? lemlib::Pose(113.7f, 120.85f) : lemlib::Pose(119.15f, 113.7f);
+    const lemlib::Pose cup3_spot = mirror ? lemlib::Pose(96.5f, 102.3f) : lemlib::Pose(102.3f, 95.5f);
+    const double l3_lift_cm = elevator::preset(3, Goal::Alliance).lift_cm;
+    const Pose l4 = elevator::preset(4, Goal::Alliance);
+    score_preload(mirror);
+    wall_pin_5_onto_goal_2(mirror);
+    donut_on_goal(goal2, heading_on_side(-90.0f, mirror), 1400); // note: 90 deg counterclockwise, to face (120, 120)
     wait_claw_low();
-    chassis.moveToPoint(102.3, 96, 950, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (96, 96), note: Claw on yellow pin (96, 96). Snapped (robot at 102.3); RedSnacky stopped 0.75 in short, at 103.05, if the grab suffers. Exit 0.5 in: done within half an inch instead of LemLib's settle. Mechanism: wait_homed() before this drive; claw::grab() when within 1 in (clamp in the last inch); then aim(stage(2)) while backing onto the goal.
-    telemetry::mark(1009);
-    grab_near(102.3, 96);
-    chassis.moveToPoint(120, 96, 750, {.forwards = false}); // red goal 2, note: Red goal 2 again (RedSnacky: 5 in full, then the last 5 in at 45). Mechanism: wait until the chain bar arrives (<= 800 ms) before the donut so it doesn't lever the goal off; score during the donut: wait arrived, drop(), home_async(). Donut inner wheel 20, not 35: at 35 it walks the aligner off the stake (RedSnacky). Faces pin (120, 120).
+    claw_onto_pin(cup4_spot); // claw on yellow pin (120, 120), note: aim right -0.85, as the old default
     telemetry::mark(1010);
-    macros::aim(macros::stage(2));
-    chassis.waitUntil(7.08);
+    pros::delay(100);
+    skills::aim_score(3, Goal::Alliance, true);
+    chassis.moveToPoint(goal2.x, goal2.y, 1150, {.forwards = false, .maxSpeed = entry_speed(l3_lift_cm), .minSpeed = 1, .earlyExitRange = kGoalBackInExitIn}); // red goal 2, note: starts 17.7 in from the centre, inside the 19.2 in fast exit, so all of it slow (40). The old default ran 30% fast here, then slowed it after it rode onto the goal (runs 207-213)
+    skills::finish_held_aim(3, Goal::Alliance);
+    chassis.waitUntilDone();
     telemetry::mark(1011);
-    chassis.cancelMotion();
+    chassis.setPoseFromGoal(goal2.x, goal2.y, {.distance = 7.17, .holdPower = 40});
+    score(kCupPin2Score);
     telemetry::mark(1012);
-    chassis.moveToPoint(120, 96, 350, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // last 60%
+    donut_on_goal(goal2, heading_on_side(180.0f, mirror), 1400); // note: another 90 deg counterclockwise, to face (96, 96)
+    wait_claw_low();
+    claw_onto_pin(cup3_spot); // claw on yellow pin (96, 96), note: aim right -0.5, as the old default
     telemetry::mark(1013);
+    pros::delay(150);
+    elevator::aim(l4);
+    chassis.moveToPoint(goal2.x, goal2.y, 1150, {.forwards = false, .maxSpeed = entry_speed(l4.lift_cm), .minSpeed = 1, .earlyExitRange = kGoalBackInExitIn}); // red goal 2, note: straight back from (96, 96), ~17.7 in, inside the 19.2 in fast exit, so all of it slow, at L4's entry speed
     chassis.waitUntilDone();
     telemetry::mark(1014);
-    chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
+    chassis.setPoseFromGoal(goal2.x, goal2.y, {.distance = 7.17, .holdPower = 40});
+    score(Score{});
     telemetry::mark(1015);
-    wait_arrived(800);
-    chassis.donut(-90, 1300, {.forwards = false, .slowSpeed = 20, .earlyExitRange = 6});
-    telemetry::mark(1016);
-    score();
-    wait_claw_low();
-    chassis.moveToPoint(120, 113.7, 950, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (120, 120), note: Claw on yellow pin (120, 120). Snapped (robot at 113.7); RedSnacky stopped 0.75 in short, at 112.95, if the grab suffers. Mechanism: wait_homed() before the drive; claw::grab() within the last inch; the 100 ms lets the pneumatics bite before the arm whips back; then aim(stage(3)) while backing.
-    telemetry::mark(1017);
-    grab_near(120, 113.7);
-    chassis.waitUntilDone();
-    telemetry::mark(1018);
-    pros::delay(100);
-    telemetry::mark(1019);
-    chassis.moveToPoint(120, 96, 650, {.forwards = false}); // red goal 2, note: Red goal 2, third pin, last part at 40/127. Mechanism: score during the donut, then wait until the claw is low before driving at the wall. Donut 1200 ms (run 37: it crept 0.6 deg in its last 50 ms; was 1250). Donut to 0 faces the wall pin.
-    telemetry::mark(1020);
-    macros::aim(macros::stage(3));
-    chassis.waitUntil(7.08);
-    telemetry::mark(1021);
-    chassis.cancelMotion();
-    telemetry::mark(1022);
-    chassis.moveToPoint(120, 96, 350, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // last 60%
-    telemetry::mark(1023);
-    chassis.waitUntilDone();
-    telemetry::mark(1024);
-    chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
-    telemetry::mark(1025);
-    chassis.donut(0, 1200, {.forwards = false, .earlyExitRange = 6});
-    telemetry::mark(1026);
-    score();
-    macros::aim_lift(kWallPin);
-    wait_claw_low();
-    chassis.moveToPoint(135.5, 96, 850, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (141.8, 96), note: Claw on wall pin 5. Turns toward goal 1a right away: with its nose ~1 in from the wall, the turn runs a corner into the wall and the wall cups (on purpose: it levers the pin out of its holder). Mechanism: aim_lift({6 cm, 30 deg}) before the drive; claw grab on arrival; aim(stage(2, neutral)) during the turn and the drive to goal 1a.
-    telemetry::mark(1027);
-    chassis.waitUntilDone();
-    telemetry::mark(1028);
-    claw::grab();
-    pros::delay(150);
-    telemetry::mark(1029);
-    chassis.turnToPoint(120, 48, 850, {.forwards = false, .minSpeed = 1, .earlyExitRange = 3}); // facing point 7
-    telemetry::mark(1030);
-    macros::aim(macros::stage(2, kNeutral));
-    chassis.moveToPoint(120, 48, 1150, {.forwards = false, .earlyExitRange = 11}); // goal 1, note: Neutral goal 1a. Run 37 hit it at ~60 in/s (slowdown 0.25 left only ~5 in at 40/127) and tipped back 32 deg. Now slowed for the last ~22 in (0.45: ~0.24 s and ~9 in to brake from 60). Exit 11 (not 8): goal 1a is touched ~2.5 in early (odometry d 9.7), so the slow part ends before the touch and the reset's 40/127 push seats it. Score during the donut. Donut 72 deg to face wall pin 4, 1250 ms (the drive waits for the claw anyway).
-    telemetry::mark(1031);
-    chassis.waitUntil(27.74);
-    telemetry::mark(1032);
-    chassis.cancelMotion();
-    telemetry::mark(1033);
-    chassis.moveToPoint(120, 48, 1050, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 11}); // last 45%
-    telemetry::mark(1034);
-    chassis.waitUntilDone();
-    telemetry::mark(1035);
-    chassis.setPoseFromGoal(120, 48, {.distance = 7.17});
-    telemetry::mark(1036);
-    chassis.donut(0, 1250, {.forwards = false, .earlyExitRange = 6});
-    telemetry::mark(1037);
-    score();
-    macros::aim_lift(kWallPin);
-    wait_claw_low();
-    chassis.moveToPoint(135.5, 48, 850, {.minSpeed = 1, .earlyExitRange = 0.5}); // claw on yellow pin (141.8, 48), note: Claw on wall pin 4 (141.8, 48). Mechanism: wait for the home before the drive (the claw can't come down on the wall); claw grab on arrival; aim(stage(3, neutral)) while backing.
-    telemetry::mark(1038);
-    grab_on_arrival();
-    chassis.moveToPoint(120, 48, 700, {.forwards = false}); // goal 1, note: Neutral goal 1a again, 15 in back from the wall pin: most of it slowed (the slow part has to start 2 in before its exit line). Mechanism: score (wait arrived, drop). The 250 ms is the scoring dwell; the auton ends here.
-    telemetry::mark(1039);
-    macros::aim(macros::stage(3, kNeutral));
-    chassis.waitUntil(5.43);
-    telemetry::mark(1040);
-    chassis.cancelMotion();
-    telemetry::mark(1041);
-    chassis.moveToPoint(120, 48, 300, {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 8}); // last 65%
-    telemetry::mark(1042);
-    chassis.waitUntilDone();
-    telemetry::mark(1043);
-    chassis.setPoseFromGoal(120, 48, {.distance = 7.17});
-    telemetry::mark(1044);
-    release_when_arrived();
-    pros::delay(250);
-    telemetry::mark(1045);
+}
+
+lemlib::Pose start_pose() {
+    return preload::start_pose();
 }
 
 void run() {
-    telemetry::route("default #6484ad95");
-    chassis.setPose(135.4, 72, 90);
-    claw::grab();
-    flick_side_toggles();
-    red_snacky_main();
+    telemetry::route("default four pin");
+    four_pin(false);
+}
+
+lemlib::Pose start_pose_mirror() {
+    return preload::start_pose_mirror();
+}
+
+void run_mirror() {
+    telemetry::route("default four pin mirror");
+    four_pin(true);
 }
 
 }

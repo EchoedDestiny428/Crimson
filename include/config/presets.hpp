@@ -1,0 +1,100 @@
+#pragma once
+
+#include "subsystems/elevator/pose.hpp"
+#include <array>
+#include <cstdint>
+
+// The driver's scoring stages, L1-L7: where the lift and arm go on each goal, and how each stage moves and scores.
+// Retune them live (hold R1+R2): every step prints a line to paste in here.
+namespace config::presets {
+
+using subsystems::elevator::Pose;
+
+// After the claw opens: the lift goes cm higher (neutral_extra_cm more on a neutral goal), at power_fraction of full
+// power above L5's height, and the arm swings home once the lift is up or timeout_ms passes. L5 and L6 go further so
+// the claw clears the taller stack. L6 on a neutral goal goes 5 cm further (the user, 2026-12-17), so 31 cm; its
+// timeout 950 (was 800) leaves the ~0.9 s that takes at the lift's ~35 cm/s.
+struct Raise {
+    double cm;
+    std::uint32_t timeout_ms;
+    float power_fraction;
+    double neutral_extra_cm = 0.0;
+};
+inline constexpr Raise kRaise{11.0, 200, 0.75f};
+inline constexpr Raise kHighRaise{26.0, 950, 0.90f, 5.0};
+
+struct Stage {
+    // Where the lift and arm go on each goal, in Goal order: alliance, neutral, center.
+    std::array<Pose, 3> on;
+    Raise raise;
+    // L3 and L6: the arm holds vertical until the lift is up (or kViaVerticalMaxMs passes), then swings back.
+    bool via_vertical = false;
+    // L7 scores in front: after the claw opens, the arm goes vertical and the lift comes down, and both stay there
+    // until the driver homes.
+    bool front = false;
+    // L1: the arm's last 35 deg runs at 35% power.
+    bool slow_finish = false;
+};
+
+// One row per stage, L1 to L7. Kept unformatted so each stage stays on one line.
+// Tuned on the robot 2026-12-16: L2 and L3 up 0.75 in, L4 down 0.75 in, L5 and L6 up 1.25 in, and L4-L6's arm all at
+// 219.3 (226.8 overshot; 211.8 fell short); then every lift height 1.5 in lower (everything overshot); then L1, L4 and
+// L5 up 0.5 in and L2, L3 and L6 up 2.5 in, and L5 lifts kRaise after a score like L4, not kHighRaise; then L4-L6
+// 0.5 in more. L3 on the neutral goal (goal 1) is the lift at 0 and the arm at L4-L6's 219.3, the user's pose, not
+// the alliance height plus the riser. Then the arm at 222 wherever it was 219.3, neutral L3-L6 and alliance L4-L6
+// up 0.75 in; L1 and L2 on every goal and alliance L3 (the low-angle scores) 1 in more. Then L4 and L5 up 0.5 in
+// (1.27 cm) on every goal (2026-12-17); then alliance L2 0.5 in lower (1.27 cm; 23.83 -> 22.56; the user,
+// 2026-12-17, alliance only). Before that, the following.
+// Lift heights are real heights (config::elevator::lift::kSlackDeg): each is 3.92 cm under its 2026-12-12 value,
+// which counted from the lift's rest at power-on with the rise 130.8 deg above it.
+// L1-L6 (2026-12-12): the alliance column is from the bench stack run (run 321), in lift motor degrees over where the
+// lift starts rising (33.33 per cm, 66 per in). L2-L5: where each was stacked, read with the lift still pushing down
+// (136.8, 640.8, 33.6, 451.2), plus a cup-pin's height over a pin's (3.25 in), 1 in to float above, and the lift's 144
+// of slack then. L1 is the preload's hover, its pin's bottom 1 in over the goal (186).
+// L1-L3 score with the arm low, at the back limit; L4-L6 with it high (226.8), L4's 5 deg less (it swung 14-19 deg
+// past and rested 8-17 past in driver runs 323 and 327). Neutral and center are the alliance heights plus the goals'
+// risers (the manual: 2.52 and 5.52 in), not measured. L6 is L5 plus the L4-L5 step (its arm motor dropped out).
+// clang-format off
+inline constexpr std::array<Stage, 7> kStages{{
+    {.on = {{{7.49, 315.0}, {12.48, 315.0}, {16.51, 315.0}}}, .raise = kRaise, .slow_finish = true}, // placeholder: N C
+    {.on = {{{22.56, 315.0}, {28.81, 315.0}, {34.76, 315.0}}}, .raise = kRaise},                    // placeholder: N C
+    {.on = {{{38.95, 315.0}, {1.91, 222.0}, {47.34, 315.0}}}, .raise = kRaise, .via_vertical = true},  // placeholder: C
+    {.on = {{{13.75, 222.0}, {18.73, 222.0}, {22.77, 222.0}}}, .raise = kRaise},                    // placeholder: N C
+    {.on = {{{31.36, 222.0}, {36.35, 222.0}, {40.38, 222.0}}}, .raise = kRaise},                    // placeholder: N C
+    {.on = {{{47.69, 222.0}, {52.68, 222.0}, {56.71, 222.0}}}, .raise = kHighRaise, .via_vertical = true}, // placeholder
+    {.on = {{{53.17, 159.5}, {58.26, 159.5}, {67.17, 159.5}}}, .raise = kRaise, .front = true},     // placeholder
+}};
+// clang-format on
+inline constexpr int kTopStage = static_cast<int>(kStages.size());
+
+// Front scoring (the user, 2026-12-17): a tap of L1 sends the selected stage to its front preset on the current goal,
+// L1-L7; in Goal order: alliance, neutral, center. L7 is its back row (it already scores in front; the user,
+// 2026-12-18). L1-L6 were worked out from the back table: the pin always hangs straight down, so only the claw's
+// place counts. The back aligner's centre is 6.4 in behind the arm pivot and the front's 8.25 in ahead; each front
+// pose puts the claw as far from its post, and at the same height, as its back pose does (that pose's own claw offset
+// kept: 4.25 cm at 315, 3.15 at 222), with the arm on the matching side: back 315 (the lift does the height) -> front
+// 35.2, back 222 (the high chain bar) -> front 142.1. Placeholders until tuned on the robot (R1+R2 at a front preset
+// prints the row).
+// clang-format off
+inline constexpr std::array<std::array<Pose, 3>, 7> kFrontStages{{
+    {{{10.69, 45}, {15.68, 48}, {19.71, 45}}},       // L1 placeholder
+    {{{25.76, 45}, {32.01, 48}, {37.96, 45}}},       // L2 placeholder
+    {{{42.15, 45}, {0.57, 159.5}, {50.54, 45}}},       // L3 placeholder
+    {{{12.41, 159.5}, {20.39, 159.5}, {21.43, 159.5}}},    // L4 placeholder
+    {{{30.02, 159.5}, {35.01, 159.5}, {39.04, 159.5}}},    // L5 placeholder
+    {{{46.35, 159.5}, {51.34, 159.5}, {55.37, 159.5}}},    // L6 placeholder
+    {{{53.17, 159.5}, {61.26, 159.5}, {67.17, 159.5}}},  // L7 placeholder: the back L7 row
+}};
+// clang-format on
+static_assert(kFrontStages.size() == kStages.size());
+// A front preset's target_stage() is its stage plus this, so it reads apart from the back stages.
+inline constexpr int kFrontStageOffset = 10;
+
+// Every stage move, and a stage's lift-up after a score, is capped at this fraction of full power above L5's height.
+inline constexpr float kStageLiftPowerFraction = 0.75f;
+// How long after the claw opens the lift starts up.
+inline constexpr std::uint32_t kRaiseDelayMs = 300;
+// The longest L6's arm waits at vertical for the lift.
+inline constexpr std::uint32_t kViaVerticalMaxMs = 3000;
+
+}

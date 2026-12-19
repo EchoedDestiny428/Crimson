@@ -2,9 +2,8 @@
 
 #include <cstdint>
 
+// Driver-control tasks that run for as long as driver control lasts.
 namespace util {
-
-inline constexpr std::uint32_t kLoopMs = 20;
 
 bool driver_control_active();
 
