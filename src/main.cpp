@@ -14,7 +14,7 @@
 #include "subsystems/side_toggle.hpp"
 #include "telemetry/robot_fields.hpp"
 #include "util/driver_task.hpp"
-#include "vision/localizer.hpp"
+// #include "vision/localizer.hpp"
 #include <atomic>
 
 namespace elevator = subsystems::elevator;
@@ -67,7 +67,7 @@ void run_skills_until_takeover() {
 
 /**
  * Runs once at power-on: devices, odometry (at the selected auton's start), the elevator (and the lift's zero at the
- * bottom), the side toggles, the logger, the screen and the camera.
+ * bottom), the side toggles, the logger and the screen.
  */
 void initialize() {
     controller.clear();
@@ -84,7 +84,7 @@ void initialize() {
     logger.start();
 
     display::screen::start();
-    vision::localizer::start();
+    // vision::localizer::start();
 }
 
 /** Disabled: the arm coasts, the lift holds, and the screen offers the auton selector. */

@@ -27,19 +27,20 @@ void run() {
 
     // 1. Preload, back onto red goal 2, the arm swinging up on the way.
     score_preload(false);
+    chassis.setPoseFromGoal(goal2.x, goal2.y, {.distance = 7.17, .holdPower = 40});
 
     // 2. (96, 96), back onto red goal 2 from the west, L2.
-    wait_claw_low();
+    // wait_claw_low();
     chassis.moveToPoint(127.0f, 88.0f, 1500, {.minSpeed = 30, .earlyExitRange = 2}); // forward off goal 2, south-east
     chassis.waitUntilDone();
     chassis.moveToPoint(106.0f, 88.0f, 1500, {.minSpeed = 30, .earlyExitRange = 3}); // west, along goal 2's south side
     chassis.waitUntilDone();
     chassis.moveToPose(pin96_spot.x, pin96_spot.y, 180.0f, 2000); // front west, claw on (96, 96)
-    grab_near(96.0f, 96.0f);
+    // grab_near(96.0f, 96.0f);
     chassis.waitUntilDone();
     telemetry::mark(1050);
     pros::delay(150);
-    elevator::aim(elevator::preset(2, Goal::Alliance));
+    // elevator::aim(elevator::preset(2, Goal::Alliance));
     chassis.moveToPoint(goal2.x, goal2.y, 900,
                         {.forwards = false,
                          .maxSpeed = entry_speed(elevator::preset(2, Goal::Alliance).lift_cm),
@@ -48,32 +49,32 @@ void run() {
     chassis.waitUntilDone();
     telemetry::mark(1051);
     chassis.setPoseFromGoal(goal2.x, goal2.y, {.distance = 7.17, .holdPower = 40});
-    score(kCupPin1Score);
+    // score(kCupPin1Score);
     telemetry::mark(1052);
 
     // 3. (120, 120), back onto red goal 2 from the north, L3.
-    wait_claw_low();
+    // wait_claw_low();
     chassis.moveToPoint(104.0f, 97.0f, 1500, {.minSpeed = 30, .earlyExitRange = 3}); // forward off goal 2, west
     chassis.waitUntilDone();
     chassis.moveToPoint(108.0f, 110.0f, 1500, {.minSpeed = 30, .earlyExitRange = 3}); // north-west, past (96, 96)
     chassis.waitUntilDone();
     chassis.moveToPose(pin120_spot.x, pin120_spot.y, -90.0f, 2000); // front north, claw on (120, 120)
-    grab_near(120.0f, 120.0f);
+    // grab_near(120.0f, 120.0f);
     chassis.waitUntilDone();
     telemetry::mark(1053);
     pros::delay(100);
-    skills::aim_score(3, Goal::Alliance, true);
+    // skills::aim_score(3, Goal::Alliance, true);
     chassis.moveToPoint(goal2.x, goal2.y, 900,
                         {.forwards = false, .maxSpeed = 40, .minSpeed = 1, .earlyExitRange = kGoalBackInExitIn});
-    skills::finish_held_aim(3, Goal::Alliance);
+    // skills::finish_held_aim(3, Goal::Alliance);
     chassis.waitUntilDone();
     telemetry::mark(1054);
     chassis.setPoseFromGoal(goal2.x, goal2.y, {.distance = 7.17, .holdPower = 40});
-    score(kCupPin2Score);
+    // score(kCupPin2Score);
     telemetry::mark(1055);
 
     // 4. Wall pin 5, carried south and back onto neutral goal 1, L2.
-    wait_claw_low();
+    // wait_claw_low();
     donut_on_goal(goal2, 0.0f, 1800, 80.0f); // clockwise to face wall pin 5
     telemetry::mark(1056);
     ram_wall_pin({135.5f, 97.0f}); // claw on wall pin 5 (141.8, 96)
@@ -82,37 +83,37 @@ void run() {
     chassis.waitUntilDone();
     chassis.moveToPose(132.0f, 88.0f, -85.0f, 2000, {.forwards = false, .minSpeed = 20, .earlyExitRange = 3});
     chassis.waitUntilDone();
-    skills::aim_score(2, Goal::Neutral, true);
+    // skills::aim_score(2, Goal::Neutral, true);
     chassis.moveToPoint(goal1.x, goal1.y, 900, {.forwards = false, .minSpeed = 1, .earlyExitRange = 19.2});
     chassis.moveToPoint(goal1.x, goal1.y, 1400,
                         {.forwards = false,
                          .maxSpeed = entry_speed(elevator::preset(2, Goal::Neutral).lift_cm),
                          .minSpeed = 1,
                          .earlyExitRange = kGoalBackInExitIn});
-    skills::finish_held_aim(2, Goal::Neutral);
+    // skills::finish_held_aim(2, Goal::Neutral);
     chassis.waitUntilDone();
     telemetry::mark(1058);
     chassis.setPoseFromGoal(goal1.x, goal1.y, {.distance = 7.17, .holdPower = 40});
-    score(kCupPin1Score);
+    // score(kCupPin1Score);
     telemetry::mark(1059);
 
     // 5. Wall pin 4, back onto neutral goal 1, L3.
-    wait_claw_low();
+    // wait_claw_low();
     donut_on_goal(goal1, 0.0f, 1400, 80.0f); // to face wall pin 4
     telemetry::mark(1060);
     ram_wall_pin({135.5f, 48.0f}); // claw on wall pin 4 (141.8, 48)
     telemetry::mark(1061);
-    skills::aim_score(3, Goal::Neutral, true);
+    // skills::aim_score(3, Goal::Neutral, true);
     chassis.moveToPoint(goal1.x, goal1.y, 900,
                         {.forwards = false,
                          .maxSpeed = entry_speed(elevator::preset(3, Goal::Neutral).lift_cm),
                          .minSpeed = 1,
                          .earlyExitRange = kGoalBackInExitIn});
-    skills::finish_held_aim(3, Goal::Neutral);
+    // skills::finish_held_aim(3, Goal::Neutral);
     chassis.waitUntilDone();
     telemetry::mark(1062);
     chassis.setPoseFromGoal(goal1.x, goal1.y, {.distance = 7.17, .holdPower = 40});
-    score(kCupPin2Score);
+    // score(kCupPin2Score);
     telemetry::mark(1063);
 }
 

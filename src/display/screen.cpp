@@ -1,7 +1,7 @@
 #include "display/screen.hpp"
 #include "autons/autons.hpp"
 #include "devices.hpp"
-#include "vision/localizer.hpp"
+// #include "vision/localizer.hpp"
 #include <cstdint>
 
 namespace display::screen {
@@ -20,7 +20,8 @@ void run() {
         if (pros::competition::is_disabled()) {
             autons::draw_selector();
         } else if (++tick % kDashboardEveryTicks == 0) {
-            dashboard.update(chassis.getPose(), vision::localizer::snapshot());
+            dashboard.update(chassis.getPose(), {});
+            // dashboard.update(chassis.getPose(), vision::localizer::snapshot());
         }
 
         pros::Task::delay_until(&now, kPeriodMs);

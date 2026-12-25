@@ -191,20 +191,23 @@ void Dashboard::update(const lemlib::Pose& odom, const Snapshot& camera) {
         initialize();
     }
 
-    const std::uint32_t camera_color = camera.status == Status::Locked ? kCameraColor : kTextDim;
-    if (camera.status == Status::Ambiguous) {
-        char text[16];
-        std::snprintf(text, sizeof(text), "%d CANDIDATES", camera.candidates);
-        draw_status(text, status_color(camera.status));
-    } else {
-        draw_status(status_text(camera.status), status_color(camera.status));
-    }
+    // Camera removed: the dashboard shows odometry only.
+    // const std::uint32_t camera_color = camera.status == Status::Locked ? kCameraColor : kTextDim;
+    // if (camera.status == Status::Ambiguous) {
+    //     char text[16];
+    //     std::snprintf(text, sizeof(text), "%d CANDIDATES", camera.candidates);
+    //     draw_status(text, status_color(camera.status));
+    // } else {
+    //     draw_status(status_text(camera.status), status_color(camera.status));
+    // }
+    (void)camera;
+    draw_status("ODOM", kOdomColor);
 
     const FieldPose robot{odom.x, odom.y, odom.theta};
     draw_field();
-    draw_pose(camera.pose, camera_color);
+    // draw_pose(camera.pose, camera_color);
     draw_pose(robot, kOdomColor);
-    print_stats(robot, camera, camera_color);
+    print_stats(robot, camera, kTextDim);
 }
 
 /**
@@ -353,26 +356,30 @@ void Dashboard::print_stats(const FieldPose& odom, const Snapshot& camera, std::
     pros::screen::print(pros::E_TEXT_MEDIUM, kPanelX, kOdomPoseY, "X %5.1f Y %5.1f H %5.1f", odom.x_in, odom.y_in,
                         util::wrap_degrees(odom.heading_deg));
 
-    draw_legend(kCameraLegendY, "CAMERA", camera_color);
-    pros::screen::set_pen(kTextWhite);
-    pros::screen::print(pros::E_TEXT_MEDIUM, kPanelX, kCameraPoseY, "X %5.1f Y %5.1f H %5.1f", camera.pose.x_in,
-                        camera.pose.y_in, camera.pose.heading_deg);
-
-    pros::screen::set_pen(kTextAccent);
-    pros::screen::print(pros::E_TEXT_MEDIUM, kPanelX, kCountsY, "TAGS %d  GOALS %d  FITS %d", camera.tags, camera.goals,
-                        camera.candidates);
-    if (camera.candidates > 0) {
-        pros::screen::print(pros::E_TEXT_MEDIUM, kPanelX, kFitY, "ERR %.1f px  R %.1f in", camera.error_px,
-                            camera.range_in);
-    }
-
+    // Camera removed.
+    // draw_legend(kCameraLegendY, "CAMERA", camera_color);
+    // pros::screen::set_pen(kTextWhite);
+    // pros::screen::print(pros::E_TEXT_MEDIUM, kPanelX, kCameraPoseY, "X %5.1f Y %5.1f H %5.1f", camera.pose.x_in,
+    //                     camera.pose.y_in, camera.pose.heading_deg);
+    //
+    // pros::screen::set_pen(kTextAccent);
+    // pros::screen::print(pros::E_TEXT_MEDIUM, kPanelX, kCountsY, "TAGS %d  GOALS %d  FITS %d", camera.tags, camera.goals,
+    //                     camera.candidates);
+    // if (camera.candidates > 0) {
+    //     pros::screen::print(pros::E_TEXT_MEDIUM, kPanelX, kFitY, "ERR %.1f px  R %.1f in", camera.error_px,
+    //                         camera.range_in);
+    // }
+    //
+    // pros::screen::set_pen(kTextDim);
+    // if (camera.raw) {
+    //     pros::screen::print(pros::E_TEXT_MEDIUM, kPanelX, kRawSizeY, "RAW ID %d  W %.0f  H %.0f", camera.raw->id,
+    //                         camera.raw->width_px, camera.raw->height_px);
+    //     pros::screen::print(pros::E_TEXT_MEDIUM, kPanelX, kRawCentreY, "CENTRE U %.0f  V %.0f", camera.raw->u,
+    //                         camera.raw->v);
+    // }
+    (void)camera;
+    (void)camera_color;
     pros::screen::set_pen(kTextDim);
-    if (camera.raw) {
-        pros::screen::print(pros::E_TEXT_MEDIUM, kPanelX, kRawSizeY, "RAW ID %d  W %.0f  H %.0f", camera.raw->id,
-                            camera.raw->width_px, camera.raw->height_px);
-        pros::screen::print(pros::E_TEXT_MEDIUM, kPanelX, kRawCentreY, "CENTRE U %.0f  V %.0f", camera.raw->u,
-                            camera.raw->v);
-    }
     pros::screen::print(pros::E_TEXT_SMALL, kPanelX, kBuildY, "Build %s", _PROS_COMPILE_TIMESTAMP);
 }
 

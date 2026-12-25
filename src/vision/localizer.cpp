@@ -1,5 +1,5 @@
 #include "vision/localizer.hpp"
-#include "config/ports.hpp"
+// #include "config/ports.hpp"
 #include "config/vision.hpp"
 #include "constants/field.hpp"
 #include "devices.hpp"
@@ -352,7 +352,8 @@ Snapshot read_camera(State& state, pros::AIVision& sensor, std::uint32_t now_ms)
  * from odometry, which main.cpp has already put at config::drivetrain::kStart*.
  */
 void run() {
-    pros::AIVision sensor(config::ports::kVision);
+    // Camera removed: no AI Vision sensor on the robot.
+    // pros::AIVision sensor(config::ports::kVision);
     State state;
     const OdomRead first = read_odometry();
     state.odom = first.raw;
@@ -373,19 +374,25 @@ void run() {
         const bool teleported = follow_odometry(state, read, now_ms, dt_s);
 
         if (++tick % kCameraEveryTicks == 0) {
-            Snapshot next = read_camera(state, sensor, now_ms);
+            // Snapshot next = read_camera(state, sensor, now_ms);
+            // if (!odom_ok) {
+            //     next.status = Status::NoOdometry;
+            // }
+            // next.accepted = state.accepted;
+            // state.published = next;
+            state.published.status = Status::NoSensor;
             if (!odom_ok) {
-                next.status = Status::NoOdometry;
+                state.published.status = Status::NoOdometry;
             }
-            next.accepted = state.accepted;
-            state.published = next;
         }
 
         state.published.pose = to_field_pose(state.filter.pose());
         publish(state.published);
-        if (odom_ok && !teleported) {
-            feed_odometry(state.filter.pose(), read);
-        }
+        // Camera feed off: the robot has no AI Vision sensor.
+        // if (odom_ok && !teleported) {
+        //     feed_odometry(state.filter.pose(), read);
+        // }
+        (void)teleported;
         pros::Task::delay_until(&wake_ms, kTickMs);
     }
 }

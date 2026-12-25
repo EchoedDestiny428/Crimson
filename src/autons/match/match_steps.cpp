@@ -44,9 +44,11 @@ void score_preload(bool mirror) {
     const lemlib::Pose aim = on_side({120.5f, 95.2f, 0.0f}, mirror);
     const lemlib::Pose goal = on_side({120.0f, 96.0f, 0.0f}, mirror);
     const double lift_cm = preload_lift_cm(Goal::Alliance) + skills::kSkillsPreloadRaiseCm;
-    toggle_start(turn.theta, kMatchStillMs);
+    // toggle_start(turn.theta, kMatchStillMs); // closes the claw and flicks the side toggles
+    wait_until([] { return pros::millis() - autons::auton_start_ms() >= kMatchStillMs; }, kMatchStillMs);
+    chassis.turnToHeading(turn.theta, 500);
     telemetry::mark(1001);
-    swing_preload(lift_cm);
+    // swing_preload(lift_cm);
     chassis.moveToPoint(aim.x, aim.y, 550, {.forwards = false, .maxSpeed = 100});
     chassis.waitUntil(5.66);
     chassis.cancelMotion();
@@ -60,11 +62,11 @@ void score_preload(bool mirror) {
     telemetry::mark(1003);
     chassis.setPoseFromGoal(goal.x, goal.y, {.distance = 7.17});
     telemetry::mark(1004);
-    wait_until(preload_ready, 800);
-    slam_preload();
-    Score how = skills::kSkillsSlammedScore;
-    how.drop_ms = kPreloadDropMs;
-    score(how);
+    // wait_until(preload_ready, 800);
+    // slam_preload();
+    // Score how = skills::kSkillsSlammedScore;
+    // how.drop_ms = kPreloadDropMs;
+    // score(how);
     telemetry::mark(1005);
 }
 
@@ -93,11 +95,11 @@ void donut_on_goal(lemlib::Pose goal, float heading_deg, int timeout_ms, float e
  * the robot rams the wall, run 126), and grabs.
  */
 void ram_wall_pin(lemlib::Pose spot) {
-    raise_for_wall_pin();
+    // raise_for_wall_pin();
     chassis.moveToPoint(spot.x, spot.y, 650, {.minSpeed = 80, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 80, 350);
-    grab_wait();
+    // grab_wait();
 }
 
 /**

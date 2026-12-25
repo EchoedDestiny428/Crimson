@@ -6,25 +6,28 @@
 // Wiring: every port, every motor's cartridge, and the motor current limit. A negative port reverses that motor.
 namespace config::ports {
 
-inline constexpr std::int8_t kVision = 5;
-inline constexpr std::int8_t kImu = 13;
+// inline constexpr std::int8_t kVision = 0
+inline constexpr std::int8_t kImu = 4; //changed
 
-inline constexpr std::int8_t kLeftDriveA = -17;
-inline constexpr std::int8_t kLeftDriveB = -18;
-inline constexpr std::int8_t kRightDriveA = 19;
-inline constexpr std::int8_t kRightDriveB = 20;
+inline constexpr std::int8_t kLeftDriveA = -6; //changed
+inline constexpr std::int8_t kLeftDriveB = -13; //changed
+inline constexpr std::int8_t kRightDriveA = 11; // changed
+inline constexpr std::int8_t kRightDriveB = 5; //changed
 
-inline constexpr std::int8_t kVerticalOdom = 12;
-inline constexpr std::int8_t kHorizontalOdom = -16;
+// Changed to port 7 (was 12).
+inline constexpr std::int8_t kVerticalOdom = 7; //changed
+inline constexpr std::int8_t kHorizontalOdom = -12;
 
-inline constexpr std::int8_t kLiftA = 10;
-inline constexpr std::int8_t kLiftB = -9;
+inline constexpr std::int8_t kLiftA = 2; //changed
+inline constexpr std::int8_t kLiftB = -10; //
 
-inline constexpr std::int8_t kArm = 7;
+inline constexpr std::int8_t kArm = 14; // chagned
+
 
 // One 5.5 W motor per side, spun together. Negate one to reverse which way that side spins.
-inline constexpr std::int8_t kSideToggleLeft = 2;
-inline constexpr std::int8_t kSideToggleRight = -3;
+// Port 9, not reversed (was 2).
+inline constexpr std::int8_t kSideToggleLeft = 9; //changed
+inline constexpr std::int8_t kSideToggleRight = -3; //changed
 
 // ADI port of the claw's piston.
 inline constexpr char kClawPiston = 'A';
