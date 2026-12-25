@@ -76,8 +76,36 @@ lemlib::Pose start_pose_1();
 
 }
 
+// The front-scoring 15 s match auton (2026-12-24, PointWeaver's route_wall_cut): the preload, (120, 120), (96, 96) and
+// wall pin 4, front scored except the last, on red goal 2 and neutral goal 1.
+namespace match::front_wall {
+
+void setup();
+void run();
+lemlib::Pose start_pose();
+
+}
+
+// The 15 s match auton with both vertical pins before any wall pin (2026-12-24, PointWeaver's route_vert_first_5pin):
+// the preload, (96, 96) and (120, 120) back onto red goal 2, then wall pin 5 and wall pin 4 back onto neutral goal 1.
+namespace match::vert_first {
+
+void setup();
+void run();
+lemlib::Pose start_pose();
+
+}
+
+// Front preset tuning: each front preset in turn, microadjusted on the controller and confirmed with Left.
+namespace preset_tune {
+
+void setup();
+
+}
+
 void select();
 void draw_selector();
+bool preset_tune_selected();
 void run_selected();
 void run_skills();
 void start_at(const lemlib::Pose& pose);

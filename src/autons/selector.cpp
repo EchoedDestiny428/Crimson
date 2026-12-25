@@ -35,6 +35,9 @@ constexpr std::array kRoutines{
     Routine{"Secondary mirror", match::secondary::setup_mirror, match::secondary::run_mirror},
     // Routine{"Donut bench", donut_bench::setup, donut_bench::run},
     // Routine{"Donut bench 1", donut_bench::setup_1, donut_bench::run_1},
+    Routine{"Front wall", match::front_wall::setup, match::front_wall::run},
+    Routine{"Vertical first", match::vert_first::setup, match::vert_first::run},
+    Routine{"Preset tune", preset_tune::setup, nullptr},
     Routine{"None", nullptr, nullptr},
 };
 
@@ -163,6 +166,11 @@ void run_selected() {
 /** Runs skills with no donut whatever is selected (run_routine()): driver skills, config::driver::kDriverRunsSkills. */
 void run_skills() {
     run_routine(kSkillsIndex);
+}
+
+/** Whether "Preset tune" is selected: driver control then tunes the front presets instead of driving the elevator. */
+bool preset_tune_selected() {
+    return std::string_view(kRoutines[selected].name) == "Preset tune";
 }
 
 }

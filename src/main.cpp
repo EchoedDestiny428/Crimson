@@ -1,6 +1,7 @@
 #include "main.h"
 #include "autons/autons.hpp"
 #include "autons/mechanism.hpp"
+#include "autons/preset_tune.hpp"
 #include "config/controls.hpp"
 #include "config/driver.hpp"
 #include "config/elevator.hpp"
@@ -22,6 +23,10 @@ namespace {
 
 /** One driver-control tick of the mechanisms: the elevator (with the claw) and the side toggles. */
 void update_mechanisms() {
+    if (autons::preset_tune_selected()) {
+        autons::preset_tune::update();
+        return;
+    }
     elevator::driver::update();
     subsystems::side_toggle::update();
 }
@@ -120,8 +125,14 @@ void opcontrol() {
     elevator::zero_lift();
     elevator::set_rest_lift_cm(config::elevator::kRestLiftCm);
     elevator::home();
+    const bool tuning = autons::preset_tune_selected();
+    if (tuning) {
+        autons::preset_tune::start();
+    }
     util::start_driver_task("Mechanisms", update_mechanisms, stop_mechanisms);
-    util::start_driver_task("HUD", display::controller_hud::update);
+    if (!tuning) {
+        util::start_driver_task("HUD", display::controller_hud::update);
+    }
 
     std::uint32_t now = pros::millis();
     while (true) {
