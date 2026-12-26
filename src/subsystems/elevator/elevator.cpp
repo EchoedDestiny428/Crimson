@@ -44,14 +44,56 @@ std::atomic<std::uint32_t> stops{0};
 std::atomic<int> stage_now{kNoStage};
 std::atomic<double> rest_lift_cm{0.0};
 
+double tuned_neutral_extra_cm = config::presets::kNeutralGoalExtraCm;
+
+/** L1-L6 Neutral lift is the alliance lift plus the live extra. The Neutral arm stays as stored. */
+void set_neutral_from_alliance(std::array<Pose, kGoalCount>& on) {
+    Pose& alliance = on[static_cast<std::size_t>(Goal::Alliance)];
+    Pose& neutral = on[static_cast<std::size_t>(Goal::Neutral)];
+    neutral.lift_cm = alliance.lift_cm + tuned_neutral_extra_cm;
+}
+
+constexpr std::size_t kL1Row = 0;
+constexpr std::size_t kL7Row = kStages.size() - 1;
+
+/** Back L1 Neutral and L7 keep their stored Neutral poses. Every other Neutral lift is alliance plus the extra. */
+bool neutral_uses_extra(std::size_t row, bool front) {
+    if (row == kL7Row) {
+        return false;
+    }
+    return front || row != kL1Row;
+}
+
 std::array<std::array<Pose, kGoalCount>, kStages.size()> tuned = [] {
     std::array<std::array<Pose, kGoalCount>, kStages.size()> table{};
     for (std::size_t i = 0; i < kStages.size(); ++i) {
         table[i] = kStages[i].on;
+        if (neutral_uses_extra(i, false)) {
+            set_neutral_from_alliance(table[i]);
+        }
     }
     return table;
 }();
-auto tuned_front = config::presets::kFrontStages;
+auto tuned_front = [] {
+    auto table = config::presets::kFrontStages;
+    for (std::size_t i = 0; i < table.size(); ++i) {
+        if (neutral_uses_extra(i, true)) {
+            set_neutral_from_alliance(table[i]);
+        }
+    }
+    return table;
+}();
+
+void sync_all_neutrals() {
+    for (std::size_t i = 0; i < tuned.size(); ++i) {
+        if (neutral_uses_extra(i, false)) {
+            set_neutral_from_alliance(tuned[i]);
+        }
+        if (neutral_uses_extra(i, true)) {
+            set_neutral_from_alliance(tuned_front[i]);
+        }
+    }
+}
 
 /** Runs every step that is ready or out of time, after taking them all out of the list. */
 void run_steps(std::uint32_t now) {
@@ -421,26 +463,48 @@ bool claw_closed() {
 Pose preset(int stage, Goal goal, bool front) {
     const int clamped = std::clamp(stage, 1, config::presets::kTopStage);
     const auto row = static_cast<std::size_t>(clamped - 1);
-    if (front) {
-        return tuned_front[row][static_cast<std::size_t>(goal)];
+    const std::array<Pose, kGoalCount>& on = front ? tuned_front[row] : tuned[row];
+    if (goal == Goal::Neutral && neutral_uses_extra(row, front)) {
+        Pose pose = on[static_cast<std::size_t>(Goal::Neutral)];
+        pose.lift_cm = on[static_cast<std::size_t>(Goal::Alliance)].lift_cm + tuned_neutral_extra_cm;
+        return pose;
     }
-    return tuned[row][static_cast<std::size_t>(goal)];
+    return on[static_cast<std::size_t>(goal)];
 }
 
 /**
- * Steps a stage's preset on a goal (until reboot) within config::driver's tuning limits, and prints the stage's row
- * for pasting into config/presets.hpp: its back preset, or with front its front one, whose arm stays in front
- * (kTuneFrontArmMinDeg to kTuneFrontArmMaxDeg).
+ * Steps a stage's preset on a goal (until reboot) and prints the stage's row for pasting into config/presets.hpp:
+ * its back preset, or with front its front one. The lift is unclamped. The back arm is unclamped. The front arm stays
+ * in config::driver's front tune range.
  */
 void tune(int stage, Goal goal, double lift_step_cm, double arm_step_deg, bool front) {
     namespace drv = config::driver;
     const int clamped = std::clamp(stage, 1, config::presets::kTopStage);
     const auto row = static_cast<std::size_t>(clamped - 1);
     std::array<Pose, kGoalCount>& on = front ? tuned_front[row] : tuned[row];
-    Pose& cell = on[static_cast<std::size_t>(goal)];
-    cell.lift_cm = std::clamp(cell.lift_cm + lift_step_cm, drv::kTuneLiftMinCm, drv::kTuneLiftMaxCm);
-    cell.arm_deg = std::clamp(cell.arm_deg + arm_step_deg, front ? drv::kTuneFrontArmMinDeg : drv::kTuneArmMinDeg,
-                              front ? drv::kTuneFrontArmMaxDeg : drv::kTuneArmMaxDeg);
+    if (goal == Goal::Neutral && neutral_uses_extra(row, front)) {
+        tuned_neutral_extra_cm += lift_step_cm;
+        Pose& neutral = on[static_cast<std::size_t>(Goal::Neutral)];
+        if (front) {
+            neutral.arm_deg =
+                std::clamp(neutral.arm_deg + arm_step_deg, drv::kTuneFrontArmMinDeg, drv::kTuneFrontArmMaxDeg);
+        } else {
+            neutral.arm_deg += arm_step_deg;
+        }
+        sync_all_neutrals();
+        std::printf("NEUTRAL EXTRA: %.2f\n", tuned_neutral_extra_cm);
+    } else {
+        Pose& cell = on[static_cast<std::size_t>(goal)];
+        cell.lift_cm += lift_step_cm;
+        if (front) {
+            cell.arm_deg = std::clamp(cell.arm_deg + arm_step_deg, drv::kTuneFrontArmMinDeg, drv::kTuneFrontArmMaxDeg);
+        } else {
+            cell.arm_deg += arm_step_deg;
+        }
+        if (neutral_uses_extra(row, front)) {
+            set_neutral_from_alliance(on);
+        }
+    }
     if (front) {
         std::printf("FRONT L%d %s: {{{%.3f, %.1f}, {%.3f, %.1f}, {%.3f, %.1f}}},\n", static_cast<int>(row) + 1,
                     kGoalNames[static_cast<std::size_t>(goal)], on[0].lift_cm, on[0].arm_deg, on[1].lift_cm,
@@ -450,6 +514,10 @@ void tune(int stage, Goal goal, double lift_step_cm, double arm_step_deg, bool f
     std::printf("PRESET L%d %s: .on = {{{%.3f, %.1f}, {%.3f, %.1f}, {%.3f, %.1f}}},\n", static_cast<int>(row) + 1,
                 kGoalNames[static_cast<std::size_t>(goal)], on[0].lift_cm, on[0].arm_deg, on[1].lift_cm, on[1].arm_deg,
                 on[2].lift_cm, on[2].arm_deg);
+}
+
+double neutral_extra_cm() {
+    return tuned_neutral_extra_cm;
 }
 
 /** Lift height and arm angle now. */

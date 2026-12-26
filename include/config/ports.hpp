@@ -30,7 +30,7 @@ inline constexpr std::int8_t kSideToggleLeft = 9; //changed
 inline constexpr std::int8_t kSideToggleRight = -3; //changed
 
 // ADI port of the claw's piston.
-inline constexpr char kClawPiston = 'A';
+inline constexpr char kClawPiston = 'H';
 
 inline constexpr pros::MotorGears kDriveGears = pros::MotorGears::blue;
 inline constexpr pros::MotorGears kLiftGears = pros::MotorGears::blue;

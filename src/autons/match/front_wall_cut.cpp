@@ -9,22 +9,25 @@ using namespace mech;
 // Field frame: (0, 0) is the corner on blue's right, +X toward red, heading 0 faces red, clockwise. Inches.
 
 /**
- * Front-scoring 15 s match auton, from the PointWeaver sim (2026-12-24, 15.56 s with waits): the preload front onto
- * red goal 2, (120, 120) around goal 2's wall side and front onto goal 2 from the north, (96, 96) front onto neutral
- * goal 1 from the north-west, then wall pin 4 and back onto goal 1. 4 pins.
+ * Front-scoring 15 s match auton: the preload front onto red goal 2, (96, 96) dropped from the midpoint (108, 108)
+ * at L2, (120, 120) grabbed, then front scored from the north at L3, then wall pin 5 from the north, the astraea
+ * knock mirrored across y = 96, and front onto goal 2 at L4. Drives are moveToPoint.
  *
- * Starts at (135, 72) facing -90, the front (chainbar claw) toward goal 2: the opposite way from the back-scoring
- * match autons, which start at heading 90.
+ * Starts at (135, 72) facing -90, the front (chainbar claw) toward goal 2.
  *
- * Front scoring stops the robot's centre 9.02 in from the goal's centre (the back seat 7.17 + 1.85 between the back
- * and front aligners), and backs off to ~16-17 in before turning. Neither is tuned on the robot. A front score
- * doesn't reset the pose on the goal: the robot stops short of the goal instead of seating on it, so
- * setPoseFromGoal, which assumes the robot is pressed against the goal at a known distance, would write a wrong pose.
+ * A front score stops the robot's centre 9.02 in from the goal's centre (the back seat 7.17 + 1.85 between the back
+ * and front aligners), and backs off before turning. Neither is tuned on the robot. A front score doesn't reset the
+ * pose on the goal: the robot stops short of the goal instead of seating on it, so setPoseFromGoal would write a
+ * wrong pose.
  */
+/** Default's tuned grab distance: the claw sits 6.3 in ahead of the chassis centre at those pickup spots. */
+float tuned_claw_reach() {
+    return 6.3f;
+}
+
 void run() {
     telemetry::route("front wall cut");
     const lemlib::Pose goal2{120.0f, 96.0f};
-    const lemlib::Pose goal1{120.0f, 48.0f};
 
     // 1. Preload, front onto red goal 2 from the south.
     toggle_start(-100.0f, kMatchStillMs); // the 10 deg toggle turn, -90 to -100
@@ -34,7 +37,7 @@ void run() {
     chassis.moveToPoint(120.0f, 79.0f, 1500); // south of goal 2
     chassis.waitUntilDone();
     chassis.turnToPoint(goal2.x, goal2.y, 1000); // front to goal 2
-    elevator::aim(elevator::preset(1, Goal::Alliance, true)); // front L1; the back swing_preload() aims behind
+    elevator::aim(elevator::preset(1, Goal::Alliance, true)); // front L1
     chassis.moveToPoint(120.0f, 86.98f, 1500,
                         {.maxSpeed = entry_speed(preload_lift_cm(Goal::Alliance)), .minSpeed = 1}); // front standoff
     chassis.waitUntilDone();
@@ -43,75 +46,79 @@ void run() {
     wait_until(arrived, 800);
     slam_preload();
     Score preload = skills::kSkillsSlammedScore;
-    preload.drop_ms = 200; // as score_preload()
+    preload.drop_ms = 200;
     score(preload);
     telemetry::mark(1032);
 
-    // 2. (120, 120), around goal 2's wall side, front onto goal 2 from the north.
-    chassis.moveToPoint(120.0f, 80.0f, 1200, {.forwards = false, .minSpeed = 30, .earlyExitRange = 2}); // back off
+    // 2. (96, 96), the way astraea on new-new-robot goes in: back off the goal, curve toward the pin, then run in
+    // so the claw grabs with momentum instead of creeping in and knocking the pin over. Then curve to (108, 108),
+    // the midpoint of (96, 96) and (120, 120), turn to 45 so the front faces goal 2, and drop it, L2.
+    chassis.moveToPoint(120.0f, 84.0f, 800, {.forwards = false, .minSpeed = 60, .earlyExitRange = 2}); // back off
     chassis.waitUntilDone();
-    chassis.moveToPose(130.5f, 80.0f, -90.0f, 2000); // east of goal 2, facing north
+    chassis.moveToPoint(96.0f, 90.0f, 1200, {.minSpeed = 60, .earlyExitRange = 15}); // curve in, south of the pin
     chassis.waitUntilDone();
-    chassis.moveToPoint(132.0f, 124.0f, 1500); // up the wall side of goal 2
-    chassis.waitUntilDone();
-    chassis.moveToPose(124.98f, 121.66f, 161.57f, 2000); // claw on yellow pin (120, 120)
-    grab_near(120.0f, 120.0f);
+    chassis.moveClawTo(96.0f, 96.0f, tuned_claw_reach, 1500, {.minSpeed = 60}); // run in, claw onto (96, 96), tuned 6.3 in reach
+    grab_near(96.0f, 96.0f, tuned_claw_reach);
     chassis.waitUntilDone();
     telemetry::mark(1033);
-    pros::delay(100);
-    chassis.moveToPose(120.0f, 115.0f, 90.0f, 1500); // line up north of goal 2, facing south
+    elevator::aim(elevator::preset(2, Goal::Alliance, true)); // front L2, no pause: the momentum grab already closed the claw
+    chassis.moveToPoint(108.0f, 108.0f, 1200, {.minSpeed = 80}); // curve to the midpoint
     chassis.waitUntilDone();
-    elevator::aim(elevator::preset(2, Goal::Alliance, true)); // front L2
-    chassis.moveToPoint(120.0f, 105.02f, 2000,
-                        {.maxSpeed = entry_speed(elevator::preset(2, Goal::Alliance).lift_cm), .minSpeed = 1});
+    chassis.turnToHeading(45.0f, 600); // front toward goal 2
     chassis.waitUntilDone();
-    chassis.turnToHeading(90.0f, 600); // square the front on goal 2
     telemetry::mark(1034);
     score(kCupPin1Score);
     telemetry::mark(1035);
 
-    // 3. (96, 96), front onto neutral goal 1 from the north-west.
-    chassis.moveToPoint(120.0f, 113.0f, 1200, {.forwards = false, .minSpeed = 1}); // back off goal 2
+    // 3. (120, 120). Turn toward it, grab it, then front onto goal 2 from the north, L3.
+    chassis.turnToPoint(119.15f, 106.5f, 600); // south of the pickup
+    chassis.moveToPoint(119.15f, 106.5f, 1500, {.minSpeed = 25, .earlyExitRange = 2});
     chassis.waitUntilDone();
-    chassis.moveToPoint(100.0f, 106.0f, 1500, {.minSpeed = 40, .earlyExitRange = 2});
-    chassis.waitUntilDone();
-    chassis.moveToPose(97.95f, 100.88f, 111.80f, 2000); // claw on yellow pin (96, 96)
-    grab_near(96.0f, 96.0f);
+    chassis.turnToHeading(-90.0f, 600); // front north
+    chassis.moveClawTo(119.15f, 120.0f, tuned_claw_reach, 1200, {.minSpeed = 60}); // claw onto Default's tuned grab, chassis (119.15, 113.7)
+    grab_near(120.0f, 120.0f, tuned_claw_reach);
     chassis.waitUntilDone();
     telemetry::mark(1036);
-    pros::delay(150);
-    elevator::aim(elevator::preset(2, Goal::Neutral, true)); // front L2: goal 1's starting pin is L1
-    chassis.moveToPoint(109.0f, 80.0f, 1500, {.minSpeed = 40, .earlyExitRange = 4}); // east of the cup at (96, 72)
+    pros::delay(100);
+    elevator::aim(elevator::preset(3, Goal::Alliance, true)); // front L3
+    chassis.turnToPoint(goal2.x, goal2.y, 800); // front to goal 2
     chassis.waitUntilDone();
-    chassis.moveToPoint(116.27f, 56.21f, 2500, {.minSpeed = 1}); // front standoff, north-west of goal 1
+    chassis.moveToPoint(120.0f, 105.02f, 2000,
+                        {.maxSpeed = entry_speed(elevator::preset(3, Goal::Alliance).lift_cm), .minSpeed = 1}); // front standoff, north of goal 2
     chassis.waitUntilDone();
-    chassis.turnToPoint(goal1.x, goal1.y, 600); // square the front on goal 1
+    chassis.turnToHeading(90.0f, 600); // square the front on goal 2
     telemetry::mark(1037);
     score(kCupPin1Score);
     telemetry::mark(1038);
 
-    // 4. Wall pin 4, back onto neutral goal 1.
-    chassis.moveToPoint(113.32f, 62.54f, 1200, {.forwards = false, .minSpeed = 30, .earlyExitRange = 2}); // back off goal 1
+    // 4. Wall pin 5 from the north, the astraea knock mirrored across y = 96. Shortest way from the (120, 120)
+    // pickup is east, toward the wall. Knock the neighbouring cup, grab the middle pin, then front onto goal 2
+    // from the north, L4.
+    elevator::park_arm(49.7); // astraea's wall-pin arm
+    chassis.moveToPoint(128.3f, 104.9f, 1500, {.minSpeed = 30, .earlyExitRange = 3}); // north of goal 2, mirrored back-off
     chassis.waitUntilDone();
-    chassis.moveToPoint(128.0f, 64.0f, 1500, {.forwards = false, .minSpeed = 40, .earlyExitRange = 6});
+    chassis.turnToPoint(132.7f, 100.0f, 600);
     chassis.waitUntilDone();
-    chassis.moveToPoint(131.0f, 48.0f, 1500, {.forwards = false}); // east of goal 1, back toward the wall
-    chassis.waitUntilDone();
-    chassis.turnToPoint(141.8f, 48.0f, 1000); // front to wall pin 4
-    ram_wall_pin({135.5f, 48.0f});
     telemetry::mark(1039);
-    skills::aim_score(3, Goal::Neutral, true); // back L3, one level over (96, 96)
-    chassis.moveToPoint(goal1.x, goal1.y, 1200,
-                        {.forwards = false,
-                         .maxSpeed = entry_speed(elevator::preset(2, Goal::Neutral).lift_cm), // ~45, as the sim
-                         .minSpeed = 1,
-                         .earlyExitRange = kGoalBackInExitIn});
-    skills::finish_held_aim(3, Goal::Neutral);
+    chassis.moveToPoint(131.5f, 101.0f, 1500, {.minSpeed = 40});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(30.0f, 500); // angled so the claw hits the neighbouring cup
+    chassis.moveToPoint(140.0f, 99.0f, 800, {.minSpeed = 110}); // knock that cup, claw onto the middle pin
     chassis.waitUntilDone();
     telemetry::mark(1040);
-    chassis.setPoseFromGoal(goal1.x, goal1.y, {.distance = 7.17f, .holdPower = 40});
-    score(kCupPin2Score);
+    grab_now();
+    pros::delay(150);
+    chassis.turnToPoint(125.0f, 109.0f, 800, {.forwards = false, .earlyExitRange = 10});
+    chassis.waitUntilDone();
+    elevator::aim(elevator::preset(4, Goal::Alliance, true)); // front L4
+    chassis.moveToPoint(120.0f, 109.0f, 800, {.forwards = false}); // north of goal 2
+    chassis.waitUntilDone();
+    chassis.turnToHeading(90.0f, 700); // front south, toward goal 2
+    chassis.moveToPoint(120.0f, 106.5f, 1100, {.minSpeed = 1}); // mirrored astraea front score spot
+    chassis.waitUntilDone();
     telemetry::mark(1041);
+    score(kCupPin2Score);
+    telemetry::mark(1042);
 }
 
 /** Where it starts: the side toggle spot, front toward red goal 2. */

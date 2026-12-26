@@ -54,8 +54,11 @@ void close_claw();
 void toggle_claw();
 bool claw_closed();
 
+// Neutral lift is the alliance lift plus the live extra, except back L1 and L7, which use their stored poses.
 Pose preset(int stage, Goal goal, bool front = false);
+// Tuning Neutral lift steps the extra, except back L1 and L7, which edit that Neutral cell.
 void tune(int stage, Goal goal, double lift_step_cm, double arm_step_deg, bool front = false);
+double neutral_extra_cm();
 
 Pose pose();
 Pose target();

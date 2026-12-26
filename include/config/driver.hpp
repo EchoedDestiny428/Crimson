@@ -38,15 +38,12 @@ inline constexpr int kLiftUpPower = 127;
 
 // Live preset tuning (R1+R2 held): each step moves the selected preset's lift kTuneLiftStepCm (Up / Down) or its arm
 // kTuneArmStepDeg (right stick past kTuneStickThreshold; up raises the pin, which is a smaller angle), at most once per
-// kTuneRepeatMs, within the limits below. The arm reaches 90 because L7 scores in front.
+// kTuneRepeatMs. The lift has no tune clamp. The back arm has no tune clamp. The front arm stays within the limits
+// below.
 inline constexpr double kTuneLiftStepCm = 0.5;
 inline constexpr double kTuneArmStepDeg = 1.0;
 inline constexpr int kTuneStickThreshold = 40;
 inline constexpr std::uint32_t kTuneRepeatMs = 200;
-inline constexpr double kTuneLiftMinCm = 0.0;
-inline constexpr double kTuneLiftMaxCm = 80.0;
-inline constexpr double kTuneArmMinDeg = 90.0;
-inline constexpr double kTuneArmMaxDeg = 320.0;
 // The front presets' arm tuning range: from just off the front hard stop to vertical.
 inline constexpr double kTuneFrontArmMinDeg = 30.0;
 inline constexpr double kTuneFrontArmMaxDeg = 180.0;

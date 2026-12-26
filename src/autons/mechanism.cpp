@@ -388,7 +388,7 @@ void drop_at_deadline(std::uint32_t end_ms) {
 /** The preload's lift height over a goal: kPreloadLiftCm plus that goal's extra height. */
 double preload_lift_cm(Goal goal) {
     if (goal == Goal::Neutral) {
-        return kPreloadLiftCm + kNeutralGoalExtraCm;
+        return kPreloadLiftCm + subsystems::elevator::neutral_extra_cm();
     }
     if (goal == Goal::Center) {
         return kPreloadLiftCm + kCenterGoalExtraCm;

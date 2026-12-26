@@ -9,15 +9,15 @@ namespace config::elevator {
 inline constexpr double kArmLengthCm = 29.0;
 // Arm pivot height above the tiles with the lift down.
 inline constexpr double kPivotHeightCm = 39.6;
-// Lift gearing, measured: 1100 motor degrees raise it 33 cm (10.8 cm per motor turn).
-inline constexpr double kLiftMotorTurnsPerCm = (1100.0 / 360.0) / 33.0;
+// Lift gearing, measured 2026-12-26 on the chain: 914 motor degrees raise it 56 cm, counted from the bottom zero.
+inline constexpr double kLiftMotorTurnsPerCm = (914.0 / 360.0) / 56.0;
 // The arm is direct drive.
 inline constexpr double kArmMotorTurnsPerArmTurn = 1.0;
 // The arm's front hard stop, in degrees from straight down. The arm rests on it at every power-on, so it is the
 // encoder's zero, and homing drives into it.
 inline constexpr double kArmHardstopDeg = 25.0; // placeholder
 // The arm's back soft limit: setpoints are clamped below it, and manual power stops there.
-inline constexpr double kArmMaxDeg = 315.0;
+inline constexpr double kArmMaxDeg = 330.0;
 // Straight up.
 inline constexpr double kArmVerticalDeg = 180.0;
 // Home: the arm swings to this angle, then is pushed onto the hard stop.
@@ -79,12 +79,9 @@ inline constexpr std::uint32_t kHoldTimeMs = 1000;
 // lost 2-4 in (runs 540-542); at 89 before 2026-12-15 it lost about 1 in at most.
 inline constexpr int kDownPower = 127;
 inline constexpr int kMoveDownPower = 89;
-// Lift heights are real heights (2026-12-15, as new-new-robot): 0 is the bottom, the lift forced all the way down, and
-// going up the motor first takes up kSlackDeg of string slack before the lift rises, so every height above 0 is that
-// much more motor turn (lift::to_motor_deg); a height in cm is how far the lift has risen. 360 deg (the user,
-// 2026-12-16; 90, then 180 after L3 scored about 2 in low, then 315; new-new-robot measured 140). Heights from before,
-// counted from the lift's rest at power-on with the rise 130.8 deg above it, were 3.92 cm higher.
-inline constexpr double kSlackDeg = 580.0; // the user, 2026-12-18: 50 more; was 360, 380, 400, 430, 460
+// Lift heights are real heights: 0 is the bottom, the lift forced all the way down. The first cascade stage is a chain
+// (2026-12-26), so there is no string slack: kSlackDeg is 0, and a height in cm is how far the lift has risen.
+inline constexpr double kSlackDeg = 0.0;
 // The zero (elevator::zero_lift(), at power-on): forced down at kDownPower until it moves less than kZeroStallDeg in
 // kZeroStallMs (at most kZeroTimeoutMs), and that bottom is 0.
 inline constexpr double kZeroStallDeg = 3.0;

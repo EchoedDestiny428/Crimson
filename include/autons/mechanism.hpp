@@ -1,6 +1,7 @@
 #pragma once
 
 #include "autons/routine.hpp"
+#include "config/presets.hpp"
 #include "lemlib/chassis/chassis.hpp"
 #include "subsystems/elevator/elevator.hpp"
 #include "util/wait.hpp"
@@ -40,7 +41,7 @@ inline constexpr double kWallPinArmDeg = 32.5;
 // The preload: its lift over an alliance goal (a real height: 7.5 cm from the lift's rest before 2026-12-15), the
 // extra over a neutral and a center goal, its arm angle, and its swing.
 inline constexpr double kPreloadLiftCm = 3.58;
-inline constexpr double kNeutralGoalExtraCm = 6.4;
+inline constexpr double kNeutralGoalExtraCm = config::presets::kNeutralGoalExtraCm;
 inline constexpr double kCenterGoalExtraCm = 14.0;
 inline constexpr double kPreloadArmDeg = 312.5; // 1.5 deg more (the user, 2026-12-17; was 311)
 inline constexpr float kPreloadSwingDegPerS = 280.0f;

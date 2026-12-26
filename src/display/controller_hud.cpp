@@ -49,8 +49,8 @@ const char* goal_rumble(int goal, int before) {
 }
 
 /**
- * The controller readout, one line per print slot. Line 1: lift cm and arm deg. Line 2: the claw tip height, the goal
- * and the selected stage, or while tuning the preset being tuned (SETF at a front preset). Line 3: the stage being
+ * The controller readout, one line per print slot. Line 1: the selected stage, lift cm and arm deg. Line 2: the claw
+ * tip height, the goal and the selected stage, or while tuning the preset being tuned (SETF at a front preset). Line 3: the stage being
  * driven to (T, or F for a front preset) and its targets, or the hottest motor while one overheats. Selecting
  * config::driver::kBuzzStage, or changing the goal (config::driver::kGoalRumbles), buzzes in the next slot; the center
  * goal keeps buzzing while it stays selected (config::driver::kGoalRumbleRepeatMs), and leaving it sends
@@ -86,7 +86,7 @@ void update() {
     }
     if (line == 0) {
         const elevator::Pose pose = elevator::pose();
-        controller.print(0, 0, "L%5.1f A%6.1f   ", pose.lift_cm, pose.arm_deg);
+        controller.print(0, 0, "L%d L%4.1f A%5.1f ", selected, pose.lift_cm, pose.arm_deg);
     } else if (line == 1) {
         const elevator::Goal goal = elevator::driver::goal();
         if (elevator::driver::tuning()) {
@@ -95,7 +95,7 @@ void update() {
             controller.print(1, 0, "SET%s%d L%4.1f A%5.1f", front ? "F" : "", selected, preset.lift_cm,
                              preset.arm_deg);
         } else {
-            controller.print(1, 0, "tip%5.1f %c SEL%d  ", elevator::tip_cm(),
+            controller.print(1, 0, "tip%5.1f %c L%d   ", elevator::tip_cm(),
                              kGoalLetters[static_cast<std::size_t>(goal)], selected);
         }
     } else if (!motor_temps::print_warning(2)) {

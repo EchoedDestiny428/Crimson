@@ -22,7 +22,7 @@ void run() {
     telemetry::route("vertical pins first");
     const lemlib::Pose goal2{120.0f, 96.0f};
     const lemlib::Pose goal1{120.0f, 48.0f};
-    const lemlib::Pose pin96_spot{99.5f, 96.0f}; // claw on yellow pin (96, 96), from the west
+    const lemlib::Pose pin96_spot{102.3f, 95.5f}; // chassis center; claw on yellow pin (96, 96), front west. Default's tuned spot
     const lemlib::Pose pin120_spot{119.15f, 113.7f}; // claw on yellow pin (120, 120), from the south; Default's spot
 
     // 1. Preload, back onto red goal 2, the arm swinging up on the way.
@@ -54,11 +54,8 @@ void run() {
 
     // 3. (120, 120), back onto red goal 2 from the north, L3.
     // wait_claw_low();
-    chassis.moveToPoint(104.0f, 97.0f, 1500, {.minSpeed = 30, .earlyExitRange = 3}); // forward off goal 2, west
-    chassis.waitUntilDone();
-    chassis.moveToPoint(108.0f, 110.0f, 1500, {.minSpeed = 30, .earlyExitRange = 3}); // north-west, past (96, 96)
-    chassis.waitUntilDone();
-    chassis.moveToPose(pin120_spot.x, pin120_spot.y, -90.0f, 2000); // front north, claw on (120, 120)
+    donut_on_goal(goal2, -90.0f, 1400); // on goal 2, turn to face (120, 120), as Default
+    chassis.moveToPoint(pin120_spot.x, pin120_spot.y, 900, {.minSpeed = 1, .earlyExitRange = 0.5}); // straight north; chassis center, claw on (120, 120)
     // grab_near(120.0f, 120.0f);
     chassis.waitUntilDone();
     telemetry::mark(1053);

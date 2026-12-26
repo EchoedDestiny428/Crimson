@@ -13,7 +13,7 @@ namespace autons {
 
 namespace {
 
-constexpr std::string_view kDefaultRoutine = "Vertical first";
+constexpr std::string_view kDefaultRoutine = "Front wall";
 
 struct Routine {
     const char* name;
@@ -168,7 +168,7 @@ void run_skills() {
     run_routine(kSkillsIndex);
 }
 
-/** Whether "Preset tune" is selected: driver control then tunes the front presets instead of driving the elevator. */
+/** Whether "Preset tune" is selected: driver control then tunes the presets instead of driving the elevator. */
 bool preset_tune_selected() {
     return std::string_view(kRoutines[selected].name) == "Preset tune";
 }
