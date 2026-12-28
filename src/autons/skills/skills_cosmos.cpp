@@ -17,15 +17,16 @@ void setup() {
 
 /**
  * One left cycle, front scored (PointWeaver's "Skills front loops", 2026-12-28): from the red left loader with a pin,
- * back off it, swerve round and front onto goal 1 with the arm and lift at `pose`, the last 12 in at 35; opens the claw
+ * back off it, swerve round onto x = 120 and straight up it, front onto goal 1 at -90, square, so the goal reset holds (the
+ * user, 2026-12-28), with the arm and lift at `pose`, the last ~13 in at 35; opens the claw
  * and backs away, homing once 10 in clear, then into the loader for the next pin. Marks 2001-2004.
  */
 void left_cycle(Pose pose) {
-    chassis.moveToPoint(126, 14, 900, {.forwards = false, .minSpeed = 1, .earlyExitRange = 4}); // back off the loader
+    chassis.moveToPoint(118, 16, 900, {.forwards = false, .minSpeed = 90, .earlyExitRange = 4}); // back off the loader
     after(300, [pose] { elevator::aim(pose); });
-    chassis.moveToPoint(120, 48, 1500, {.minSpeed = 1, .earlyExitRange = 19.5}); // swerves round to goal 1
+    chassis.moveToPoint(120, 30, 1200, {.minSpeed = 100, .earlyExitRange = 4}); // swerves round onto the x = 120 line, so it meets goal 1 square
     telemetry::mark(2001);
-    chassis.moveToPoint(120, 48, 1200, {.maxSpeed = 35, .minSpeed = 1, .earlyExitRange = 8}); // the last 12 in
+    chassis.moveToPoint(120, 48, 1200, {.maxSpeed = 35, .minSpeed = 1, .earlyExitRange = 8}); // straight up x = 120, slow
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 48, {.forwards = true, .distance = 7.5, .maxCorrection = 3}); // note: 7.5 worked out from the aligners (8.25 in ahead of the arm pivot, the back one 6.4 behind it and 7.17 from the centre), not measured
     telemetry::mark(2002);
@@ -34,7 +35,7 @@ void left_cycle(Pose pose) {
     elevator::open_claw();
     pros::delay(200);
     telemetry::mark(2003);
-    chassis.moveToPoint(124, 16, 1200, {.forwards = false, .minSpeed = 1, .earlyExitRange = 4});
+    chassis.moveToPoint(121, 17, 1200, {.forwards = false, .minSpeed = 70, .earlyExitRange = 4});
     chassis.waitUntil(10);
     elevator::home();
     chassis.turnToHeading(0, 700, {.minSpeed = 1, .earlyExitRange = 3});
