@@ -42,7 +42,7 @@ inline constexpr double kWallPinArmDeg = 32.5;
 // extra over a neutral and a center goal, its arm angle, and its swing.
 inline constexpr double kPreloadLiftCm = 3.58;
 inline constexpr double kNeutralGoalExtraCm = config::presets::kNeutralGoalExtraCm;
-inline constexpr double kCenterGoalExtraCm = 14.0;
+inline constexpr double kCenterGoalExtraCm = config::presets::kCenterGoalExtraCm;
 inline constexpr double kPreloadArmDeg = 312.5; // 1.5 deg more (the user, 2026-12-17; was 311)
 inline constexpr float kPreloadSwingDegPerS = 280.0f;
 inline constexpr Aim kPreloadSwing{.steady_deg_per_s = kPreloadSwingDegPerS};
