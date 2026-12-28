@@ -33,7 +33,7 @@ inline constexpr std::int8_t kSideToggleRight = -3; //changed
 inline constexpr char kClawPiston = 'H';
 
 inline constexpr pros::MotorGears kDriveGears = pros::MotorGears::blue;
-inline constexpr pros::MotorGears kLiftGears = pros::MotorGears::blue;
+inline constexpr pros::MotorGears kLiftGears = pros::MotorGears::green;
 inline constexpr pros::MotorGears kArmGears = pros::MotorGears::red;
 // 5.5 W motors have a fixed 200 rpm gearbox, so this only names it.
 inline constexpr pros::MotorGears kSideToggleGears = pros::MotorGears::green;

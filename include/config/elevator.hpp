@@ -9,8 +9,10 @@ namespace config::elevator {
 inline constexpr double kArmLengthCm = 29.0;
 // Arm pivot height above the tiles with the lift down.
 inline constexpr double kPivotHeightCm = 39.6;
-// Lift gearing, measured 2026-12-26 on the chain: 914 motor degrees raise it 56 cm, counted from the bottom zero.
-inline constexpr double kLiftMotorTurnsPerCm = (914.0 / 360.0) / 56.0;
+// Lift gearing, measured 2026-12-26 on the chain: 914 motor degrees raise it 56 cm, counted from the bottom zero. That
+// was read with the lift motors set to blue; they are green (the user, 2026-12-28), which reads a third of it, so every
+// lift motor degree here is a third of what it was. To remeasure: 128.7 shown was really 64 cm.
+inline constexpr double kLiftMotorTurnsPerCm = (914.0 / 3.0 / 360.0) / 56.0;
 // The arm is direct drive.
 inline constexpr double kArmMotorTurnsPerArmTurn = 1.0;
 // The arm's front hard stop, in degrees from straight down. The arm rests on it at every power-on, so it is the
@@ -62,16 +64,17 @@ inline constexpr double kViaLiftToleranceCm = 1.0;
 
 namespace lift {
 
-// PID on the motors' encoders, in motor degrees: kP 3 is full power until ~42 deg (1.3 cm) out, and D damps the stop.
-inline constexpr float kP = 3.0f;
+// PID on the motors' encoders, in motor degrees: kP 9 is full power until ~14 deg out, and D damps the stop.
+inline constexpr float kP = 9.0f;
 inline constexpr float kI = 0.0f;
-inline constexpr float kD = 4.0f;
+inline constexpr float kD = 12.0f;
 // Brakes (HOLD) after kSettleTimeMs inside kSettleRangeDeg (~0.6 cm), or after kHoldTimeMs inside kHoldRangeDeg; it
 // drives again only if it sags out of that range. kHoldRangeDeg was 50 (~1.5 cm), wider than the 1 cm grab lift, so the
-// same height landed anywhere in 0-1.9 cm (runs 450-454); 20 jittered at 1 cm (run 456), so 30 (2026-12-16).
-inline constexpr float kSettleRangeDeg = 20.0f;
+// same height landed anywhere in 0-1.9 cm (runs 450-454); 20 jittered at 1 cm (run 456), so 30 (2026-12-16). Those are
+// blue-setting degrees; on green they are a third, so 10.
+inline constexpr float kSettleRangeDeg = 20.0f / 3.0f;
 inline constexpr std::uint32_t kSettleTimeMs = 100;
-inline constexpr float kHoldRangeDeg = 30.0f;
+inline constexpr float kHoldRangeDeg = 10.0f;
 inline constexpr std::uint32_t kHoldTimeMs = 1000;
 // Down power. kDownPower, full (2026-12-15, the user), for the zero, the preload slam and driver control's manual down.
 // kMoveDownPower caps the PID's height moves, autons' and driver presets' (2026-12-17, the user): lowered from 28-40
@@ -84,7 +87,7 @@ inline constexpr int kMoveDownPower = 89;
 inline constexpr double kSlackDeg = 0.0;
 // The zero (elevator::zero_lift(), at power-on): forced down at kDownPower until it moves less than kZeroStallDeg in
 // kZeroStallMs (at most kZeroTimeoutMs), and that bottom is 0.
-inline constexpr double kZeroStallDeg = 3.0;
+inline constexpr double kZeroStallDeg = 1.0;
 inline constexpr std::uint32_t kZeroStallMs = 100;
 inline constexpr std::uint32_t kZeroTimeoutMs = 1500;
 // Driver control's re-zero (elevator::zero_lift_after_home(): A, B, Right onto alliance) waits for the arm's home to
