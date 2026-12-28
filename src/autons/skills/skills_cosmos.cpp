@@ -60,9 +60,10 @@ void run() {
     chassis.swingToHeading(90, lemlib::DriveSide::RIGHT, 1200, {.direction = lemlib::AngularDirection::CW_CLOCKWISE}); // right side pinned, only the left drives: ends ~(132.8, 42.4) facing the y = 0 wall; its corner passes ~1.7 in off the red wall
     chassis.waitUntilDone();
     telemetry::mark(1010);
-    chassis.moveToPoint(131.5, 36, 800, {.minSpeed = 1, .earlyExitRange = 1}); // forward, clear of goal 1
+    chassis.moveToPoint(134, 36, 800, {.minSpeed = 1, .earlyExitRange = 2.5}); // skills with donuts' spot before the flower at (120, 24)
     chassis.waitUntilDone();
-    chassis.turnToPoint(120, 24, 1000, {.forwards = false, .direction = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE, .minSpeed = 1, .earlyExitRange = 3}); // its back to the flower at (120, 24)
+    pros::delay(150);
+    chassis.turnToHeading(-40.6, 850, {.minSpeed = 1, .earlyExitRange = 3}); // its back to the flower
     telemetry::mark(1011);
     chassis.moveToPoint(118.5, 15, 1250, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2.5}); // back through the flower, shoving it out of the way, as skills with donuts does
     chassis.waitUntilDone();
