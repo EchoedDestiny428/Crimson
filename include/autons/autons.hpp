@@ -76,7 +76,7 @@ lemlib::Pose start_pose_1();
 
 }
 
-// The new skills (2026-12-28), being built up: so far the preload and wall pin 4 onto goal 1.
+// The new skills (2026-12-28), being built up: so far the preload, wall pin 4 and three left cycles onto goal 1.
 namespace skills::cosmos {
 
 void setup();
