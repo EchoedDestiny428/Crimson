@@ -15,12 +15,12 @@
 //   first takes up config::elevator::lift::kSlackDeg of string slack before the lift rises, so a height of h cm is
 //   h * kLiftMotorTurnsPerCm * 360 + kSlackDeg motor degrees. The encoder counts motor turns, not where the lift is:
 //   if something holds the lift up, the reading can say 0 while the lift is still up.
-// - Chain, 2026-12-26: the first stage of the cascade is a chain, so kSlackDeg is 0. The ratio is 914 motor degrees
-//   for 56 cm, counted from the bottom zero. Slack and the ratio are in include/config/elevator.hpp.
+// - Chain, 2026-12-28: 82 motor degrees of slack, then 17.8 per cm, with the lift motors set to green. Both are in
+//   include/config/elevator.hpp.
 //
 // Measurements the readings depend on live in include/config/elevator.hpp, where the elevator itself reads them, so
 // edit them there: kArmHardstopDeg, kHomeArmDeg, kArmAtHardstopDeg, kLiftMotorTurnsPerCm (the lift gearing, measured
-// as 914 motor degrees for 56 cm; the code has no pulley diameter), lift::kSlackDeg, kArmLengthCm, kPivotHeightCm.
+// as 17.8 motor degrees per cm; the code has no pulley diameter), lift::kSlackDeg, kArmLengthCm, kPivotHeightCm.
 namespace config::preset_tune {
 
 using Button = pros::controller_digital_e_t;
@@ -34,7 +34,7 @@ inline constexpr Button kLiftDown = pros::E_CONTROLLER_DIGITAL_DOWN;
 inline constexpr pros::controller_analog_e_t kTuneArm = pros::E_CONTROLLER_ANALOG_RIGHT_Y;
 
 // Microadjust steps. Lift matches driver control's live tuning; the arm stays half of that.
-inline constexpr double kLiftStepCm = 3;
+inline constexpr double kLiftStepCm = 1.0; // was 3 on the old scale, 0.9 cm real
 inline constexpr double kArmStepDeg = 0.5;
 inline constexpr int kStickThreshold = 40;
 inline constexpr std::uint32_t kRepeatMs = 200;

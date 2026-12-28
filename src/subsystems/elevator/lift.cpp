@@ -75,13 +75,13 @@ void tick() {
 
 /**
  * Drives the lift to `cm`. Above L5's height the move runs at most `power_fraction` of full power (driver control's
- * stage moves); 1 leaves it uncapped. Going down is always capped at cfg::kMoveDownPower.
+ * stage moves); 1 leaves it uncapped. Going down is always capped at cfg::kMoveDownPower. Never above cfg::kMaxCm.
  */
 void set_target_cm(double cm, float power_fraction) {
     ++command_count;
     manual = false;
     power_fraction_now = power_fraction;
-    motor.set_target(static_cast<float>(to_motor_deg(cm)));
+    motor.set_target(static_cast<float>(to_motor_deg(std::min(cm, cfg::kMaxCm))));
 }
 
 /** Holds the lift where it is now, with the same power cap as set_target_cm. */
