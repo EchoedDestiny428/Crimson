@@ -161,7 +161,7 @@ void show() {
     const char side = tuning_front ? 'F' : 'B';
     controller.print(0, 0, "%c%d %s L%4.1f A%4.0f", side, stage(), kGoalNames[static_cast<std::size_t>(goal())],
                      now.lift_cm, now.arm_deg);
-    if (config::presets::kNeutralFollowsAlliance && goal() == Goal::Neutral) {
+    if (goal() == Goal::Neutral) {
         controller.print(1, 0, "EX %4.2f L%5.2f", elevator::neutral_extra_cm(), set.lift_cm);
     } else {
         controller.print(1, 0, "SET L%5.2f A%5.1f", set.lift_cm, set.arm_deg);
@@ -185,7 +185,7 @@ void print_result() {
                     on[1].arm_deg, on[2].lift_cm, on[2].arm_deg);
     }
     const Pose set = on[static_cast<std::size_t>(goal())];
-    if (config::presets::kNeutralFollowsAlliance && goal() == Goal::Neutral) {
+    if (goal() == Goal::Neutral) {
         std::printf("NEUTRAL EXTRA: %.2f\n", elevator::neutral_extra_cm());
         controller.print(0, 0, "SAVED NE EXTRA  ");
         controller.print(1, 0, "EXTRA %5.2f cm  ", elevator::neutral_extra_cm());
