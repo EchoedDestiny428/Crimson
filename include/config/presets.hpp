@@ -10,10 +10,12 @@ namespace config::presets {
 
 using subsystems::elevator::Pose;
 
-// Neutral scoring uses the alliance pose plus this extra lift height. Retune it on Neutral (Up / Down); paste the
-// printed NEUTRAL EXTRA line here. Tuned 2026-12-26 on front L2. Center keeps its own stored pose. This, back L1 on
-// Neutral and front L1-L6 on alliance were converted to the 2026-12-28 lift scale: the lift stops where it was tuned.
-inline constexpr double kNeutralGoalExtraCm = 5.01;
+// The lift heights below are Zach's (refactor, 2026-12-19; the user, 2026-12-28), a height of its own for every goal; the
+// arm angles are Cosmos's, except L3 on neutral, which is Zach's whole pose. true: a neutral lift is the alliance lift
+// plus kNeutralGoalExtraCm instead, except back L1 and L7.
+inline constexpr bool kNeutralFollowsAlliance = false;
+// The preload's extra lift on a neutral goal.
+inline constexpr double kNeutralGoalExtraCm = 6.4;
 
 // After the claw opens: the lift goes cm higher (neutral_extra_cm more on a neutral goal), at power_fraction of full
 // power above L5's height, and the arm swings home once the lift is up or timeout_ms passes. L5 and L6 go further so
@@ -29,8 +31,7 @@ inline constexpr Raise kRaise{11.0, 200, 0.75f};
 inline constexpr Raise kHighRaise{26.0, 950, 0.90f, 5.0};
 
 struct Stage {
-    // Where the lift and arm go on each goal, in Goal order: alliance, neutral, center. Neutral lift is the alliance
-    // lift plus the live extra, except back L1 and L7, which keep their own stored Neutral poses.
+    // Where the lift and arm go on each goal, in Goal order: alliance, neutral, center.
     std::array<Pose, 3> on;
     Raise raise;
     // L3 and L6: the arm holds vertical until the lift is up (or kViaVerticalMaxMs passes), then swings back.
@@ -62,13 +63,13 @@ struct Stage {
 // risers (the manual: 2.52 and 5.52 in), not measured. L6 is L5 plus the L4-L5 step (its arm motor dropped out).
 // clang-format off
 inline constexpr std::array<Stage, 7> kStages{{
-    {.on = {{{7.49, 315.0}, {8.52, 325.0}, {16.51, 315.0}}}, .raise = kRaise}, // L1 Neutral tuned 2026-12-26; C placeholder
-    {.on = {{{22.56, 315.0}, {22.56 + kNeutralGoalExtraCm, 315.0}, {34.76, 315.0}}}, .raise = kRaise},                    // C placeholder
-    {.on = {{{38.95, 315.0}, {38.95 + kNeutralGoalExtraCm, 315.0}, {47.34, 315.0}}}, .raise = kRaise, .via_vertical = true},  // C placeholder
-    {.on = {{{13.75, 222.0}, {13.75 + kNeutralGoalExtraCm, 222.0}, {22.77, 222.0}}}, .raise = kRaise},                    // C placeholder
-    {.on = {{{31.36, 222.0}, {31.36 + kNeutralGoalExtraCm, 222.0}, {40.38, 222.0}}}, .raise = kRaise},                    // C placeholder
-    {.on = {{{47.69, 222.0}, {47.69 + kNeutralGoalExtraCm, 222.0}, {56.71, 222.0}}}, .raise = kHighRaise, .via_vertical = true},
-    {.on = {{{53.17, 159.5}, {58.26, 159.5}, {67.17, 159.5}}}, .raise = kRaise, .front = true},     // placeholder
+    {.on = {{{7.49, 315.0}, {12.48, 325.0}, {16.51, 315.0}}}, .raise = kRaise},
+    {.on = {{{22.56, 315.0}, {28.81, 315.0}, {34.76, 315.0}}}, .raise = kRaise},
+    {.on = {{{38.95, 315.0}, {1.91, 222.0}, {47.34, 315.0}}}, .raise = kRaise, .via_vertical = true},
+    {.on = {{{13.75, 222.0}, {18.73, 222.0}, {22.77, 222.0}}}, .raise = kRaise},
+    {.on = {{{31.36, 222.0}, {36.35, 222.0}, {40.38, 222.0}}}, .raise = kRaise},
+    {.on = {{{47.69, 222.0}, {52.68, 222.0}, {56.71, 222.0}}}, .raise = kHighRaise, .via_vertical = true},
+    {.on = {{{53.17, 159.5}, {58.26, 159.5}, {67.17, 159.5}}}, .raise = kRaise, .front = true},
 }};
 // clang-format on
 inline constexpr int kTopStage = static_cast<int>(kStages.size());
@@ -83,13 +84,13 @@ inline constexpr int kTopStage = static_cast<int>(kStages.size());
 // prints the row).
 // clang-format off
 inline constexpr std::array<std::array<Pose, 3>, 7> kFrontStages{{
-    {{{10.60, 46.0}, {10.60 + kNeutralGoalExtraCm, 46.0}, {19.71, 45.0}}},  // L1 alliance tuned 2026-12-26; C placeholder
-    {{{15.36, 48.5}, {15.36 + kNeutralGoalExtraCm, 48.5}, {37.96, 45.0}}},  // L2 tuned 2026-12-26; C placeholder
-    {{{28.17, 42.5}, {28.17 + kNeutralGoalExtraCm, 42.5}, {50.54, 45.0}}},  // L3 alliance tuned 2026-12-26; C placeholder
-    {{{6.24, 159.5}, {6.24 + kNeutralGoalExtraCm, 159.5}, {21.43, 159.5}}},  // L4 alliance tuned 2026-12-26; C placeholder
-    {{{18.96, 159.5}, {18.96 + kNeutralGoalExtraCm, 159.5}, {39.04, 159.5}}},  // L5 alliance tuned 2026-12-26; C placeholder
-    {{{30.67, 159.5}, {30.67 + kNeutralGoalExtraCm, 159.5}, {55.37, 159.5}}},  // L6 alliance tuned 2026-12-26; C placeholder
-    {{{53.17, 159.5}, {61.26, 159.5}, {67.17, 159.5}}},  // L7 placeholder: the back L7 row
+    {{{10.69, 46.0}, {15.68, 46.0}, {19.71, 45.0}}},
+    {{{23.76, 48.5}, {32.01, 48.5}, {37.96, 45.0}}},
+    {{{40.15, 42.5}, {0.57, 159.5}, {50.54, 45.0}}},
+    {{{12.41, 159.5}, {20.39, 159.5}, {21.43, 159.5}}},
+    {{{30.02, 159.5}, {35.01, 159.5}, {39.04, 159.5}}},
+    {{{46.35, 159.5}, {51.34, 159.5}, {55.37, 159.5}}},
+    {{{53.17, 159.5}, {61.26, 159.5}, {67.17, 159.5}}},
 }};
 // clang-format on
 static_assert(kFrontStages.size() == kStages.size());
