@@ -17,7 +17,7 @@ void setup() {
 
 /**
  * The new skills (the user, 2026-12-28), so far only the preload: clamps it, backs straight onto goal 1 and resets
- * there, then the lift to 18 cm and the arm over to the preload angle, a slam down onto the post, the score and home.
+ * there, then the lift to 18 cm and the arm over to 314 deg, a slam down onto the post, the score and home.
  * Marks 1001-1005.
  */
 void run() {
@@ -28,7 +28,7 @@ void run() {
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 48, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(1002);
-    swing_preload(18.0);
+    elevator::aim({18.0, 314.0}, kPreloadSwing);
     wait_until(preload_ready, 2500);
     telemetry::mark(1003);
     slam_preload();
