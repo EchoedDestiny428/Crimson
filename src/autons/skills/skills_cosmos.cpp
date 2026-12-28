@@ -79,9 +79,9 @@ void run() {
     chassis.pushUntilStopped(true, 80, 350);
     grab_wait();
     telemetry::mark(1006);
-    aim_score(2, Goal::Neutral, true);
-    chassis.moveToPoint(120, 48, 900, {.forwards = false, .maxSpeed = entry_speed(elevator::preset(2, Goal::Neutral).lift_cm), .minSpeed = 1, .earlyExitRange = kGoalBackInExitIn}); // goal 1, straight back
-    finish_held_aim(2, Goal::Neutral);
+    elevator::aim({28.56, 294.0}); // L2, held 20 deg short until the back-in, note: the preset less 2 cm and 1 deg (the user, 2026-12-28; it's 30.56, 315)
+    chassis.moveToPoint(120, 48, 900, {.forwards = false, .maxSpeed = entry_speed(28.56), .minSpeed = 1, .earlyExitRange = kGoalBackInExitIn}); // goal 1, straight back
+    after(kLowAimFinishMs, [] { elevator::aim({28.56, 314.0}); });
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 48, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(1007);
