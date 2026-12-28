@@ -25,6 +25,8 @@ public:
         std::uint32_t settle_time_ms = 0;
         float hold_range = 0.0f;
         std::uint32_t hold_time_ms = 0;
+        // Once hold_range has braked it, it stays braked until the next command, however far it sags.
+        bool stop_after_hold = false;
         // Outside settle_range, a push toward the target is raised to at least this power (0..127).
         float min_power = 0.0f;
         // Cap on output going negative, such as a lift coming down (0..127).
@@ -87,6 +89,7 @@ private:
     // Used only by tick().
     std::uint32_t in_range_since_ = 0;
     std::uint32_t hold_in_range_since_ = 0;
+    bool stopped_ = false;
     float profile_span_ = 0.0f;
     bool profile_active_ = false;
     float profile_position_ = 0.0f;

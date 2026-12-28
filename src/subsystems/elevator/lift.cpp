@@ -57,12 +57,13 @@ control::SmartMotor motor(lift_motors,
                            .settle_time_ms = cfg::kSettleTimeMs,
                            .hold_range = cfg::kHoldRangeDeg,
                            .hold_time_ms = cfg::kHoldTimeMs,
+                           .stop_after_hold = true,
                            .max_reverse_power = static_cast<float>(cfg::kMoveDownPower)},
                           high_slow_filter);
 
 }
 
-/** Brakes in BRAKE, not HOLD: the PID holds the height (the user, 2026-12-16). Zeroes the lift where it is. */
+/** Brakes in BRAKE, not HOLD, so once stopped it can sag slowly (the user, 2026-12-28). Zeroes the lift where it is. */
 void init() {
     lift_motors.set_brake_mode_all(pros::E_MOTOR_BRAKE_BRAKE);
     motor.reset();

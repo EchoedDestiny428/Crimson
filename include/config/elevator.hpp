@@ -66,13 +66,12 @@ namespace lift {
 inline constexpr float kP = 9.0f;
 inline constexpr float kI = 0.0f;
 inline constexpr float kD = 12.0f;
-// Brakes (HOLD) after kSettleTimeMs inside kSettleRangeDeg (~0.6 cm), or after kHoldTimeMs inside kHoldRangeDeg; it
-// drives again only if it sags out of that range. kHoldRangeDeg was 50 (~1.5 cm), wider than the 1 cm grab lift, so the
-// same height landed anywhere in 0-1.9 cm (runs 450-454); 20 jittered at 1 cm (run 456), so 30 (2026-12-16). Those are
-// blue-setting degrees; on green they are a third, so 10.
+// Brakes after kSettleTimeMs inside kSettleRangeDeg (~0.4 cm), driving again if it leaves that. After kHoldTimeMs inside
+// kHoldRangeDeg (~0.8 cm) it stops for good: braked, no PID, sagging slowly if it must, until the next lift command (the
+// user, 2026-12-28; driving back up each time it sagged out made it jitter).
 inline constexpr float kSettleRangeDeg = 20.0f / 3.0f;
 inline constexpr std::uint32_t kSettleTimeMs = 100;
-inline constexpr float kHoldRangeDeg = 10.0f;
+inline constexpr float kHoldRangeDeg = 15.0f;
 inline constexpr std::uint32_t kHoldTimeMs = 1000;
 // Down power. kDownPower, full (2026-12-15, the user), for the zero, the preload slam and driver control's manual down.
 // kMoveDownPower caps the PID's height moves, autons' and driver presets' (2026-12-17, the user): lowered from 28-40

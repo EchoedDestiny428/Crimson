@@ -149,6 +149,7 @@ void SmartMotor::tick() {
     const float now = position();
     const bool new_target = target_changed_.exchange(false);
     if (manual_) {
+        stopped_ = false;
         profile_active_ = false;
         last_pid_position_valid_ = false;
         float output = std::clamp(static_cast<float>(manual_power_.load()), -kMaxPower, kMaxPower);
@@ -206,7 +207,8 @@ void SmartMotor::advance_profile(float goal, float position) {
 /**
  * One PID step. With a profile the PID chases the eased setpoint; a move that starts from rest starts the setpoint
  * where the motor is, and a new target mid-move carries on from the setpoint. Inside settle_range for settle_time_ms,
- * or inside hold_range for hold_time_ms, it brakes (once the setpoint has reached the goal). Otherwise the output is
+ * or inside hold_range for hold_time_ms, it brakes (once the setpoint has reached the goal); with stop_after_hold the
+ * second brake stays on until the next command. Otherwise the output is
  * the PID plus the profile's speed push (faded while ahead of the setpoint), raised to min_power toward the target
  * outside settle_range, capped by the slow zone, the reverse cap and the filter, and then the ahead brake, which is
  * added after the filter so a cap toward a limit can't swallow it.
@@ -216,6 +218,11 @@ void SmartMotor::run_pid(float goal, float position, bool new_target) {
         pid_.reset();
         in_range_since_ = 0;
         hold_in_range_since_ = 0;
+        stopped_ = false;
+    }
+    if (stopped_) {
+        motors_.brake();
+        return;
     }
     if (!std::isfinite(goal - position)) {
         pid_.reset();
@@ -266,7 +273,9 @@ void SmartMotor::run_pid(float goal, float position, bool new_target) {
         if (hold_in_range_since_ == 0) {
             hold_in_range_since_ = stamp;
         }
-        settled = settled || now - hold_in_range_since_ >= config_.hold_time_ms;
+        const bool held = now - hold_in_range_since_ >= config_.hold_time_ms;
+        settled = settled || held;
+        stopped_ = held && config_.stop_after_hold;
     } else {
         hold_in_range_since_ = 0;
     }
