@@ -24,7 +24,7 @@ using config::presets::kTopStage;
 // An arm target under this is on the home side, in front.
 constexpr double kFrontSideMaxDeg = 90.0;
 
-enum class ScorePhase { Idle, Opened, Raising, FrontOpened, FrontSlam };
+enum class ScorePhase { Idle, Opened, Raising, FrontSlam };
 
 int selected = 1;
 Goal goal_now = Goal::Alliance;
@@ -34,6 +34,7 @@ bool lift_manual = false;
 ScorePhase score_phase = ScorePhase::Idle;
 std::uint32_t score_at_ms = 0;
 std::uint32_t l1_down_ms = 0;
+double slam_to_cm = 0.0;
 double slam_still_cm = 0.0;
 std::uint32_t slam_still_ms = 0;
 std::uint32_t slam_command = 0;
@@ -201,19 +202,23 @@ void home_keep_claw_button() {
     }
 }
 
-/** Starts the front slam: the lift driven straight down, the arm and claw left as they are. */
+/**
+ * Starts the front slam: the lift driven straight down cfg::kFrontSlamDropCm (at cfg::kFrontSlamStage until it stalls),
+ * the arm and claw left as they are.
+ */
 void start_front_slam(std::uint32_t now) {
     cancel_pending();
     lift::set_manual(-config::elevator::lift::kDownPower);
     slam_command = lift::commands();
     slam_still_cm = lift::height_cm();
+    slam_to_cm = front_stage() == cfg::kFrontSlamStage ? -HUGE_VAL : slam_still_cm - cfg::kFrontSlamDropCm;
     slam_still_ms = now;
     score_phase = ScorePhase::FrontSlam;
     score_at_ms = now;
 }
 
 /**
- * Once the slammed lift has stalled (or cfg::kFrontSlamMaxMs is up), holds it there and opens the claw. Nothing moves
+ * Once the slammed lift is down its drop or has stalled (or cfg::kFrontSlamMaxMs is up), holds it there and opens the claw. Nothing moves
  * after that until the driver's next command. Another lift command first calls it off, claw still closed.
  */
 void advance_front_slam(std::uint32_t now) {
@@ -226,7 +231,8 @@ void advance_front_slam(std::uint32_t now) {
         slam_still_cm = lift_cm;
         slam_still_ms = now;
     }
-    if (now - slam_still_ms < cfg::kFrontSlamStillMs && now - score_at_ms < cfg::kFrontSlamMaxMs) {
+    if (lift_cm > slam_to_cm && now - slam_still_ms < cfg::kFrontSlamStillMs &&
+        now - score_at_ms < cfg::kFrontSlamMaxMs) {
         return;
     }
     score_phase = ScorePhase::Idle;
@@ -238,7 +244,7 @@ void advance_front_slam(std::uint32_t now) {
 /**
  * L1. Held: goes to the selected stage (and follows it if it changes); letting go opens the claw to score. Tapped
  * (let go within cfg::kTapMaxMs; the user, 2026-12-17, L7 too from 2026-12-18): goes to the selected stage's front
- * preset, and a tap there opens the claw to score it in front (at cfg::kFrontSlamStage after a slam). A held move
+ * preset, and a tap there scores it in front: a slam, then the claw opens (start_front_slam). A held move
  * starts at the press (home is in front, so it passes the front preset on its way back and a tap only stops it short),
  * except from a front preset, where it waits until the press counts as a hold, so a scoring tap doesn't move the arm,
  * and at cfg::kFrontSlamStage, whose front preset is so near home that the arm swung out past it and back.
@@ -263,11 +269,11 @@ void score_button(bool tuning_presets, std::uint32_t now) {
         }
     } else if (score_held && tap && front_stage() != selected) {
         go_to_stage(selected, true);
-    } else if (score_held && tap && front_stage() == cfg::kFrontSlamStage) {
+    } else if (score_held && tap) {
         start_front_slam(now);
     } else if (score_held) {
         open_claw();
-        score_phase = tap ? ScorePhase::FrontOpened : ScorePhase::Opened;
+        score_phase = ScorePhase::Opened;
         score_at_ms = now;
         cancel_pending();
     }
@@ -278,9 +284,7 @@ void score_button(bool tuning_presets, std::uint32_t now) {
  * After the claw opens: config::presets::kRaiseDelayMs later the lift goes up the stage's raise, then the elevator
  * homes once the lift is up or the raise times out, the lift staying up until the arm is back past vertical
  * (home_after_score). A front stage (L7) instead goes vertical with the lift coming down, and stays there until the
- * driver homes. A front preset's score, kRaiseDelayMs after the claw opens, homes the elevator from just off the front
- * stop (L1-L3), but from up on the chainbar only drops the lift, the arm staying where it is until the driver homes
- * (the user, 2026-12-17).
+ * driver homes. A front preset's score only slams and opens the claw (advance_front_slam).
  */
 void advance_score(std::uint32_t now) {
     if (score_phase == ScorePhase::FrontSlam) {
@@ -305,14 +309,6 @@ void advance_score(std::uint32_t now) {
     } else if (score_phase == ScorePhase::Raising && (lift_arrived() || now - score_at_ms >= raise.timeout_ms)) {
         score_phase = ScorePhase::Idle;
         home_after_score();
-    } else if (score_phase == ScorePhase::FrontOpened && now - score_at_ms >= config::presets::kRaiseDelayMs) {
-        score_phase = ScorePhase::Idle;
-        if (arm::target_deg() < kFrontSideMaxDeg) {
-            go_to_stage(0);
-        } else {
-            begin_command(std::nullopt);
-            lift::set_target_cm(home_lift_cm(), lift_cap);
-        }
     }
 }
 

@@ -84,15 +84,15 @@ static_assert(kTopStage <= static_cast<int>(kStages.size()));
 // kept: 4.25 cm at 315, 3.15 at 222), with the arm on the matching side: back 315 (the lift does the height) -> front
 // 35.2, back 222 (the high chain bar) -> front 142.1. Placeholders until tuned on the robot (R1+R2 at a front preset
 // prints the row).
-// Every one raised 11 cm, then L2 2 down, L3 3 up, L4 6 down and L6 3 up (the user, 2026-12-28). L1 is
-// its own score: a tap there slams the lift down and opens the claw (config::driver::kFrontSlamStage).
+// Every one raised 11 cm, then L2 2 down, L3 3 up, L4 6 down, L5 2 down and L6 3 up (the user, 2026-12-28).
+// Each scores with a slam (config::driver::kFrontSlamDropCm).
 // clang-format off
 inline constexpr std::array<std::array<Pose, 3>, 7> kFrontStages{{
     {{{15.00, 35.0}, {15.00 + kNeutralGoalExtraCm, 35.0}, {24.02, 35.0}}},  // L1 slams: 10 deg off the front stop; N C placeholder
     {{{24.36, 48.5}, {24.36 + kNeutralGoalExtraCm, 48.5}, {46.96, 45.0}}},  // L2 tuned 2026-12-26; C placeholder
     {{{42.17, 42.5}, {42.17 + kNeutralGoalExtraCm, 42.5}, {64.54, 45.0}}},  // L3 alliance tuned 2026-12-26; C placeholder
     {{{11.24, 159.5}, {11.24 + kNeutralGoalExtraCm, 159.5}, {26.43, 159.5}}},  // L4 alliance tuned 2026-12-26; C placeholder
-    {{{29.96, 159.5}, {29.96 + kNeutralGoalExtraCm, 159.5}, {50.04, 159.5}}},  // L5 alliance tuned 2026-12-26; C placeholder
+    {{{27.96, 159.5}, {27.96 + kNeutralGoalExtraCm, 159.5}, {48.04, 159.5}}},  // L5 alliance tuned 2026-12-26; C placeholder
     {{{44.67, 159.5}, {44.67 + kNeutralGoalExtraCm, 159.5}, {69.37, 159.5}}},  // L6 alliance tuned 2026-12-26; C placeholder
     {{{64.17, 159.5}, {72.26, 159.5}, {78.17, 159.5}}},  // L7 impossible for now: the lift can't reach it (kTopStage)
 }};
