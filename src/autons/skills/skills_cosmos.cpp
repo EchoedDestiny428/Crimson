@@ -17,9 +17,10 @@ void setup() {
 
 /**
  * The new skills (the user, 2026-12-28), so far two pins on goal 1. The preload: clamps it, backs straight onto the goal
- * and resets there, then the lift to 18 cm and the arm over to 314 deg, a slam down onto the post, the score and home.
+ * and resets there, then the lift to 18 cm and the arm over to 316 deg, a slam down onto the post, the score and home.
  * Then wall pin 4, straight ahead: the match autons' ram (match_steps' ram_wall_pin, whose arm and claw are off for
- * route testing), the grab, straight back onto goal 1 and scored at L2 as Secondary does. Marks 1001-1009.
+ * route testing), the grab, straight back onto goal 1 and scored at L2 as Secondary does. Then a
+ * swing off the goal to face the y = 0 wall, beside the near loader. Marks 1001-1010.
  */
 void run() {
     telemetry::route("skills cosmos");
@@ -29,7 +30,7 @@ void run() {
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 48, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(1002);
-    elevator::aim({18.0, 314.0}, kPreloadSwing);
+    elevator::aim({18.0, 316.0}, kPreloadSwing); // note: inertia pushes the arm back out, so it aims past where it should rest (the user, 2026-12-28; was 314)
     wait_until(preload_ready, 2500);
     telemetry::mark(1003);
     slam_preload();
@@ -53,8 +54,11 @@ void run() {
     score({.drop_ms = 200});
     telemetry::mark(1008);
     wait_claw_low();
-    chassis.tank(0, 0); // stops the hold against goal 1
     telemetry::mark(1009);
+
+    chassis.swingToHeading(90, lemlib::DriveSide::RIGHT, 1200, {.direction = lemlib::AngularDirection::CW_CLOCKWISE}); // right side pinned, only the left drives: ends ~(132.8, 42.4) facing the y = 0 wall; its corner passes ~1.7 in off the red wall
+    chassis.waitUntilDone();
+    telemetry::mark(1010);
 }
 
 }
