@@ -27,8 +27,8 @@ constexpr double kFrontSideMaxDeg = 90.0;
 enum class ScorePhase { Idle, Opened, Raising, FrontSlam };
 
 int selected = 1;
-// Driver control starts on the neutral goal, for skills (the user, 2026-12-28).
-Goal goal_now = Goal::Neutral;
+Goal goal_now = Goal::Alliance;
+bool skills = false;
 bool score_held = false;
 bool l1_overridden = false;
 bool lift_manual = false;
@@ -157,9 +157,9 @@ void select_stage(bool tuning_presets) {
     }
 }
 
-/** Y selects the alliance goal and stage 1. Nothing moves until the next L1. */
+/** In skills, Y selects the alliance goal and stage 1. Nothing moves until the next L1. */
 void alliance_reset_button() {
-    if (pressed(controls::kAllianceReset)) {
+    if (skills && pressed(controls::kAllianceReset)) {
         goal_now = Goal::Alliance;
         selected = 1;
     }
@@ -435,6 +435,18 @@ void update_carry() {
     }
 }
 
+}
+
+/**
+ * As driver control starts: whether it is for skills, which starts on the neutral goal at stage 1 and has Y select
+ * alliance (the user, 2026-12-28).
+ */
+void start(bool for_skills) {
+    skills = for_skills;
+    if (skills) {
+        goal_now = Goal::Neutral;
+        selected = 1;
+    }
 }
 
 /** One driver-control tick of the elevator. */

@@ -168,6 +168,11 @@ void run_skills() {
     run_routine(kSkillsIndex);
 }
 
+/** Whether skills is selected: driver control is then for skills. */
+bool skills_selected() {
+    return selected == kSkillsIndex;
+}
+
 /** Whether "Preset tune" is selected: driver control then tunes the presets instead of driving the elevator. */
 bool preset_tune_selected() {
     return std::string_view(kRoutines[selected].name) == "Preset tune";

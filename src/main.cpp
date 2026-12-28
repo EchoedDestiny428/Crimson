@@ -21,14 +21,17 @@ namespace elevator = subsystems::elevator;
 
 namespace {
 
-/** One driver-control tick of the mechanisms: the elevator (with the claw) and the side toggles. */
+/** One driver-control tick of the mechanisms: the elevator (with the claw) and the side toggles (off the
+ * robot in skills). */
 void update_mechanisms() {
     if (autons::preset_tune_selected()) {
         autons::preset_tune::update();
         return;
     }
     elevator::driver::update();
-    subsystems::side_toggle::update();
+    if (!autons::skills_selected()) {
+        subsystems::side_toggle::update();
+    }
 }
 
 /** Ends driver control of the mechanisms. */
@@ -125,6 +128,7 @@ void opcontrol() {
     elevator::zero_lift();
     elevator::set_rest_lift_cm(config::elevator::kRestLiftCm);
     elevator::home();
+    elevator::driver::start(autons::skills_selected());
     const bool tuning = autons::preset_tune_selected();
     if (tuning) {
         autons::preset_tune::start();

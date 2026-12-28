@@ -106,6 +106,7 @@ void setup();
 void select();
 void draw_selector();
 bool preset_tune_selected();
+bool skills_selected();
 void run_selected();
 void run_skills();
 void start_at(const lemlib::Pose& pose);
