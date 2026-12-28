@@ -88,7 +88,7 @@ static_assert(kTopStage <= static_cast<int>(kStages.size()));
 // its own score: a tap there slams the lift down and opens the claw (config::driver::kFrontSlamStage).
 // clang-format off
 inline constexpr std::array<std::array<Pose, 3>, 7> kFrontStages{{
-    {{{12.00, 30.0}, {12.00 + kNeutralGoalExtraCm, 30.0}, {21.02, 30.0}}},  // L1 slams: 5 deg off the front stop; N C placeholder
+    {{{15.00, 35.0}, {15.00 + kNeutralGoalExtraCm, 35.0}, {24.02, 35.0}}},  // L1 slams: 10 deg off the front stop; N C placeholder
     {{{24.36, 48.5}, {24.36 + kNeutralGoalExtraCm, 48.5}, {46.96, 45.0}}},  // L2 tuned 2026-12-26; C placeholder
     {{{42.17, 42.5}, {42.17 + kNeutralGoalExtraCm, 42.5}, {64.54, 45.0}}},  // L3 alliance tuned 2026-12-26; C placeholder
     {{{11.24, 159.5}, {11.24 + kNeutralGoalExtraCm, 159.5}, {26.43, 159.5}}},  // L4 alliance tuned 2026-12-26; C placeholder

@@ -238,9 +238,10 @@ void advance_front_slam(std::uint32_t now) {
 /**
  * L1. Held: goes to the selected stage (and follows it if it changes); letting go opens the claw to score. Tapped
  * (let go within cfg::kTapMaxMs; the user, 2026-12-17, L7 too from 2026-12-18): goes to the selected stage's front
- * preset, and a tap there opens the claw to score it in front (at cfg::kFrontSlamStage after a slam). A held move starts at the press (home is in front, so
- * it passes the front preset on its way back and a tap only stops it short), except from a front preset, where it
- * waits until the press counts as a hold, so a scoring tap doesn't move the arm.
+ * preset, and a tap there opens the claw to score it in front (at cfg::kFrontSlamStage after a slam). A held move
+ * starts at the press (home is in front, so it passes the front preset on its way back and a tap only stops it short),
+ * except from a front preset, where it waits until the press counts as a hold, so a scoring tap doesn't move the arm,
+ * and at cfg::kFrontSlamStage, whose front preset is so near home that the arm swung out past it and back.
  */
 void score_button(bool tuning_presets, std::uint32_t now) {
     bool go = held(controls::kScore);
@@ -257,7 +258,7 @@ void score_button(bool tuning_presets, std::uint32_t now) {
     } else if (go) {
         score_phase = ScorePhase::Idle;
         release_at_home = false;
-        if (stage_now() != selected && !(tap && front_stage() > 0)) {
+        if (stage_now() != selected && !(tap && (front_stage() > 0 || selected == cfg::kFrontSlamStage))) {
             go_to_stage(selected);
         }
     } else if (score_held && tap && front_stage() != selected) {
