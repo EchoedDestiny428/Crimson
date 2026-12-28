@@ -77,7 +77,7 @@ void init() {
     side_toggle_motors.set_brake_mode_all(pros::E_MOTOR_BRAKE_BRAKE);
 }
 
-/** Driver control: Y held spins both toggles; letting go brakes them. */
+/** Driver control: Left held spins both toggles; letting go brakes them. */
 void update() {
     if (controller.get_digital(config::controls::kSideToggleSpin)) {
         spinning = true;

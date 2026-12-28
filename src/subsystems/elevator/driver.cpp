@@ -27,7 +27,8 @@ constexpr double kFrontSideMaxDeg = 90.0;
 enum class ScorePhase { Idle, Opened, Raising, FrontSlam };
 
 int selected = 1;
-Goal goal_now = Goal::Alliance;
+// Driver control starts on the neutral goal, for skills (the user, 2026-12-28).
+Goal goal_now = Goal::Neutral;
 bool score_held = false;
 bool l1_overridden = false;
 bool lift_manual = false;
@@ -153,6 +154,14 @@ void select_stage(bool tuning_presets) {
     selected = next;
     if (front_stage() > 0 && score_phase == ScorePhase::Idle) {
         go_to_stage(next, true);
+    }
+}
+
+/** Y selects the alliance goal and stage 1. Nothing moves until the next L1. */
+void alliance_reset_button() {
+    if (pressed(controls::kAllianceReset)) {
+        goal_now = Goal::Alliance;
+        selected = 1;
     }
 }
 
@@ -433,6 +442,7 @@ void update() {
     claw_buttons();
     const bool tuning_presets = tuning();
     select_stage(tuning_presets);
+    alliance_reset_button();
     if (tuning_presets) {
         live_tune();
     }

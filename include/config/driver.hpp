@@ -14,7 +14,7 @@ inline constexpr std::uint32_t kLoopMs = 20;
 // matches.
 inline constexpr bool kDriverRunsSkills = false;
 
-// Side toggle power while Y is held (out of 127). Negative spins them the way Y has to.
+// Side toggle power while Left is held (out of 127). Negative spins them the way Left has to.
 inline constexpr int kSideTogglePower = -127;
 
 // The lift's rest and carry heights are config::elevator's kRestLiftCm and kCarryLiftCm, shared with the autons. After

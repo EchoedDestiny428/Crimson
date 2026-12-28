@@ -18,6 +18,8 @@ inline constexpr Button kStageDown = pros::E_CONTROLLER_DIGITAL_R2;
 inline constexpr Button kScore = pros::E_CONTROLLER_DIGITAL_L1;
 // Cycle the goal: alliance, neutral, center.
 inline constexpr Button kGoalCycle = pros::E_CONTROLLER_DIGITAL_RIGHT;
+// Select the alliance goal and stage 1 (the user, 2026-12-28).
+inline constexpr Button kAllianceReset = pros::E_CONTROLLER_DIGITAL_Y;
 // Home, then open the claw once there.
 inline constexpr Button kHomeOpenClaw = pros::E_CONTROLLER_DIGITAL_B;
 // Home now with the claw left as it is, overriding a held L1 until it is let go.
@@ -31,7 +33,7 @@ inline constexpr Button kLiftDown = pros::E_CONTROLLER_DIGITAL_DOWN;
 // While tuning: the arm steps.
 inline constexpr Axis kTuneArm = pros::E_CONTROLLER_ANALOG_RIGHT_Y;
 // Hold: both side toggles spin.
-inline constexpr Button kSideToggleSpin = pros::E_CONTROLLER_DIGITAL_Y;
+inline constexpr Button kSideToggleSpin = pros::E_CONTROLLER_DIGITAL_LEFT;
 // Press: print every log file on the SD card over the terminal (tools/pull-logs.ps1 collects them). Commented out
 // (the user, 2026-12-17): Left is driver skills' takeover.
 // inline constexpr Button kLogDump = pros::E_CONTROLLER_DIGITAL_LEFT;
