@@ -19,8 +19,8 @@ void setup() {
  * The new skills (the user, 2026-12-28), so far two pins on goal 1. The preload: clamps it, backs straight onto the goal
  * and resets there, then the lift to 18 cm and the arm over to 316 deg, a slam down onto the post, the score and home.
  * Then wall pin 4, straight ahead: the match autons' ram (match_steps' ram_wall_pin, whose arm and claw are off for
- * route testing), the grab, straight back onto goal 1 and scored at L2 as Secondary does. Then a
- * swing off the goal to face the y = 0 wall, beside the near loader. Marks 1001-1010.
+ * route testing), the grab, straight back onto goal 1 and scored at L2 as Secondary does. Then
+ * forward off the goal, a turn and a straight drive to line up with the near loader. Marks 1001-1011.
  */
 void run() {
     telemetry::route("skills cosmos");
@@ -56,9 +56,13 @@ void run() {
     wait_claw_low();
     telemetry::mark(1009);
 
-    chassis.swingToHeading(90, lemlib::DriveSide::RIGHT, 1200, {.direction = lemlib::AngularDirection::CW_CLOCKWISE}); // right side pinned, only the left drives: ends ~(132.8, 42.4) facing the y = 0 wall; its corner passes ~1.7 in off the red wall
+    chassis.moveToPoint(133.2, 48, 800, {.maxSpeed = 60}); // 6 in straight off goal 1: 5 clips its post turning, and the swing (right side pinned) from there puts a corner 3 in into the red wall
+    chassis.turnToPoint(125.9, 14.25, 1000, {.direction = lemlib::AngularDirection::CW_CLOCKWISE}); // in place, ~102 deg: ~0.1 in off the post, ~0.2 in off the red wall
     chassis.waitUntilDone();
     telemetry::mark(1010);
+    chassis.moveToPoint(125.9, 14.25, 1500); // lined up with the red left loader, as skills no donut's left loop; stops here for now
+    chassis.waitUntilDone();
+    telemetry::mark(1011);
 }
 
 }
