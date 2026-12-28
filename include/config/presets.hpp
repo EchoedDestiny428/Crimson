@@ -90,7 +90,7 @@ static_assert(kTopStage <= static_cast<int>(kStages.size()));
 // Each scores with a slam (config::driver::kFrontSlamDropCm).
 // clang-format off
 inline constexpr std::array<std::array<Pose, 3>, 7> kFrontStages{{
-    {{{15.00, 40.0}, {15.00 + kNeutralGoalExtraCm, 40.0}, {15.00 + kCenterGoalExtraCm, 40.0}}},  // L1 slams: 15 deg off the front stop
+    {{{15.00, 38.0}, {15.00 + kNeutralGoalExtraCm, 38.0}, {15.00 + kCenterGoalExtraCm, 38.0}}},  // L1 slams: 13 deg off the front stop
     {{{24.36, 48.5}, {24.36 + kNeutralGoalExtraCm, 48.5}, {24.36 + kCenterGoalExtraCm, 45.0}}},  // L2 tuned 2026-12-26; C placeholder
     {{{42.17, 42.5}, {42.17 + kNeutralGoalExtraCm, 42.5}, {42.17 + kCenterGoalExtraCm, 45.0}}},  // L3 alliance tuned 2026-12-26; C placeholder
     {{{11.24, 159.5}, {11.24 + kNeutralGoalExtraCm, 159.5}, {11.24 + kCenterGoalExtraCm, 159.5}}},  // L4 alliance tuned 2026-12-26; C placeholder
