@@ -76,6 +76,15 @@ lemlib::Pose start_pose_1();
 
 }
 
+// The new skills (2026-12-28), being built up: so far the preload onto goal 1.
+namespace skills::cosmos {
+
+void setup();
+void run();
+lemlib::Pose start_pose();
+
+}
+
 // The front-scoring 15 s match auton (2026-12-24, PointWeaver's route_wall_cut): the preload, (120, 120), (96, 96) and
 // wall pin 4, front scored except the last, on red goal 2 and neutral goal 1.
 namespace match::front_wall {

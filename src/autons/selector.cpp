@@ -13,7 +13,7 @@ namespace autons {
 
 namespace {
 
-constexpr std::string_view kDefaultRoutine = "Front wall";
+constexpr std::string_view kDefaultRoutine = "Skills";
 
 struct Routine {
     const char* name;
@@ -25,7 +25,8 @@ struct Routine {
 // its mirror (red goal 3's side), the preload-only match auton and its mirror, the secondary match auton (red goal 2
 // and goal 1) and its mirror, the donut bench on red goal 2 (settings A-E) and on goal 1 (settings A, C, E), and none.
 constexpr std::array kRoutines{
-    // Routine{"Skills", skills::setup, skills::run},
+    Routine{"Skills", skills::cosmos::setup, skills::cosmos::run},
+    // Routine{"Skills old", skills::setup, skills::run},
     Routine{"Skills no donut", skills::no_donut::setup, skills::no_donut::run},
     Routine{"Default", match::default_match::setup, match::default_match::run},
     Routine{"Default mirror", match::default_match::setup_mirror, match::default_match::run_mirror},
@@ -55,8 +56,9 @@ constexpr std::size_t kDefaultIndex = index_of(kDefaultRoutine);
 static_assert(kDefaultIndex < kRoutines.size(), "kDefaultRoutine must match a name in kRoutines");
 
 // The routine driver skills runs (run_skills()).
-constexpr std::size_t kSkillsIndex = index_of("Skills no donut");
-static_assert(kSkillsIndex < kRoutines.size(), "run_skills() needs \"Skills no donut\" in kRoutines");
+constexpr std::size_t kSkillsIndex = index_of("Skills");
+static_assert(kSkillsIndex < kRoutines.size(), "run_skills() needs \"Skills\" in kRoutines");
+constexpr std::size_t kSkillsNoDonutIndex = index_of("Skills no donut");
 
 constexpr auto kNames = [] {
     std::array<const char*, kRoutines.size()> names{};
@@ -163,14 +165,14 @@ void run_selected() {
     run_routine(selected);
 }
 
-/** Runs skills with no donut whatever is selected (run_routine()): driver skills, config::driver::kDriverRunsSkills. */
+/** Runs skills whatever is selected (run_routine()): driver skills, config::driver::kDriverRunsSkills. */
 void run_skills() {
     run_routine(kSkillsIndex);
 }
 
-/** Whether skills is selected: driver control is then for skills. */
+/** Whether either skills is selected: driver control is then for skills. */
 bool skills_selected() {
-    return selected == kSkillsIndex;
+    return selected == kSkillsIndex || selected == kSkillsNoDonutIndex;
 }
 
 /** Whether "Preset tune" is selected: driver control then tunes the presets instead of driving the elevator. */
