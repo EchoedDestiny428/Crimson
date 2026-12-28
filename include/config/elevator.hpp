@@ -82,8 +82,8 @@ inline constexpr int kMoveDownPower = 89;
 // Lift heights are real heights: 0 is the bottom, the lift forced all the way down. No slack (the user, 2026-12-28: 17.8
 // for everything; the one reading at the bottom suggested 82 motor degrees of it, maybe a measuring error).
 inline constexpr double kSlackDeg = 0.0;
-// No commanded height goes above this; manual power isn't limited. The top stop isn't measured: 44.6 was about the
-// highest the presets sent it before the rescale, and it went up 11 with the front presets (the user, 2026-12-28).
+// No commanded height goes above this; manual power isn't limited. A generous top limit (the user, 2026-12-28): where L7
+// was being sent, which the lift can't quite reach.
 inline constexpr double kMaxCm = 55.6;
 // The zero (elevator::zero_lift(), at power-on): forced down at kDownPower until it moves less than kZeroStallDeg in
 // kZeroStallMs (at most kZeroTimeoutMs), and that bottom is 0.

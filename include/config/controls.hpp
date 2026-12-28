@@ -11,7 +11,7 @@ using Button = pros::controller_digital_e_t;
 inline constexpr Axis kThrottle = pros::E_CONTROLLER_ANALOG_LEFT_Y;
 inline constexpr Axis kTurn = pros::E_CONTROLLER_ANALOG_RIGHT_X;
 
-// Select the next stage up (to L7) or down (to L1). Holding both tunes the selected preset instead.
+// Select the next stage up (to config::presets::kTopStage) or down (to L1). Holding both tunes the selected preset instead.
 inline constexpr Button kStageUp = pros::E_CONTROLLER_DIGITAL_R1;
 inline constexpr Button kStageDown = pros::E_CONTROLLER_DIGITAL_R2;
 // Hold: go to the selected stage. Release: score.

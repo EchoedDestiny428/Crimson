@@ -71,7 +71,10 @@ inline constexpr std::array<Stage, 7> kStages{{
     {.on = {{{53.17, 159.5}, {58.26, 159.5}, {67.17, 159.5}}}, .raise = kRaise, .front = true},     // placeholder
 }};
 // clang-format on
-inline constexpr int kTopStage = static_cast<int>(kStages.size());
+// The highest stage that can be selected. L7 is impossible for now (the user, 2026-12-28): the lift can't get that high
+// with its slack. Its rows stay for when it can; then this is 7 again.
+inline constexpr int kTopStage = 6;
+static_assert(kTopStage <= static_cast<int>(kStages.size()));
 
 // Front scoring (the user, 2026-12-17): a tap of L1 sends the selected stage to its front preset on the current goal,
 // L1-L7; in Goal order: alliance, neutral, center. L7 is its back row (it already scores in front; the user,
@@ -81,16 +84,16 @@ inline constexpr int kTopStage = static_cast<int>(kStages.size());
 // kept: 4.25 cm at 315, 3.15 at 222), with the arm on the matching side: back 315 (the lift does the height) -> front
 // 35.2, back 222 (the high chain bar) -> front 142.1. Placeholders until tuned on the robot (R1+R2 at a front preset
 // prints the row).
-// Every one raised 11 cm (the user, 2026-12-28).
+// Every one raised 11 cm, then L2 2 down, L3 3 up, L4 6 down and L6 3 up (the user, 2026-12-28).
 // clang-format off
 inline constexpr std::array<std::array<Pose, 3>, 7> kFrontStages{{
     {{{21.60, 46.0}, {21.60 + kNeutralGoalExtraCm, 46.0}, {30.71, 45.0}}},  // L1 alliance tuned 2026-12-26; C placeholder
-    {{{26.36, 48.5}, {26.36 + kNeutralGoalExtraCm, 48.5}, {48.96, 45.0}}},  // L2 tuned 2026-12-26; C placeholder
-    {{{39.17, 42.5}, {39.17 + kNeutralGoalExtraCm, 42.5}, {61.54, 45.0}}},  // L3 alliance tuned 2026-12-26; C placeholder
-    {{{17.24, 159.5}, {17.24 + kNeutralGoalExtraCm, 159.5}, {32.43, 159.5}}},  // L4 alliance tuned 2026-12-26; C placeholder
+    {{{24.36, 48.5}, {24.36 + kNeutralGoalExtraCm, 48.5}, {46.96, 45.0}}},  // L2 tuned 2026-12-26; C placeholder
+    {{{42.17, 42.5}, {42.17 + kNeutralGoalExtraCm, 42.5}, {64.54, 45.0}}},  // L3 alliance tuned 2026-12-26; C placeholder
+    {{{11.24, 159.5}, {11.24 + kNeutralGoalExtraCm, 159.5}, {26.43, 159.5}}},  // L4 alliance tuned 2026-12-26; C placeholder
     {{{29.96, 159.5}, {29.96 + kNeutralGoalExtraCm, 159.5}, {50.04, 159.5}}},  // L5 alliance tuned 2026-12-26; C placeholder
-    {{{41.67, 159.5}, {41.67 + kNeutralGoalExtraCm, 159.5}, {66.37, 159.5}}},  // L6 alliance tuned 2026-12-26; C placeholder
-    {{{64.17, 159.5}, {72.26, 159.5}, {78.17, 159.5}}},  // L7 placeholder: the back L7 row
+    {{{44.67, 159.5}, {44.67 + kNeutralGoalExtraCm, 159.5}, {69.37, 159.5}}},  // L6 alliance tuned 2026-12-26; C placeholder
+    {{{64.17, 159.5}, {72.26, 159.5}, {78.17, 159.5}}},  // L7 impossible for now: the lift can't reach it (kTopStage)
 }};
 // clang-format on
 static_assert(kFrontStages.size() == kStages.size());
