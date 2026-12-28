@@ -22,7 +22,7 @@ void setup() {
  * and backs away, homing once 10 in clear, then into the loader for the next pin. Marks 2001-2004.
  */
 void left_cycle(Pose pose) {
-    chassis.moveToPoint(118, 16, 900, {.forwards = false, .minSpeed = 90, .earlyExitRange = 4}); // back off the loader
+    chassis.moveToPoint(117, 16, 900, {.forwards = false, .minSpeed = 90, .earlyExitRange = 4}); // back off the loader, note: 1 in further (was 118; the user, 2026-12-28: the turn moves it to the right)
     after(300, [pose] { elevator::aim(pose); });
     chassis.moveToPoint(120, 30, 1200, {.minSpeed = 100, .earlyExitRange = 4}); // swerves round onto the x = 120 line, so it meets goal 1 square
     telemetry::mark(2001);
