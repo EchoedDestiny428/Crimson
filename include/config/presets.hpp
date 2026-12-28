@@ -87,7 +87,7 @@ static_assert(kTopStage <= static_cast<int>(kStages.size()));
 // 35.2, back 222 (the high chain bar) -> front 142.1. Placeholders until tuned on the robot (R1+R2 at a front preset
 // prints the row).
 // Every one raised 11 cm, then L2 2 down, L3 3 up, L4 6 down, L5 2 down and L6 3 up (the user, 2026-12-28).
-// Each scores with a slam (config::driver::kFrontSlamDropCm).
+// L1 scores with a slam (config::driver::kFrontSlamStage).
 // clang-format off
 inline constexpr std::array<std::array<Pose, 3>, 7> kFrontStages{{
     {{{15.00, 38.0}, {15.00 + kNeutralGoalExtraCm, 38.0}, {15.00 + kCenterGoalExtraCm, 38.0}}},  // L1 slams: 13 deg off the front stop

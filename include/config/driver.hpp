@@ -49,11 +49,9 @@ inline constexpr double kTuneFrontArmMinDeg = 30.0;
 inline constexpr double kTuneFrontArmMaxDeg = 180.0;
 // L1 released within this of its press is a tap (front scoring); longer is a hold (back scoring).
 inline constexpr std::uint32_t kTapMaxMs = 250;
-// A front score (the user, 2026-12-28): the scoring tap drives the lift straight down at
-// config::elevator::lift::kDownPower for kFrontSlamDropCm, then opens the claw. The arm and lift stay there, so the
-// driver backs away. It opens early if the lift moves less than kFrontSlamStillCm in kFrontSlamStillMs (not checked for
-// the first kFrontSlamMinMs) or after kFrontSlamMaxMs. At kFrontSlamStage it has no set drop: down until it stalls.
-inline constexpr double kFrontSlamDropCm = 7.0;
+// A front score (the user, 2026-12-28) opens the claw and leaves the arm and lift there, so the driver backs away. At
+// kFrontSlamStage it slams first: the lift driven straight down at config::elevator::lift::kDownPower until it moves less
+// than kFrontSlamStillCm in kFrontSlamStillMs (not checked for the first kFrontSlamMinMs, kFrontSlamMaxMs at most).
 inline constexpr int kFrontSlamStage = 1;
 inline constexpr double kFrontSlamStillCm = 0.1;
 inline constexpr std::uint32_t kFrontSlamStillMs = 100;
