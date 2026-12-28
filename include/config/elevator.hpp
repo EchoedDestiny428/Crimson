@@ -9,8 +9,7 @@ namespace config::elevator {
 inline constexpr double kArmLengthCm = 29.0;
 // Arm pivot height above the tiles with the lift down.
 inline constexpr double kPivotHeightCm = 39.6;
-// Lift gearing, measured 2026-12-28 on the claw tip, the motors set to green: 17.8 motor degrees per cm once the slack
-// (lift::kSlackDeg) is taken up. The tip rose 15.5, 26 and 36.5 cm; this gives 15.5, 26.0 and 36.5.
+// Lift gearing, measured 2026-12-28 on the claw tip, the motors set to green: 17.8 motor degrees per cm.
 inline constexpr double kLiftMotorTurnsPerCm = 17.8 / 360.0;
 // The arm is direct drive.
 inline constexpr double kArmMotorTurnsPerArmTurn = 1.0;
@@ -81,12 +80,12 @@ inline constexpr std::uint32_t kHoldTimeMs = 1000;
 // lost 2-4 in (runs 540-542); at 89 before 2026-12-15 it lost about 1 in at most.
 inline constexpr int kDownPower = 127;
 inline constexpr int kMoveDownPower = 89;
-// Lift heights are real heights: 0 is the bottom, the lift forced all the way down, and going up the motors first turn
-// kSlackDeg before the lift rises (measured 2026-12-28 with the scale above), so a height in cm is how far it has risen.
-inline constexpr double kSlackDeg = 82.0;
-// No commanded height goes above this; manual power isn't limited. The top stop isn't measured: 36.5 has been reached,
-// and 40 is about the highest the presets sent it before the rescale (neutral front L6 and its lift-up).
-inline constexpr double kMaxCm = 40.0;
+// Lift heights are real heights: 0 is the bottom, the lift forced all the way down. No slack (the user, 2026-12-28: 17.8
+// for everything; the one reading at the bottom suggested 82 motor degrees of it, maybe a measuring error).
+inline constexpr double kSlackDeg = 0.0;
+// No commanded height goes above this; manual power isn't limited. The top stop isn't measured: this is about the
+// highest the presets sent it before the rescale (neutral front L6 and its lift-up).
+inline constexpr double kMaxCm = 44.6;
 // The zero (elevator::zero_lift(), at power-on): forced down at kDownPower until it moves less than kZeroStallDeg in
 // kZeroStallMs (at most kZeroTimeoutMs), and that bottom is 0.
 inline constexpr double kZeroStallDeg = 1.0;

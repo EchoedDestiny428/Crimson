@@ -15,7 +15,7 @@
 //   first takes up config::elevator::lift::kSlackDeg of string slack before the lift rises, so a height of h cm is
 //   h * kLiftMotorTurnsPerCm * 360 + kSlackDeg motor degrees. The encoder counts motor turns, not where the lift is:
 //   if something holds the lift up, the reading can say 0 while the lift is still up.
-// - Chain, 2026-12-28: 82 motor degrees of slack, then 17.8 per cm, with the lift motors set to green. Both are in
+// - Chain, 2026-12-28: 17.8 motor degrees per cm and no slack, with the lift motors set to green. Both are in
 //   include/config/elevator.hpp.
 //
 // Measurements the readings depend on live in include/config/elevator.hpp, where the elevator itself reads them, so
