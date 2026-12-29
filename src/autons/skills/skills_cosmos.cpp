@@ -84,7 +84,7 @@ void run() {
     wait_claw_low();
     telemetry::mark(1005);
 
-    raise_for_wall_pin();
+    raise_for_wall_pin(kWallPinArmDeg, 5.0); // note: the lift at 5 cm, not the 3 cm home (the user, 2026-12-29)
     chassis.moveToPoint(135.5, 48, 650, {.minSpeed = 80, .earlyExitRange = 0.5}); // claw on wall pin 4 (141.8, 48)
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 80, 350);
