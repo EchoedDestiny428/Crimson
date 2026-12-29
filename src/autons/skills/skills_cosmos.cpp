@@ -28,9 +28,9 @@ bool nearly_on_goal_1() {
  * One left cycle, front scored (PointWeaver's "Skills front loops", 2026-12-28): from the red left loader with a pin,
  * back off it, swerve round onto x = 120 and straight up it, front onto goal 1 at -90, square, so the goal reset holds (the
  * user, 2026-12-28), with the arm and lift at `pose`, the last ~12 in at 25; opens the claw
- * and backs away, homing once 10 in clear, then into the loader for the next pin. Marks 2001-2004.
+ * and backs away, homing once 10 in clear, then into the loader for the next pin, the lift at grab_lift_cm. Marks 2001-2004.
  */
-void left_cycle(Pose pose) {
+void left_cycle(Pose pose, double grab_lift_cm = config::elevator::kRestLiftCm) {
     chassis.moveToPoint(116, 16, 900, {.forwards = false, .minSpeed = 90, .earlyExitRange = 4}); // back off the loader, note: 2 in further (was 118; the user, 2026-12-28: the turn moves it to the right)
     after(300, [pose] { elevator::aim(pose); });
     chassis.moveToPoint(120, 31, 1200, {.minSpeed = 100, .earlyExitRange = 4}); // swerves round onto the x = 120 line, so it meets goal 1 square
@@ -50,6 +50,7 @@ void left_cycle(Pose pose) {
     chassis.turnToHeading(0, 700, {.minSpeed = 1, .earlyExitRange = 3});
     chassis.waitUntilDone();
     wait_claw_low();
+    lift_to(grab_lift_cm);
     chassis.moveToPoint(135.3, 13.25, 650); // claw on the red left loader, note: 0.5 in +y (was 12.75; the user, 2026-12-29)
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 45, 550);
@@ -157,7 +158,7 @@ void run() {
 
     left_cycle({0.5, 158.5}); // L3, note: its front preset is 50.17 cm at 42.5: this is that claw height less 1.3 cm with the arm high, so the lift stays low (was 1.6, 159.5; the user, 2026-12-29)
     left_cycle(elevator::preset(4, Goal::Neutral, true));
-    left_cycle(elevator::preset(5, Goal::Neutral, true));
+    left_cycle(elevator::preset(5, Goal::Neutral, true), 0.0); // note: the lift all the way down for the single pin it takes to red goal 2 (the user, 2026-12-29)
     alliance_goal_and_toggle();
 }
 
