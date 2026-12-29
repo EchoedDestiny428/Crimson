@@ -1,4 +1,5 @@
 #include "autons/skills/skills_steps.hpp"
+#include <cmath>
 
 namespace autons::skills::cosmos {
 
@@ -13,6 +14,12 @@ lemlib::Pose start_pose() {
 
 void setup() {
     start_at(start_pose());
+}
+
+/** Within 1 in of where the robot rests with its back on goal 1: the arm swings over only from there (the user, 2026-12-29). */
+bool nearly_on_goal_1() {
+    const lemlib::Pose at = chassis.getPose();
+    return std::hypot(at.x - 120.0f, at.y - 48.0f) <= 7.17f + 1.0f;
 }
 
 /**
@@ -61,11 +68,13 @@ void run() {
     telemetry::route("skills cosmos");
     grab_wait();
     telemetry::mark(1001);
+    lift_to(18.0); // up on the way back; the arm waits for the goal
     chassis.moveToPoint(120, 48, 1200, {.forwards = false, .maxSpeed = 60, .minSpeed = 1, .earlyExitRange = kGoalBackInExitIn}); // goal 1, straight back
+    wait_until(nearly_on_goal_1, 1200);
+    elevator::aim({18.0, 316.0}, kPreloadSwing); // note: inertia pushes the arm back out, so it aims past where it should rest (the user, 2026-12-28; was 314)
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 48, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(1002);
-    elevator::aim({18.0, 316.0}, kPreloadSwing); // note: inertia pushes the arm back out, so it aims past where it should rest (the user, 2026-12-28; was 314)
     wait_until(preload_ready, 2500);
     telemetry::mark(1003);
     slam_preload();
@@ -80,9 +89,10 @@ void run() {
     chassis.pushUntilStopped(true, 80, 350);
     grab_wait();
     telemetry::mark(1006);
-    elevator::aim({26.56, 294.0}); // L2, held 20 deg short until the back-in, note: the back preset less 4 cm and 1 deg (the user, 2026-12-28 and 29; it's 30.56, 315)
+    lift_to(26.56); // L2: the lift up on the way back, the arm waits for the goal
     chassis.moveToPoint(120, 48, 900, {.forwards = false, .maxSpeed = entry_speed(26.56), .minSpeed = 1, .earlyExitRange = kGoalBackInExitIn}); // goal 1, straight back
-    after(kLowAimFinishMs, [] { elevator::aim({26.56, 314.0}); });
+    wait_until(nearly_on_goal_1, 900);
+    elevator::aim({26.56, 314.0}); // note: the back preset less 4 cm and 1 deg (the user, 2026-12-28 and 29; it was 30.56, 315)
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 48, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(1007);
