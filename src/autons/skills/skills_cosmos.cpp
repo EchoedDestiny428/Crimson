@@ -177,7 +177,7 @@ void run() {
     wait_claw_low();
     telemetry::mark(1005);
 
-    raise_for_wall_pin(33.5, 5.0); // note: the arm 1 deg over kWallPinArmDeg and the lift at 5 cm, not the 3 cm home (was 4.5; the user, 2026-12-29)
+    raise_for_wall_pin(33.5, 6.0); // note: the arm 1 deg over kWallPinArmDeg and the lift at 6 cm, not the 3 cm home (was 5; the user, 2026-12-29)
     chassis.moveToPoint(135.5, 48, 650, {.minSpeed = 80, .earlyExitRange = 0.5}); // claw on wall pin 4 (141.8, 48)
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 80, 350);
@@ -219,15 +219,15 @@ void run() {
     alliance_goal_and_toggle();
 
     // Both free pins back scored on red goal 2, as the PAS skills did (skills_no_donut_transition; the user, 2026-12-29).
-    // Tuned here from the pins' exact spots and the PAS reaches (+3.45 and +4.95): the first 0.5 in +x and 0.25 in deeper,
+    // Tuned here from the pins' exact spots and the PAS reaches (+3.45 and +4.95): the first 0.5 in +x and 0.55 in deeper,
     // the second 0.5 in +y and 0.75 in deeper.
     // The first, (96, 96), at L2: lined up from (120, 82), facing it before the drive in.
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
     chassis.turnToPoint(120, 82, 1000);
     chassis.moveToPoint(120, 82, 1200, {.minSpeed = 30, .earlyExitRange = 2}); // note: 1200 (PAS 900): it comes from the toggle, 4 in further
-    chassis.moveClawTo(96.5, 96, [] { return claw_reach() + 3.2f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move
-    chassis.moveClawTo(96.5, 96, [] { return claw_reach() + 3.2f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.moveClawTo(96.5, 96, [] { return claw_reach() + 2.9f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move
+    chassis.moveClawTo(96.5, 96, [] { return claw_reach() + 2.9f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
