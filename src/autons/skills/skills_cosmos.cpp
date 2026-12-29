@@ -84,7 +84,7 @@ void run() {
     wait_claw_low();
     telemetry::mark(1005);
 
-    raise_for_wall_pin(kWallPinArmDeg, 5.0); // note: the lift at 5 cm, not the 3 cm home (the user, 2026-12-29)
+    raise_for_wall_pin(kWallPinArmDeg, 3.75); // note: the lift at 3.75 cm, not the 3 cm home (the user, 2026-12-29)
     chassis.moveToPoint(135.5, 48, 650, {.minSpeed = 80, .earlyExitRange = 0.5}); // claw on wall pin 4 (141.8, 48)
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 80, 350);
@@ -113,7 +113,7 @@ void run() {
     chassis.turnToHeading(0, 700, {.minSpeed = 1, .earlyExitRange = 3});
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
-    chassis.moveToPose(135.3, 14.25, 0, 950); // straight at the red left loader (141.6, 13.75), note: 0.5 in +y (was 13.75; the user, 2026-12-29)
+    chassis.moveToPose(135.3, 13.75, 0, 950); // straight at the red left loader (141.6, 13.75)
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 45, 550);
     pull_off_loader(kLoaderLiftDelayMs);
