@@ -79,9 +79,9 @@ void alliance_goal_and_toggle() {
     score({.drop_ms = 200, .wait_ready = false, .stay = true});
     telemetry::mark(3003);
 
-    chassis.moveToPoint(120, 85, 700, {.forwards = false, .minSpeed = 60, .earlyExitRange = 3}); // just clear of the goal
+    chassis.moveToPoint(120, 80, 700, {.forwards = false, .minSpeed = 60, .earlyExitRange = 3}); // clear of the goal, and so far that the swing ends level with the wall spot
     chassis.swingToHeading(180, lemlib::DriveSide::RIGHT, 1000, {.direction = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE, .minSpeed = 1, .earlyExitRange = 3}); // its back round to the red wall
-    chassis.moveToPoint(140, 76, 450, {.forwards = false, .minSpeed = 90}); // back into the wall at the toggle (y 59-85), note: y 76 (was 77; the user, 2026-12-29); the wall cup at y 88 is in the way of the robot's corner at 80. The push finishes it, so the flick starts as it stops on the wall
+    chassis.moveToPoint(140, 72, 450, {.forwards = false, .minSpeed = 90}); // back into the wall at the middle of the toggle (y 59-85), note: y 72 (was 76; the user, 2026-12-29). The push finishes it, so the flick starts as it stops on the wall
     elevator::home();
     chassis.waitUntilDone();
     chassis.pushUntilStopped(false, 80, 600);
@@ -156,7 +156,7 @@ void run() {
     pull_off_loader(kLoaderLiftDelayMs);
     telemetry::mark(1013);
 
-    left_cycle({0.5, 158.5}); // L3, note: its front preset is 50.17 cm at 42.5: this is that claw height less 1.3 cm with the arm high, so the lift stays low (was 1.6, 159.5; the user, 2026-12-29)
+    left_cycle(elevator::preset(3, Goal::Neutral, true)); // L3, note: the driver's front preset, the arm low (the user, 2026-12-29; was the arm high, 0.5 cm at 158.5)
     left_cycle(elevator::preset(4, Goal::Neutral, true));
     left_cycle(elevator::preset(5, Goal::Neutral, true), 0.0); // note: the lift all the way down for the single pin it takes to red goal 2 (the user, 2026-12-29)
     alliance_goal_and_toggle();
