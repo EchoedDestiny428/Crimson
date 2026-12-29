@@ -81,7 +81,7 @@ void alliance_goal_and_toggle() {
 
     chassis.moveToPoint(120, 83, 700, {.forwards = false, .minSpeed = 60, .earlyExitRange = 3}); // clear of the goal, and so far that the swing ends level with the wall spot
     chassis.swingToHeading(180, lemlib::DriveSide::RIGHT, 1000, {.direction = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE, .minSpeed = 1, .earlyExitRange = 3}); // its back round to the red wall
-    chassis.moveToPoint(152, 74, 600, {.forwards = false, .minSpeed = 90}); // back into the wall at the toggle (y 59-85), note: aimed well past the wall, 600 ms (was x 140, 350 ms: it never reached the wall; the user, 2026-12-29); y 74 (was 72; the user, 2026-12-29). The push finishes it, so the flick starts as it stops on the wall
+    chassis.moveToPoint(140, 74, 800, {.forwards = false, .minSpeed = 90}); // back into the wall at the toggle (y 59-85), note: 800 ms (was 350, too short to reach the wall; the user, 2026-12-29); y 74 (was 72; the user, 2026-12-29). The push finishes it, so the flick starts as it stops on the wall
     elevator::home();
     chassis.waitUntilDone();
     // Pushes until it has stopped on the wall, then flicks (the user, 2026-12-29): under 3 in/s for 60 ms, note: 700 at most
