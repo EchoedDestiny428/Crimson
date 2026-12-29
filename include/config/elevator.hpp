@@ -106,11 +106,11 @@ namespace arm {
 inline constexpr float kDegreesPerCount = 360.0f / 1800.0f;
 // PID on the arm angle, with a minimum push that stays on the whole move: kP 1.15 is full power until ~110 deg out, kD
 // damps the approach, and whenever the PID asks for less than kMinPower toward the target (outside the settle range)
-// the push is raised to it, so friction and gravity can't stall the arm short. kMinPower 45 brings an arm that
-// overshot L3 with a cup-pin back within 2 deg (30 could barely lift it back).
+// the push is raised to it, so friction and gravity can't stall the arm short. kMinPower 30 (was 45; the user,
+// 2026-12-29): with more banding, 45 shook the arm +-2.5 deg about 314 (run 262).
 inline constexpr float kP = 1.15f;
 inline constexpr float kD = 6.0f;
-inline constexpr float kMinPower = 45.0f;
+inline constexpr float kMinPower = 30.0f;
 // Brakes (HOLD) after kSettleTimeMs inside kSettleRangeDeg, or after kHoldTimeMs inside kHoldRangeDeg.
 inline constexpr float kSettleRangeDeg = 1.0f;
 inline constexpr std::uint32_t kSettleTimeMs = 150;
