@@ -155,7 +155,7 @@ void run() {
     pull_off_loader(kLoaderLiftDelayMs);
     telemetry::mark(1013);
 
-    left_cycle({1.6, 159.5}); // L3, note: its front preset is 50.17 cm at 42.5: this is the same claw height with the arm high, so the lift stays low
+    left_cycle({0.5, 158.5}); // L3, note: its front preset is 50.17 cm at 42.5: this is that claw height less 1.3 cm with the arm high, so the lift stays low (was 1.6, 159.5; the user, 2026-12-29)
     left_cycle(elevator::preset(4, Goal::Neutral, true));
     left_cycle(elevator::preset(5, Goal::Neutral, true));
     alliance_goal_and_toggle();
