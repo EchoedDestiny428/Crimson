@@ -54,14 +54,15 @@ void set_neutral_from_alliance(std::array<Pose, kGoalCount>& on) {
 }
 
 constexpr std::size_t kL1Row = 0;
+constexpr std::size_t kL2Row = 1;
 constexpr std::size_t kL7Row = kStages.size() - 1;
 
-/** Back L1 Neutral and L7 keep their stored Neutral poses. Every other Neutral lift is alliance plus the extra. */
+/** Back L1, front L2 and L7 keep their stored Neutral poses. Every other Neutral lift is alliance plus the extra. */
 bool neutral_uses_extra(std::size_t row, bool front) {
     if (row == kL7Row) {
         return false;
     }
-    return front || row != kL1Row;
+    return row != (front ? kL2Row : kL1Row);
 }
 
 std::array<std::array<Pose, kGoalCount>, kStages.size()> tuned = [] {

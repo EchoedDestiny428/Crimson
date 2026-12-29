@@ -32,7 +32,7 @@ inline constexpr Raise kHighRaise{26.0, 950, 0.90f, 5.0};
 
 struct Stage {
     // Where the lift and arm go on each goal, in Goal order: alliance, neutral, center. Neutral lift is the alliance
-    // lift plus the live extra, except back L1 and L7, which keep their own stored Neutral poses.
+    // lift plus the live extra, except back L1, front L2 and L7, which keep their own stored Neutral poses.
     std::array<Pose, 3> on;
     Raise raise;
     // L3 and L6: the arm holds vertical until the lift is up (or kViaVerticalMaxMs passes), then swings back.
@@ -86,12 +86,12 @@ static_assert(kTopStage <= static_cast<int>(kStages.size()));
 // kept: 4.25 cm at 315, 3.15 at 222), with the arm on the matching side: back 315 (the lift does the height) -> front
 // 35.2, back 222 (the high chain bar) -> front 142.1. Placeholders until tuned on the robot (R1+R2 at a front preset
 // prints the row).
-// Every one raised 11 cm, then L2 2 down, L3 3 up, L4 6 down, L5 2 down and L6 3 up (the user, 2026-12-28).
+// Every one raised 11 cm, then L2 2 down (2 more on neutral, the user, 2026-12-29), L3 3 up, L4 6 down, L5 2 down and L6 3 up (the user, 2026-12-28).
 // L1 scores with a slam (config::driver::kFrontSlamStage).
 // clang-format off
 inline constexpr std::array<std::array<Pose, 3>, 7> kFrontStages{{
     {{{15.00, 38.0}, {15.00 + kNeutralGoalExtraCm, 38.0}, {15.00 + kCenterGoalExtraCm, 38.0}}},  // L1 slams: 13 deg off the front stop
-    {{{24.36, 48.5}, {24.36 + kNeutralGoalExtraCm, 48.5}, {24.36 + kCenterGoalExtraCm, 45.0}}},  // L2 tuned 2026-12-26; C placeholder
+    {{{24.36, 48.5}, {24.36 + kNeutralGoalExtraCm - 2.0, 48.5}, {24.36 + kCenterGoalExtraCm, 45.0}}},  // L2 tuned 2026-12-26; C placeholder
     {{{42.17, 42.5}, {42.17 + kNeutralGoalExtraCm, 42.5}, {42.17 + kCenterGoalExtraCm, 45.0}}},  // L3 alliance tuned 2026-12-26; C placeholder
     {{{11.24, 159.5}, {11.24 + kNeutralGoalExtraCm, 159.5}, {11.24 + kCenterGoalExtraCm, 159.5}}},  // L4 alliance tuned 2026-12-26; C placeholder
     {{{27.96, 159.5}, {27.96 + kNeutralGoalExtraCm, 159.5}, {27.96 + kCenterGoalExtraCm, 159.5}}},  // L5 alliance tuned 2026-12-26; C placeholder
