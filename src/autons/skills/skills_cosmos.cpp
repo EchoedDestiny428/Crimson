@@ -16,7 +16,8 @@ void setup() {
     start_at(start_pose());
 }
 
-/** Within 1 in of where the robot rests with its back on goal 1: the arm swings over only from there (the user, 2026-12-29). */
+/** Within 1 in of where the robot rests with its back on goal 1: the preload's arm swings over only from there (the user,
+ * 2026-12-29). */
 bool nearly_on_goal_1() {
     const lemlib::Pose at = chassis.getPose();
     return std::hypot(at.x - 120.0f, at.y - 48.0f) <= 7.17f + 1.0f;
@@ -89,10 +90,9 @@ void run() {
     chassis.pushUntilStopped(true, 80, 350);
     grab_wait();
     telemetry::mark(1006);
-    lift_to(26.56); // L2: the lift up on the way back, the arm waits for the goal
+    elevator::aim({26.56, 294.0}); // L2, held 20 deg short until the back-in, note: the back preset less 4 cm and 1 deg (the user, 2026-12-28 and 29; it was 30.56, 315)
     chassis.moveToPoint(120, 48, 900, {.forwards = false, .maxSpeed = entry_speed(26.56), .minSpeed = 1, .earlyExitRange = kGoalBackInExitIn}); // goal 1, straight back
-    wait_until(nearly_on_goal_1, 900);
-    elevator::aim({26.56, 314.0}); // note: the back preset less 4 cm and 1 deg (the user, 2026-12-28 and 29; it was 30.56, 315)
+    after(kLowAimFinishMs, [] { elevator::aim({26.56, 314.0}); });
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 48, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(1007);
