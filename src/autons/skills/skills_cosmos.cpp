@@ -59,9 +59,9 @@ void left_cycle(Pose pose, double grab_lift_cm = config::elevator::kRestLiftCm) 
 }
 
 /**
- * The end (the user, 2026-12-29): the last left loader pin up the lane between goals 4 and 1, front scored at L1 on red
+ * After the left loops (the user, 2026-12-29): the last left loader pin up the lane between goals 4 and 1, front scored at L1 on red
  * goal 2 with a slam; then back off it, a swing with the right side pinned that swerves the robot's back round to the red
- * wall, a slam into the wall at the toggle, the flick, and stop. Marks 3001-3005.
+ * wall, a slam into the wall at the toggle, and the flick. Marks 3001-3005.
  */
 void alliance_goal_and_toggle() {
     chassis.moveToPoint(116.5, 14, 900, {.forwards = false, .minSpeed = 90, .earlyExitRange = 2}); // back off the loader
@@ -99,7 +99,7 @@ void alliance_goal_and_toggle() {
  * the left side pinned, and backwards all the way: down between goal 1 and the red wall, through the flower at (120, 24)
  * and to the near loader's line, then straight into the loader for a pin. Then left cycles,
  * front scored at L3, L4 and L5; then the last pin on red goal 2 and the toggle
- * (alliance_goal_and_toggle). Marks 1001-1013, the cycles 2001-2004, the end 3001-3005.
+ * (alliance_goal_and_toggle), and the free pin at (96, 96) onto red goal 2. Marks 1001-1013, the cycles 2001-2004, the end 3001-3008.
  */
 void run() {
     telemetry::route("skills cosmos");
@@ -127,9 +127,9 @@ void run() {
     elevator::close_claw();
     pros::delay(350); // note: the lift and the drive both wait it out (was 300, and grab_wait's 150 before; the user, 2026-12-29)
     telemetry::mark(1006);
-    elevator::aim({26.56, 294.0}); // L2, held 20 deg short until the back-in, note: the back preset less 4 cm and 1 deg (the user, 2026-12-28 and 29; it was 30.56, 315)
+    elevator::aim({26.56, 293.0}); // L2, held 20 deg short until the back-in, note: 313 on the goal (was 314; the user, 2026-12-29)
     chassis.moveToPoint(120, 48, 900, {.forwards = false, .maxSpeed = entry_speed(26.56), .minSpeed = 1, .earlyExitRange = kGoalBackInExitIn}); // goal 1, straight back
-    after(kLowAimFinishMs, [] { elevator::aim({26.56, 314.0}); });
+    after(kLowAimFinishMs, [] { elevator::aim({26.56, 313.0}); });
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 48, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(1007);
@@ -160,6 +160,26 @@ void run() {
     left_cycle(elevator::preset(4, Goal::Neutral, true));
     left_cycle(elevator::preset(5, Goal::Neutral, true), 0.0); // note: the lift all the way down for the single pin it takes to red goal 2 (the user, 2026-12-29)
     alliance_goal_and_toggle();
+
+    // The first free pin (the user, 2026-12-29; PointWeaver's "Skills full"): off the wall, the claw straight onto (96, 96),
+    // one turn, and front scored at L2 on red goal 2.
+    chassis.moveToPoint(110, 84, 1300, {.minSpeed = 60, .earlyExitRange = 4}); // round red goal 2, 4 in clear of it
+    chassis.moveClawTo(96, 96, [] { return 6.3f + 4.0f; }, 1200, {.minSpeed = 40, .earlyExitRange = 1}); // 4 in short, note: 6.3 in reach, as tuned for this pin in front_wall_cut
+    chassis.moveClawTo(96, 96, [] { return 6.3f; }, 800, {.maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 0.5}); // then slowly on, so it doesn't knock it over
+    chassis.waitUntilDone();
+    grab_wait();
+    telemetry::mark(3006);
+    elevator::aim(elevator::preset(2, Goal::Alliance, true));
+    chassis.turnToPoint(120, 96, 900, {.minSpeed = 1, .earlyExitRange = 3});
+    chassis.moveToPoint(120, 96, 1500, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 8}); // red goal 2, a slow ram
+    chassis.waitUntilDone();
+    chassis.pushUntilStopped(true, 40, 400);
+    telemetry::mark(3007);
+    wait_until(arrived, 1500);
+    pros::delay(100);
+    elevator::open_claw();
+    pros::delay(200);
+    telemetry::mark(3008);
 }
 
 }

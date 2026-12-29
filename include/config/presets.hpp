@@ -65,7 +65,7 @@ struct Stage {
 // clang-format off
 inline constexpr std::array<Stage, 7> kStages{{
     {.on = {{{7.49, 315.0}, {18.0, 316.0}, {7.49 + kCenterGoalExtraCm, 315.0}}}, .raise = kRaise}, // L1 Neutral as skills' preload (slammed); C placeholder
-    {.on = {{{22.56, 315.0}, {26.56, 314.0}, {22.56 + kCenterGoalExtraCm, 315.0}}}, .raise = kRaise}, // L2 Neutral as skills' wall pin; C placeholder
+    {.on = {{{22.56, 315.0}, {26.56, 313.0}, {22.56 + kCenterGoalExtraCm, 315.0}}}, .raise = kRaise}, // L2 Neutral as skills' wall pin; C placeholder
     {.on = {{{38.95, 315.0}, {38.95 + kNeutralGoalExtraCm, 315.0}, {38.95 + kCenterGoalExtraCm, 315.0}}}, .raise = kRaise, .via_vertical = true},  // C placeholder
     {.on = {{{13.75, 222.0}, {13.75 + kNeutralGoalExtraCm, 222.0}, {13.75 + kCenterGoalExtraCm, 222.0}}}, .raise = kRaise},                    // C placeholder
     {.on = {{{31.36, 222.0}, {31.36 + kNeutralGoalExtraCm, 222.0}, {31.36 + kCenterGoalExtraCm, 222.0}}}, .raise = kRaise},                    // C placeholder
