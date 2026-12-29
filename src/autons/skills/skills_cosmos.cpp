@@ -97,6 +97,42 @@ void alliance_goal_and_toggle() {
 }
 
 /**
+ * One right cycle, front scored (the user, 2026-12-29): left_cycle() on the other side, from the red right loader with a
+ * pin round onto x = 120 and down it, front onto red goal 2 at 90 with the arm and lift at `pose`. Then back into the
+ * loader for the next pin, or with reload off it stays on the goal, the claw open. Marks 4001-4004.
+ */
+void right_cycle(Pose pose, bool reload = true) {
+    chassis.moveToPoint(116, 129.75, 900, {.forwards = false, .minSpeed = 90, .earlyExitRange = 4}); // back off the loader
+    after(300, [pose] { elevator::aim(pose); });
+    chassis.moveToPoint(120, 113, 1200, {.minSpeed = 100, .earlyExitRange = 3.25}); // swerves round onto the x = 120 line, note: 2.2 in off the wall in PointWeaver
+    telemetry::mark(4001);
+    chassis.moveToPoint(120, 96, 1200, {.maxSpeed = 32, .minSpeed = 1, .earlyExitRange = 8}); // straight down x = 120, a slow ram as the left loops
+    chassis.waitUntilDone();
+    chassis.setPoseFromGoal(120, 96, {.forwards = true, .distance = 7.5, .maxCorrection = 3});
+    telemetry::mark(4002);
+    wait_until(arrived, 1500);
+    pros::delay(100);
+    elevator::open_claw();
+    pros::delay(200);
+    telemetry::mark(4003);
+    if (!reload) {
+        return;
+    }
+    chassis.moveToPoint(121, 127, 1200, {.forwards = false, .minSpeed = 70, .earlyExitRange = 4}); // note: 127, not 128: the turn to the loader swings it toward the wall, as the left loops' does
+    chassis.waitUntil(10);
+    elevator::home();
+    chassis.turnToHeading(0, 700, {.minSpeed = 1, .earlyExitRange = 3});
+    chassis.waitUntilDone();
+    wait_claw_low();
+    lift_to(config::elevator::kRestLiftCm);
+    chassis.moveToPoint(135.3, 133, 650); // claw on the red right loader (141.6, 133)
+    chassis.waitUntilDone();
+    chassis.pushUntilStopped(true, 45, 550);
+    pull_off_loader(kLoaderLiftDelayMs);
+    telemetry::mark(4004);
+}
+
+/**
  * The new skills (the user, 2026-12-28), so far goal 1: the preload, wall pin 4 and three left cycles. The preload: clamps it, backs straight onto the goal
  * and resets there, then the lift to 18 cm and the arm over to 316 deg, a 5 cm slam down onto the post, the score and home.
  * Then wall pin 4, straight ahead: the match autons' ram (match_steps' ram_wall_pin, whose arm and claw are off for
@@ -104,7 +140,7 @@ void alliance_goal_and_toggle() {
  * the left side pinned, and backwards all the way: down between goal 1 and the red wall, through the flower at (120, 24)
  * and to the near loader's line, then straight into the loader for a pin. Then left cycles,
  * front scored at L3, L4 and L5; then the last pin on red goal 2 and the toggle
- * (alliance_goal_and_toggle), and the free pins at (96, 96) and (120, 120) onto red goal 2. Marks 1001-1013, the cycles 2001-2004, the end 3001-3011.
+ * (alliance_goal_and_toggle), the free pins at (96, 96) and (120, 120) onto red goal 2, and two right cycles. Marks 1001-1013, the cycles 2001-2004, the rest 3001-3012, the right cycles 4001-4004.
  */
 void run() {
     telemetry::route("skills cosmos");
@@ -215,6 +251,24 @@ void run() {
     free_pin_2.settle_ms = 200;
     score(free_pin_2);
     telemetry::mark(3011);
+
+    // Into the red right loader, as the PAS skills did, then two right loops on red goal 2.
+    wait_arm_forward();
+    drive_straight(4.0f, 600);
+    chassis.moveToPoint(118.3, 128.9, 1500, {.minSpeed = 1, .earlyExitRange = 1.5});
+    chassis.waitUntilDone();
+    wait_claw_low();
+    lift_to(config::elevator::kRestLiftCm);
+    pros::delay(150);
+    chassis.turnToHeading(-20, 900, {.minSpeed = 1, .earlyExitRange = 3});
+    chassis.moveToPose(135.3, 133, 0, 880); // claw on the red right loader (141.6, 133)
+    chassis.waitUntilDone();
+    chassis.pushUntilStopped(true, 45, 550);
+    pull_off_loader(kLoaderLiftDelayMs);
+    telemetry::mark(3012);
+
+    right_cycle(elevator::preset(4, Goal::Alliance, true));
+    right_cycle(elevator::preset(5, Goal::Alliance, true), false); // the last pin: no reload
 }
 
 }
