@@ -126,12 +126,12 @@ void run() {
     chassis.pushUntilStopped(true, 80, 350);
     chassis.setBrakeMode(pros::E_MOTOR_BRAKE_COAST);
     elevator::close_claw();
-    left_motors.move_relative(-14.7, 10); // 0.25 in back (58.8 motor deg per in) at about 1 in/s while the claw closes, note: shoved right in, the pin sometimes jammed the claw (the user, 2026-12-29)
-    right_motors.move_relative(-14.7, 10);
-    pros::delay(250);
+    left_motors.move_relative(-23.5, 14); // 0.4 in back (58.8 motor deg per in; was 0.25) at about 1.4 in/s while the claw closes, note: shoved right in, the pin sometimes jammed the claw (the user, 2026-12-29)
+    right_motors.move_relative(-23.5, 14);
+    pros::delay(280);
     left_motors.move(0); // then coasting, so the claw can pull the robot onto the pin
     right_motors.move(0);
-    pros::delay(100); // 350 ms in all, the lift and arm still (was 300, and grab_wait's 150 before; the user, 2026-12-29)
+    pros::delay(70); // 350 ms in all, the lift and arm still (was 300, and grab_wait's 150 before; the user, 2026-12-29)
     chassis.setBrakeMode(pros::E_MOTOR_BRAKE_BRAKE);
     telemetry::mark(1006);
     elevator::aim({26.56, 294.0}); // L2, held 20 deg short until the back-in, note: the back preset less 4 cm and 1 deg (the user, 2026-12-28 and 29; it was 30.56, 315)
