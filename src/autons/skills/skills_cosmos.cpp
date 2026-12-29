@@ -161,46 +161,54 @@ void run() {
     left_cycle(elevator::preset(5, Goal::Neutral, true), 0.0); // note: the lift all the way down for the single pin it takes to red goal 2 (the user, 2026-12-29)
     alliance_goal_and_toggle();
 
-    // The first free pin (the user, 2026-12-29; PointWeaver's "Skills full"): off the wall, the claw straight onto (96, 96),
-    // one turn, and front scored at L2 on red goal 2.
-    chassis.moveToPoint(110, 84, 1300, {.minSpeed = 60, .earlyExitRange = 4}); // round red goal 2, 4 in clear of it
-    chassis.moveClawTo(96, 96, [] { return 6.3f + 4.0f; }, 1200, {.minSpeed = 40, .earlyExitRange = 1}); // 4 in short, note: 6.3 in reach, as tuned for this pin in front_wall_cut
-    chassis.moveClawTo(96, 96, [] { return 6.3f; }, 800, {.maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 0.5}); // then slowly on, so it doesn't knock it over
+    // Both free pins back scored on red goal 2, as the PAS skills did (skills_no_donut_transition, its aims and reaches; the
+    // user, 2026-12-29). The first, (96, 96), at L2: lined up from (120, 82), facing it before the drive in.
+    wait_claw_low();
+    lift_to(config::elevator::kRestLiftCm);
+    chassis.turnToPoint(120, 82, 1000);
+    chassis.moveToPoint(120, 82, 1200, {.minSpeed = 30, .earlyExitRange = 2}); // note: 1200 (PAS 900): it comes from the toggle, 4 in further
+    chassis.moveClawTo(95.37, 94.92, [] { return claw_reach() + 3.45f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move
+    chassis.moveClawTo(95.37, 94.92, [] { return claw_reach() + 3.45f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
-    grab_wait();
+    elevator::close_claw();
+    after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
     telemetry::mark(3006);
-    elevator::aim(elevator::preset(2, Goal::Alliance, true));
-    chassis.turnToPoint(120, 96, 900, {.minSpeed = 1, .earlyExitRange = 3});
-    chassis.moveToPoint(120, 96, 1500, {.maxSpeed = 32, .minSpeed = 1, .earlyExitRange = 8}); // red goal 2, a slow ram
+    pros::delay(375);
+    chassis.turnToPoint(120, 96, 700, {.forwards = false});
+    chassis.moveToPoint(120, 96, 700, {.forwards = false, .minSpeed = 1, .earlyExitRange = 19.2}); // exits 12 in short of the stack into the slow move
+    aim_score(2, Goal::Alliance, true);
+    chassis.moveToPoint(120, 96, 750, {.forwards = false, .maxSpeed = 35, .minSpeed = 1, .earlyExitRange = kGoalBackInExitIn}); // the last 12 in into the stack at 35
+    finish_held_aim(2, Goal::Alliance);
     chassis.waitUntilDone();
-    chassis.pushUntilStopped(true, 40, 400);
+    chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
     telemetry::mark(3007);
-    wait_until(arrived, 1500);
-    pros::delay(100);
-    elevator::open_claw();
-    pros::delay(200);
+    score(kSkillsLoopScore);
     telemetry::mark(3008);
 
-    // The second free pin (the user, 2026-12-29), the same way: (120, 120), front scored at L3 on red goal 2.
-    chassis.moveToPoint(98, 94, 1200, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2}); // back off, note: this far so its turn clears red goal 2, by 3 in in PointWeaver
-    chassis.waitUntil(8);
-    elevator::home();
-    chassis.moveClawTo(120, 120, [] { return 8.3f + 4.0f; }, 1700, {.minSpeed = 40, .earlyExitRange = 1}); // note: 8.3 in reach (was 6.3; the user, 2026-12-29: it went 2 in too far)
+    // The second, (120, 120), at L3: lined up from (105, 108).
+    drive_straight(9.0f, 800);
     wait_claw_low();
-    chassis.moveClawTo(120, 120, [] { return 8.3f; }, 800, {.maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 0.5});
+    lift_to(config::elevator::kRestLiftCm);
+    chassis.turnToPoint(105, 108, 1000);
+    chassis.moveToPoint(105, 108, 900, {.minSpeed = 30, .earlyExitRange = 2});
+    chassis.turnToPoint(119.66, 122.37, 600);
+    chassis.moveClawTo(119.66, 122.37, [] { return claw_reach() + 4.95f + 5.0f; }, 1500);
+    chassis.moveClawTo(119.66, 122.37, [] { return claw_reach() + 4.95f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
-    grab_wait();
+    elevator::close_claw();
+    after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
     telemetry::mark(3009);
-    elevator::aim(elevator::preset(3, Goal::Alliance, true));
-    chassis.turnToPoint(120, 96, 1000, {.minSpeed = 1, .earlyExitRange = 3});
-    chassis.moveToPoint(120, 96, 1500, {.maxSpeed = 32, .minSpeed = 1, .earlyExitRange = 8}); // red goal 2, a slow ram
+    pros::delay(375);
+    chassis.turnToPoint(120, 96, 700, {.forwards = false});
+    chassis.moveToPoint(120, 96, 550, {.forwards = false, .minSpeed = 1, .earlyExitRange = 19.2});
+    aim_score(3, Goal::Alliance);
+    chassis.moveToPoint(120, 96, 1000, {.forwards = false, .maxSpeed = 35, .minSpeed = 1, .earlyExitRange = kGoalBackInExitIn});
     chassis.waitUntilDone();
-    chassis.pushUntilStopped(true, 40, 400);
+    chassis.setPoseFromGoal(120, 96, {.distance = 7.17});
     telemetry::mark(3010);
-    wait_until(arrived, 1500);
-    pros::delay(100);
-    elevator::open_claw();
-    pros::delay(200);
+    Score free_pin_2 = kSkillsLoopScore;
+    free_pin_2.settle_ms = 200;
+    score(free_pin_2);
     telemetry::mark(3011);
 }
 
