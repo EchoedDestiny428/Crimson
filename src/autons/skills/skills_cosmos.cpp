@@ -99,7 +99,7 @@ void alliance_goal_and_toggle() {
  * the left side pinned, and backwards all the way: down between goal 1 and the red wall, through the flower at (120, 24)
  * and to the near loader's line, then straight into the loader for a pin. Then left cycles,
  * front scored at L3, L4 and L5; then the last pin on red goal 2 and the toggle
- * (alliance_goal_and_toggle), and the free pin at (96, 96) onto red goal 2. Marks 1001-1013, the cycles 2001-2004, the end 3001-3008.
+ * (alliance_goal_and_toggle), and the free pins at (96, 96) and (120, 120) onto red goal 2. Marks 1001-1013, the cycles 2001-2004, the end 3001-3011.
  */
 void run() {
     telemetry::route("skills cosmos");
@@ -180,6 +180,28 @@ void run() {
     elevator::open_claw();
     pros::delay(200);
     telemetry::mark(3008);
+
+    // The second free pin (the user, 2026-12-29), the same way: (120, 120), front scored at L3 on red goal 2.
+    chassis.moveToPoint(98, 94, 1200, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2}); // back off, note: this far so its turn clears red goal 2, by 3 in in PointWeaver
+    chassis.waitUntil(8);
+    elevator::home();
+    chassis.moveClawTo(120, 120, [] { return 6.3f + 4.0f; }, 1700, {.minSpeed = 40, .earlyExitRange = 1});
+    wait_claw_low();
+    chassis.moveClawTo(120, 120, [] { return 6.3f; }, 800, {.maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.waitUntilDone();
+    grab_wait();
+    telemetry::mark(3009);
+    elevator::aim(elevator::preset(3, Goal::Alliance, true));
+    chassis.turnToPoint(120, 96, 1000, {.minSpeed = 1, .earlyExitRange = 3});
+    chassis.moveToPoint(120, 96, 1500, {.maxSpeed = 32, .minSpeed = 1, .earlyExitRange = 8}); // red goal 2, a slow ram
+    chassis.waitUntilDone();
+    chassis.pushUntilStopped(true, 40, 400);
+    telemetry::mark(3010);
+    wait_until(arrived, 1500);
+    pros::delay(100);
+    elevator::open_claw();
+    pros::delay(200);
+    telemetry::mark(3011);
 }
 
 }
