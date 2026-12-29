@@ -29,7 +29,7 @@ bool nearly_on_goal_1() {
  * back off it, swerve round onto x = 120 and straight up it, front onto goal 1 at -90, square, so the goal reset holds (the
  * user, 2026-12-28), with the arm and lift at `pose`, the last ~12 in at 32; opens the claw
  * and backs away, homing once 10 in clear, then into the loader for the next pin, the lift at grab_lift_cm. The
- * lift comes down at lift_down_power if set (0: at config::elevator::lift::kMoveDownPower, 70%). Marks 2001-2004.
+ * lift comes down at lift_down_power if set (0: at config::elevator::lift::kMoveDownPower, 72.5%). Marks 2001-2004.
  */
 void left_cycle(Pose pose, double grab_lift_cm = config::elevator::kRestLiftCm, int lift_down_power = 0) {
     chassis.moveToPoint(116, 16, 900, {.forwards = false, .minSpeed = 90, .earlyExitRange = 4}); // back off the loader, note: 2 in further (was 118; the user, 2026-12-28: the turn moves it to the right)
@@ -45,7 +45,7 @@ void left_cycle(Pose pose, double grab_lift_cm = config::elevator::kRestLiftCm, 
     elevator::open_claw();
     pros::delay(200);
     telemetry::mark(2003);
-    chassis.moveToPoint(121, 17.5, 1200, {.forwards = false, .minSpeed = 70, .earlyExitRange = 4}); // note: 0.5 in +y (was 17; the user, 2026-12-29): the turn to the loader swings it toward -y
+    chassis.moveToPoint(121, 18.5, 1200, {.forwards = false, .minSpeed = 70, .earlyExitRange = 4}); // note: y 18.5 (was 17, then 17.5; the user, 2026-12-29): the turn to the loader swings it toward -y
     chassis.waitUntil(10);
     elevator::home();
     if (lift_down_power > 0) {
