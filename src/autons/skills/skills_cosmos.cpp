@@ -30,7 +30,7 @@ bool nearly_on_goal_1() {
  * user, 2026-12-28), with the arm and lift at `pose`, the last ~12 in at 32; opens the claw
  * and backs away, homing once 10 in clear, then into the loader for the next pin, the lift at grab_lift_cm. Marks 2001-2004.
  */
-void left_cycle(Pose pose, double grab_lift_cm = config::elevator::kRestLiftCm) {
+void left_cycle(Pose pose, double grab_lift_cm = 5.0) {
     chassis.moveToPoint(116, 16, 900, {.forwards = false, .minSpeed = 90, .earlyExitRange = 4}); // back off the loader, note: 2 in further (was 118; the user, 2026-12-28: the turn moves it to the right)
     after(300, [pose] { elevator::aim(pose); });
     chassis.moveToPoint(120, 31, 1200, {.minSpeed = 100, .earlyExitRange = 3.25}); // swerves round onto the x = 120 line, so it meets goal 1 square, note: exits 3.25 in out (was 4; the user, 2026-12-29: slow down 0.75 in later)
@@ -207,7 +207,7 @@ void run() {
     telemetry::mark(1012);
     chassis.turnToHeading(10, 700, {.minSpeed = 1, .earlyExitRange = 3});
     wait_claw_low();
-    lift_to(config::elevator::kRestLiftCm);
+    lift_to(5.0); // note: 5 cm at the loader, as the left loops (was the 3 cm home; the user, 2026-12-29)
     chassis.moveToPose(135.3, 13.25, 0, 1450); // straight at the red left loader (141.6, 13.75), note: 0.5 in -y of it (the user, 2026-12-29)
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 45, 550);
