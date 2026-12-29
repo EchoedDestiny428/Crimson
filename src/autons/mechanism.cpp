@@ -276,7 +276,9 @@ void home_when_below_y(float y) {
  * set). Returns once the arm starts back; with how.stay, right after the drop, the arm and lift left where they are.
  */
 void score(const Score& how) {
-    wait_until(arm_sent, kArmSentMaxMs);
+    // A slam under way means the arm is there already: a front score's arm (38 at L1) never counts as sent, and this sat
+    // out its 3 s.
+    wait_until([] { return arm_sent() || slamming.load(); }, kArmSentMaxMs);
     wait_until([] { return !slamming.load(); }, kSlamMaxMs);
     if (how.push_down_cm > 0.0) {
         lift_to(std::max(0.0, elevator::target().lift_cm - how.push_down_cm));

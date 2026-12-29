@@ -6,7 +6,7 @@ namespace subsystems::side_toggle {
 void init();
 void update();
 void stop();
-void flick();
+void flick(bool in_turn = false);
 bool flick_down_done();
 bool flick_done();
 

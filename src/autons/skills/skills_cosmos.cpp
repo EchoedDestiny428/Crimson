@@ -81,13 +81,13 @@ void alliance_goal_and_toggle() {
 
     chassis.moveToPoint(120, 85, 700, {.forwards = false, .minSpeed = 60, .earlyExitRange = 3}); // just clear of the goal
     chassis.swingToHeading(180, lemlib::DriveSide::RIGHT, 1000, {.direction = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE, .minSpeed = 1, .earlyExitRange = 3}); // its back round to the red wall
-    chassis.moveToPoint(140, 77, 700, {.forwards = false, .minSpeed = 90}); // back into the wall at the toggle (y 59-85), note: 77, not 80: the wall cup at y 88 is in the way of the robot's corner at 80
+    chassis.moveToPoint(140, 76, 450, {.forwards = false, .minSpeed = 90}); // back into the wall at the toggle (y 59-85), note: y 76 (was 77; the user, 2026-12-29); the wall cup at y 88 is in the way of the robot's corner at 80. The push finishes it, so the flick starts as it stops on the wall
     elevator::home();
     chassis.waitUntilDone();
-    chassis.pushUntilStopped(false, 80, 400);
+    chassis.pushUntilStopped(false, 80, 600);
     telemetry::mark(3004);
-    flick_side_toggles();
-    wait_until(subsystems::side_toggle::flick_done, 1600);
+    subsystems::side_toggle::flick(true); // the left, then the right (the user, 2026-12-29)
+    wait_until(subsystems::side_toggle::flick_done, 3200);
     telemetry::mark(3005);
 }
 
