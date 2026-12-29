@@ -107,14 +107,14 @@ void run() {
     chassis.moveToPoint(134.5, 47, 900, {.forwards = false, .minSpeed = 40, .earlyExitRange = 7}); // back down the channel between goal 1 and the red wall (its middle is 133.25), without stopping
     chassis.moveToPoint(133.5, 37.5, 900, {.forwards = false, .minSpeed = 40, .earlyExitRange = 4}); // clear of goal 1, note: 5.5 in +y (was 32; the user, 2026-12-29): it only clipped the flower's right side
     telemetry::mark(1011);
-    chassis.moveToPoint(118.5, 15, 1250, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2.5}); // on back through the flower at (120, 24), shoving it out of the way
+    chassis.moveToPoint(108.1, 13.4, 1700, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2.5}); // on back through the flower at (120, 24), shoving it out of the way, note: was (118.5, 15) (the user's point, 2026-12-29)
     chassis.waitUntilDone();
     pros::delay(150);
     telemetry::mark(1012);
-    chassis.turnToHeading(0, 700, {.minSpeed = 1, .earlyExitRange = 3});
+    chassis.turnToHeading(10, 700, {.minSpeed = 1, .earlyExitRange = 3});
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
-    chassis.moveToPose(135.3, 13.25, 0, 950); // straight at the red left loader (141.6, 13.75), note: 0.5 in -y of it (the user, 2026-12-29)
+    chassis.moveToPose(135.3, 13.25, 0, 1450); // straight at the red left loader (141.6, 13.75), note: 0.5 in -y of it (the user, 2026-12-29)
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 45, 550);
     pull_off_loader(kLoaderLiftDelayMs);
