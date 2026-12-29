@@ -164,8 +164,8 @@ void run() {
     // The first free pin (the user, 2026-12-29; PointWeaver's "Skills full"): off the wall, the claw straight onto (96, 96),
     // one turn, and front scored at L2 on red goal 2.
     chassis.moveToPoint(110, 84, 1300, {.minSpeed = 60, .earlyExitRange = 4}); // round red goal 2, 4 in clear of it
-    chassis.moveClawTo(97, 96, [] { return 6.3f + 4.0f; }, 1200, {.minSpeed = 40, .earlyExitRange = 1}); // 4 in short, note: aimed 1 in +x of the pin (the user, 2026-12-29); 6.3 in reach, as tuned for this pin in front_wall_cut
-    chassis.moveClawTo(97, 96, [] { return 6.3f; }, 800, {.maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 0.5}); // then slowly on, so it doesn't knock it over
+    chassis.moveClawTo(96, 96, [] { return 6.3f + 4.0f; }, 1200, {.minSpeed = 40, .earlyExitRange = 1}); // 4 in short, note: 6.3 in reach, as tuned for this pin in front_wall_cut
+    chassis.moveClawTo(96, 96, [] { return 6.3f; }, 800, {.maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 0.5}); // then slowly on, so it doesn't knock it over
     chassis.waitUntilDone();
     grab_wait();
     telemetry::mark(3006);
@@ -185,9 +185,9 @@ void run() {
     chassis.moveToPoint(98, 94, 1200, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2}); // back off, note: this far so its turn clears red goal 2, by 3 in in PointWeaver
     chassis.waitUntil(8);
     elevator::home();
-    chassis.moveClawTo(120, 120, [] { return 6.3f + 4.0f; }, 1700, {.minSpeed = 40, .earlyExitRange = 1});
+    chassis.moveClawTo(120, 120, [] { return 8.3f + 4.0f; }, 1700, {.minSpeed = 40, .earlyExitRange = 1}); // note: 8.3 in reach (was 6.3; the user, 2026-12-29: it went 2 in too far)
     wait_claw_low();
-    chassis.moveClawTo(120, 120, [] { return 6.3f; }, 800, {.maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.moveClawTo(120, 120, [] { return 8.3f; }, 800, {.maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
     grab_wait();
     telemetry::mark(3009);
