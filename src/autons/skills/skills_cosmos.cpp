@@ -65,7 +65,7 @@ void left_cycle(Pose pose, double grab_lift_cm = config::elevator::kRestLiftCm) 
  */
 void alliance_goal_and_toggle() {
     chassis.moveToPoint(116.5, 14, 900, {.forwards = false, .minSpeed = 90, .earlyExitRange = 2}); // back off the loader
-    after(300, [] { elevator::aim({15.0, 36.0}); }); // front L1, note: the arm 2 deg nearer home than its preset, 38 (the user, 2026-12-29)
+    after(300, [] { elevator::aim({15.0, 34.0}); }); // front L1, note: the arm 4 deg nearer home than its preset, 38 (the user, 2026-12-29)
     chassis.moveToPoint(108.5, 32, 1200, {.minSpeed = 70, .earlyExitRange = 3}); // into the lane, note: 1.8 in off goal 1 and 3.7 off goal 4 in PointWeaver
     chassis.moveToPoint(108.5, 50, 900, {.minSpeed = 110, .earlyExitRange = 4});
     chassis.moveToPoint(118, 82, 1300, {.minSpeed = 70, .earlyExitRange = 4});
@@ -93,7 +93,7 @@ void alliance_goal_and_toggle() {
 
 /**
  * The new skills (the user, 2026-12-28), so far goal 1: the preload, wall pin 4 and three left cycles. The preload: clamps it, backs straight onto the goal
- * and resets there, then the lift to 18 cm and the arm over to 314 deg, a 5 cm slam down onto the post, the score and home.
+ * and resets there, then the lift to 18 cm and the arm over to 316 deg, a 5 cm slam down onto the post, the score and home.
  * Then wall pin 4, straight ahead: the match autons' ram (match_steps' ram_wall_pin, whose arm and claw are off for
  * route testing), the grab, straight back onto goal 1 and scored at L2 as Secondary does. Then a swing off the goal with
  * the left side pinned, and backwards all the way: down between goal 1 and the red wall, through the flower at (120, 24)
@@ -108,7 +108,7 @@ void run() {
     lift_to(18.0); // up on the way back; the arm waits for the goal
     chassis.moveToPoint(120, 48, 1200, {.forwards = false, .maxSpeed = 60, .minSpeed = 1, .earlyExitRange = kGoalBackInExitIn}); // goal 1, straight back
     wait_until(nearly_on_goal_1, 1200);
-    elevator::aim({18.0, 314.0}, kPreloadSwing); // note: 314 (was 316; the user, 2026-12-29); inertia pushes the arm back out, so it aims past where it should rest (the user, 2026-12-28; was 314)
+    elevator::aim({18.0, 316.0}, kPreloadSwing); // note: inertia pushes the arm back out, so it aims past where it should rest (the user, 2026-12-28; was 314)
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 48, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(1002);
