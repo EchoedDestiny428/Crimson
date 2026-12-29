@@ -89,7 +89,7 @@ void run() {
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 80, 350);
     elevator::close_claw();
-    pros::delay(450); // note: the lift and the drive both wait it out (was 300, and grab_wait's 150 before; the user, 2026-12-29)
+    pros::delay(350); // note: the lift and the drive both wait it out (was 300, and grab_wait's 150 before; the user, 2026-12-29)
     telemetry::mark(1006);
     elevator::aim({26.56, 294.0}); // L2, held 20 deg short until the back-in, note: the back preset less 4 cm and 1 deg (the user, 2026-12-28 and 29; it was 30.56, 315)
     chassis.moveToPoint(120, 48, 900, {.forwards = false, .maxSpeed = entry_speed(26.56), .minSpeed = 1, .earlyExitRange = kGoalBackInExitIn}); // goal 1, straight back
