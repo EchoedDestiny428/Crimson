@@ -105,7 +105,7 @@ void run() {
     chassis.swingToHeading(-90, lemlib::DriveSide::LEFT, 1200, {.direction = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE, .minSpeed = 1, .earlyExitRange = 3}); // off goal 1 with the left side pinned, so the front sweeps the empty wall pins out of the way (the user, 2026-12-29)
     telemetry::mark(1010);
     chassis.moveToPoint(134.5, 47, 900, {.forwards = false, .minSpeed = 40, .earlyExitRange = 7}); // back down the channel between goal 1 and the red wall (its middle is 133.25), without stopping
-    chassis.moveToPoint(133.5, 32, 900, {.forwards = false, .minSpeed = 40, .earlyExitRange = 4}); // clear of goal 1
+    chassis.moveToPoint(133.5, 33, 900, {.forwards = false, .minSpeed = 40, .earlyExitRange = 4}); // clear of goal 1, note: 1 in +y (was 32; the user, 2026-12-29): it only clipped the flower's right side
     telemetry::mark(1011);
     chassis.moveToPoint(118.5, 15, 1250, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2.5}); // on back through the flower at (120, 24), shoving it out of the way
     chassis.waitUntilDone();
@@ -114,7 +114,7 @@ void run() {
     chassis.turnToHeading(0, 700, {.minSpeed = 1, .earlyExitRange = 3});
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
-    chassis.moveToPose(135.3, 13.75, 0, 950); // straight at the red left loader (141.6, 13.75)
+    chassis.moveToPose(135.3, 13.25, 0, 950); // straight at the red left loader (141.6, 13.75), note: 0.5 in -y of it (the user, 2026-12-29)
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 45, 550);
     pull_off_loader(kLoaderLiftDelayMs);
