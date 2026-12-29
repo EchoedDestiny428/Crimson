@@ -218,8 +218,9 @@ void run() {
     left_cycle(elevator::preset(5, Goal::Neutral, true), 0.0); // note: the lift all the way down for the single pin it takes to red goal 2 (the user, 2026-12-29)
     alliance_goal_and_toggle();
 
-    // Both free pins back scored on red goal 2, as the PAS skills did (skills_no_donut_transition, its aims and reaches; the
-    // user, 2026-12-29). The first, (96, 96), at L2: lined up from (120, 82), facing it before the drive in.
+    // Both free pins back scored on red goal 2, as the PAS skills did (skills_no_donut_transition, its reaches; the user,
+    // 2026-12-29), aimed at the pins' exact spots until they are tuned here (PAS: (95.37, 94.92) and (119.66, 122.37)).
+    // The first, (96, 96), at L2: lined up from (120, 82), facing it before the drive in.
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
     chassis.turnToPoint(120, 82, 1000);
@@ -248,9 +249,9 @@ void run() {
     lift_to(config::elevator::kRestLiftCm);
     chassis.turnToPoint(105, 108, 1000);
     chassis.moveToPoint(105, 108, 900, {.minSpeed = 30, .earlyExitRange = 2});
-    chassis.turnToPoint(119.66, 122.37, 600);
-    chassis.moveClawTo(119.66, 122.37, [] { return claw_reach() + 4.95f + 5.0f; }, 1500);
-    chassis.moveClawTo(119.66, 122.37, [] { return claw_reach() + 4.95f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.turnToPoint(120, 120, 600);
+    chassis.moveClawTo(120, 120, [] { return claw_reach() + 4.95f + 5.0f; }, 1500);
+    chassis.moveClawTo(120, 120, [] { return claw_reach() + 4.95f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
