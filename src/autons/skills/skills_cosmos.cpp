@@ -28,10 +28,10 @@ bool nearly_on_goal_1() {
  * One left cycle, front scored (PointWeaver's "Skills front loops", 2026-12-28): from the red left loader with a pin,
  * back off it, swerve round onto x = 120 and straight up it, front onto goal 1 at -90, square, so the goal reset holds (the
  * user, 2026-12-28), with the arm and lift at `pose`, the last ~12 in at 32; opens the claw
- * and backs away, homing once 10 in clear, then into the loader for the next pin, the lift at grab_lift_cm; it backs
- * off the goal at back_off_speed at most. Marks 2001-2004.
+ * and backs away, homing once 10 in clear, then into the loader for the next pin, the lift at grab_lift_cm. The
+ * lift comes down at lift_down_power if set (0: at config::elevator::lift::kMoveDownPower, 70%). Marks 2001-2004.
  */
-void left_cycle(Pose pose, double grab_lift_cm = config::elevator::kRestLiftCm, float back_off_speed = 127) {
+void left_cycle(Pose pose, double grab_lift_cm = config::elevator::kRestLiftCm, int lift_down_power = 0) {
     chassis.moveToPoint(116, 16, 900, {.forwards = false, .minSpeed = 90, .earlyExitRange = 4}); // back off the loader, note: 2 in further (was 118; the user, 2026-12-28: the turn moves it to the right)
     after(300, [pose] { elevator::aim(pose); });
     chassis.moveToPoint(120, 31, 1200, {.minSpeed = 100, .earlyExitRange = 3.25}); // swerves round onto the x = 120 line, so it meets goal 1 square, note: exits 3.25 in out (was 4; the user, 2026-12-29: slow down 0.75 in later)
@@ -45,9 +45,13 @@ void left_cycle(Pose pose, double grab_lift_cm = config::elevator::kRestLiftCm, 
     elevator::open_claw();
     pros::delay(200);
     telemetry::mark(2003);
-    chassis.moveToPoint(121, 17.5, 1200, {.forwards = false, .maxSpeed = back_off_speed, .minSpeed = 70, .earlyExitRange = 4}); // note: 0.5 in +y (was 17; the user, 2026-12-29): the turn to the loader swings it toward -y
+    chassis.moveToPoint(121, 17.5, 1200, {.forwards = false, .minSpeed = 70, .earlyExitRange = 4}); // note: 0.5 in +y (was 17; the user, 2026-12-29): the turn to the loader swings it toward -y
     chassis.waitUntil(10);
     elevator::home();
+    if (lift_down_power > 0) {
+        elevator::set_lift_power(-lift_down_power);
+        elevator::when([] { return elevator::pose().lift_cm < 10.0; }, [] { lift_to(config::elevator::kRestLiftCm); }, 1500, false); // the last 7 cm as usual, so it lands softly: a hard landing stops the vertical tracking wheel
+    }
     chassis.turnToHeading(0, 700, {.minSpeed = 1, .earlyExitRange = 3});
     chassis.waitUntilDone();
     wait_claw_low();
@@ -157,7 +161,7 @@ void run() {
     pull_off_loader(kLoaderLiftDelayMs);
     telemetry::mark(1013);
 
-    left_cycle(elevator::preset(3, Goal::Neutral, true), config::elevator::kRestLiftCm, 114); // L3, note: backs off the goal at 90% speed, the lift still high (the user, 2026-12-29); the driver's front preset, the arm low (the user, 2026-12-29; was the arm high, 0.5 cm at 158.5)
+    left_cycle(elevator::preset(3, Goal::Neutral, true), config::elevator::kRestLiftCm, 108); // L3, note: the lift down at 85% (the user, 2026-12-29); the driver's front preset, the arm low (the user, 2026-12-29; was the arm high, 0.5 cm at 158.5)
     left_cycle(elevator::preset(4, Goal::Neutral, true));
     left_cycle(elevator::preset(5, Goal::Neutral, true), 0.0); // note: the lift all the way down for the single pin it takes to red goal 2 (the user, 2026-12-29)
     alliance_goal_and_toggle();
