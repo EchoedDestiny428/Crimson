@@ -1,4 +1,5 @@
 #include "autons/skills/skills_steps.hpp"
+#include "subsystems/side_toggle.hpp"
 #include <cmath>
 
 namespace autons::skills::cosmos {
@@ -57,13 +58,47 @@ void left_cycle(Pose pose) {
 }
 
 /**
+ * The end (the user, 2026-12-29): the last left loader pin up the lane between goals 4 and 1, front scored at L1 on red
+ * goal 2 with a slam; then back off it, a swing with the right side pinned that swerves the robot's back round to the red
+ * wall, a slam into the wall at the toggle, the flick, and stop. Marks 3001-3005.
+ */
+void alliance_goal_and_toggle() {
+    chassis.moveToPoint(116.5, 14, 900, {.forwards = false, .minSpeed = 90, .earlyExitRange = 2}); // back off the loader
+    after(300, [] { elevator::aim(elevator::preset(1, Goal::Alliance, true)); });
+    chassis.moveToPoint(108.5, 32, 1200, {.minSpeed = 70, .earlyExitRange = 3}); // into the lane, note: 1.8 in off goal 1 and 3.7 off goal 4 in PointWeaver
+    chassis.moveToPoint(108.5, 50, 900, {.minSpeed = 110, .earlyExitRange = 4});
+    chassis.moveToPoint(118, 82, 1300, {.minSpeed = 70, .earlyExitRange = 4});
+    telemetry::mark(3001);
+    chassis.moveToPoint(120, 96, 1200, {.maxSpeed = 25, .minSpeed = 1, .earlyExitRange = 8}); // red goal 2, a slow ram as the left loops
+    chassis.waitUntilDone();
+    chassis.setPoseFromGoal(120, 96, {.forwards = true, .distance = 7.5, .maxCorrection = 3});
+    telemetry::mark(3002);
+    wait_until(arrived, 1500);
+    slam_preload(); // down until it stalls, as the driver's front L1 on the alliance goal
+    score({.drop_ms = 200, .wait_ready = false, .stay = true});
+    telemetry::mark(3003);
+
+    chassis.moveToPoint(120, 85, 700, {.forwards = false, .minSpeed = 60, .earlyExitRange = 3}); // just clear of the goal
+    chassis.swingToHeading(180, lemlib::DriveSide::RIGHT, 1000, {.direction = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE, .minSpeed = 1, .earlyExitRange = 3}); // its back round to the red wall
+    chassis.moveToPoint(140, 77, 700, {.forwards = false, .minSpeed = 90}); // back into the wall at the toggle (y 59-85), note: 77, not 80: the wall cup at y 88 is in the way of the robot's corner at 80
+    elevator::home();
+    chassis.waitUntilDone();
+    chassis.pushUntilStopped(false, 80, 400);
+    telemetry::mark(3004);
+    flick_side_toggles();
+    wait_until(subsystems::side_toggle::flick_done, 1600);
+    telemetry::mark(3005);
+}
+
+/**
  * The new skills (the user, 2026-12-28), so far goal 1: the preload, wall pin 4 and three left cycles. The preload: clamps it, backs straight onto the goal
  * and resets there, then the lift to 18 cm and the arm over to 316 deg, a 5 cm slam down onto the post, the score and home.
  * Then wall pin 4, straight ahead: the match autons' ram (match_steps' ram_wall_pin, whose arm and claw are off for
  * route testing), the grab, straight back onto goal 1 and scored at L2 as Secondary does. Then a swing off the goal with
  * the left side pinned, and backwards all the way: down between goal 1 and the red wall, through the flower at (120, 24)
  * and to the near loader's line, then straight into the loader for a pin. Then left cycles,
- * front scored at L3, L4 and L5; it ends holding the next pin at the loader. Marks 1001-1013, the cycles 2001-2004.
+ * front scored at L3, L4 and L5; then the last pin on red goal 2 and the toggle
+ * (alliance_goal_and_toggle). Marks 1001-1013, the cycles 2001-2004, the end 3001-3005.
  */
 void run() {
     telemetry::route("skills cosmos");
@@ -123,6 +158,7 @@ void run() {
     left_cycle({1.6, 159.5}); // L3, note: its front preset is 50.17 cm at 42.5: this is the same claw height with the arm high, so the lift stays low
     left_cycle(elevator::preset(4, Goal::Neutral, true));
     left_cycle(elevator::preset(5, Goal::Neutral, true));
+    alliance_goal_and_toggle();
 }
 
 }
