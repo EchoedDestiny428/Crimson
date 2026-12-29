@@ -32,7 +32,7 @@ inline constexpr Raise kHighRaise{26.0, 950, 0.90f, 5.0};
 
 struct Stage {
     // Where the lift and arm go on each goal, in Goal order: alliance, neutral, center. Neutral lift is the alliance
-    // lift plus the live extra, except back L1, front L2 and L7, which keep their own stored Neutral poses.
+    // lift plus the live extra, except back L1, L2 on both sides and L7, which keep their own stored Neutral poses.
     std::array<Pose, 3> on;
     Raise raise;
     // L3 and L6: the arm holds vertical until the lift is up (or kViaVerticalMaxMs passes), then swings back.
@@ -64,8 +64,8 @@ struct Stage {
 // risers (the manual: 2.52 and 5.52 in), not measured. L6 is L5 plus the L4-L5 step (its arm motor dropped out).
 // clang-format off
 inline constexpr std::array<Stage, 7> kStages{{
-    {.on = {{{7.49, 315.0}, {8.52, 325.0}, {7.49 + kCenterGoalExtraCm, 315.0}}}, .raise = kRaise}, // L1 Neutral tuned 2026-12-26; C placeholder
-    {.on = {{{22.56, 315.0}, {22.56 + kNeutralGoalExtraCm, 315.0}, {22.56 + kCenterGoalExtraCm, 315.0}}}, .raise = kRaise},                    // C placeholder
+    {.on = {{{7.49, 315.0}, {18.0, 316.0}, {7.49 + kCenterGoalExtraCm, 315.0}}}, .raise = kRaise}, // L1 Neutral as skills' preload (slammed); C placeholder
+    {.on = {{{22.56, 315.0}, {26.56, 314.0}, {22.56 + kCenterGoalExtraCm, 315.0}}}, .raise = kRaise}, // L2 Neutral as skills' wall pin; C placeholder
     {.on = {{{38.95, 315.0}, {38.95 + kNeutralGoalExtraCm, 315.0}, {38.95 + kCenterGoalExtraCm, 315.0}}}, .raise = kRaise, .via_vertical = true},  // C placeholder
     {.on = {{{13.75, 222.0}, {13.75 + kNeutralGoalExtraCm, 222.0}, {13.75 + kCenterGoalExtraCm, 222.0}}}, .raise = kRaise},                    // C placeholder
     {.on = {{{31.36, 222.0}, {31.36 + kNeutralGoalExtraCm, 222.0}, {31.36 + kCenterGoalExtraCm, 222.0}}}, .raise = kRaise},                    // C placeholder
