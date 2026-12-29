@@ -79,12 +79,12 @@ void alliance_goal_and_toggle() {
     score({.drop_ms = 200, .wait_ready = false, .stay = true});
     telemetry::mark(3003);
 
-    chassis.moveToPoint(120, 80, 700, {.forwards = false, .minSpeed = 60, .earlyExitRange = 3}); // clear of the goal, and so far that the swing ends level with the wall spot
+    chassis.moveToPoint(120, 83, 700, {.forwards = false, .minSpeed = 60, .earlyExitRange = 3}); // clear of the goal, and so far that the swing ends level with the wall spot
     chassis.swingToHeading(180, lemlib::DriveSide::RIGHT, 1000, {.direction = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE, .minSpeed = 1, .earlyExitRange = 3}); // its back round to the red wall
-    chassis.moveToPoint(140, 72, 450, {.forwards = false, .minSpeed = 90}); // back into the wall at the middle of the toggle (y 59-85), note: y 72 (was 76; the user, 2026-12-29). The push finishes it, so the flick starts as it stops on the wall
+    chassis.moveToPoint(140, 74, 350, {.forwards = false, .minSpeed = 90}); // back into the wall at the toggle (y 59-85), note: y 74 (was 72; the user, 2026-12-29). The push finishes it, so the flick starts as it stops on the wall
     elevator::home();
     chassis.waitUntilDone();
-    chassis.pushUntilStopped(false, 80, 600);
+    chassis.pushUntilStopped(false, 80, 250); // done once odometry has stood still for 60 ms, note: 250 at most (was 600; the user, 2026-12-29)
     telemetry::mark(3004);
     subsystems::side_toggle::flick(true); // the left, then the right (the user, 2026-12-29)
     wait_until(subsystems::side_toggle::flick_done, 3200);
@@ -93,7 +93,7 @@ void alliance_goal_and_toggle() {
 
 /**
  * The new skills (the user, 2026-12-28), so far goal 1: the preload, wall pin 4 and three left cycles. The preload: clamps it, backs straight onto the goal
- * and resets there, then the lift to 18 cm and the arm over to 316 deg, a 5 cm slam down onto the post, the score and home.
+ * and resets there, then the lift to 18 cm and the arm over to 314 deg, a 5 cm slam down onto the post, the score and home.
  * Then wall pin 4, straight ahead: the match autons' ram (match_steps' ram_wall_pin, whose arm and claw are off for
  * route testing), the grab, straight back onto goal 1 and scored at L2 as Secondary does. Then a swing off the goal with
  * the left side pinned, and backwards all the way: down between goal 1 and the red wall, through the flower at (120, 24)
@@ -108,7 +108,7 @@ void run() {
     lift_to(18.0); // up on the way back; the arm waits for the goal
     chassis.moveToPoint(120, 48, 1200, {.forwards = false, .maxSpeed = 60, .minSpeed = 1, .earlyExitRange = kGoalBackInExitIn}); // goal 1, straight back
     wait_until(nearly_on_goal_1, 1200);
-    elevator::aim({18.0, 316.0}, kPreloadSwing); // note: inertia pushes the arm back out, so it aims past where it should rest (the user, 2026-12-28; was 314)
+    elevator::aim({18.0, 314.0}, kPreloadSwing); // note: 314 (was 316; the user, 2026-12-29); inertia pushes the arm back out, so it aims past where it should rest (the user, 2026-12-28; was 314)
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 48, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(1002);
