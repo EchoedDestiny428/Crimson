@@ -34,7 +34,7 @@ void left_cycle(Pose pose) {
     after(300, [pose] { elevator::aim(pose); });
     chassis.moveToPoint(120, 31, 1200, {.minSpeed = 100, .earlyExitRange = 4}); // swerves round onto the x = 120 line, so it meets goal 1 square
     telemetry::mark(2001);
-    chassis.moveToPoint(120, 48, 1900, {.maxSpeed = 25, .minSpeed = 1, .earlyExitRange = 8}); // straight up x = 120, a slow ram (25 was 35; the user, 2026-12-29), note: aimed at the goal's centre, not just past contact: within 7.5 in of its target LemLib lifts the speed cap to 60
+    chassis.moveToPoint(120, 48, 1200, {.maxSpeed = 25, .minSpeed = 1, .earlyExitRange = 8}); // straight up x = 120, a slow ram (25 was 35; the user, 2026-12-29), note: aimed at the goal's centre, not just past contact: within 7.5 in of its target LemLib lifts the speed cap to 60; 1200 was 1900: stopped early, it sat out the rest (run 262)
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 48, {.forwards = true, .distance = 7.5, .maxCorrection = 3}); // note: 7.5 worked out from the aligners (8.25 in ahead of the arm pivot, the back one 6.4 behind it and 7.17 from the centre), not measured
     telemetry::mark(2002);
@@ -96,7 +96,7 @@ void run() {
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 48, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(1007);
-    score({.drop_ms = 200});
+    score({.drop_ms = 200, .settle_ms = 100, .hold_steady = false}); // note: 100 ms after the arm is within 4 deg, not once it holds still: it shakes +-2.5 deg about 314, so that wait ran its full 1.5 s (run 262)
     telemetry::mark(1008);
     wait_claw_low();
     telemetry::mark(1009);
