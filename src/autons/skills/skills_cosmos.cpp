@@ -1,5 +1,4 @@
 #include "autons/skills/skills_steps.hpp"
-#include "devices.hpp"
 #include "subsystems/side_toggle.hpp"
 #include <cmath>
 
@@ -124,15 +123,8 @@ void run() {
     chassis.moveToPoint(135.5, 48, 650, {.minSpeed = 80, .earlyExitRange = 0.5}); // claw on wall pin 4 (141.8, 48)
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 80, 350);
-    chassis.setBrakeMode(pros::E_MOTOR_BRAKE_COAST);
     elevator::close_claw();
-    left_motors.move_relative(-23.5, 14); // 0.4 in back (58.8 motor deg per in; was 0.25) at about 1.4 in/s while the claw closes, note: shoved right in, the pin sometimes jammed the claw (the user, 2026-12-29)
-    right_motors.move_relative(-23.5, 14);
-    pros::delay(280);
-    left_motors.move(0); // then coasting, so the claw can pull the robot onto the pin
-    right_motors.move(0);
-    pros::delay(70); // 350 ms in all, the lift and arm still (was 300, and grab_wait's 150 before; the user, 2026-12-29)
-    chassis.setBrakeMode(pros::E_MOTOR_BRAKE_BRAKE);
+    pros::delay(350); // note: the lift and the drive both wait it out (was 300, and grab_wait's 150 before; the user, 2026-12-29)
     telemetry::mark(1006);
     elevator::aim({26.56, 294.0}); // L2, held 20 deg short until the back-in, note: the back preset less 4 cm and 1 deg (the user, 2026-12-28 and 29; it was 30.56, 315)
     chassis.moveToPoint(120, 48, 900, {.forwards = false, .maxSpeed = entry_speed(26.56), .minSpeed = 1, .earlyExitRange = kGoalBackInExitIn}); // goal 1, straight back
