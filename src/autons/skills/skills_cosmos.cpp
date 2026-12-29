@@ -164,8 +164,8 @@ void run() {
     // The first free pin (the user, 2026-12-29; PointWeaver's "Skills full"): off the wall, the claw straight onto (96, 96),
     // one turn, and front scored at L2 on red goal 2.
     chassis.moveToPoint(110, 84, 1300, {.minSpeed = 60, .earlyExitRange = 4}); // round red goal 2, 4 in clear of it
-    chassis.moveClawTo(96, 96, [] { return 6.3f + 4.0f; }, 1200, {.minSpeed = 40, .earlyExitRange = 1}); // 4 in short, note: 6.3 in reach, as tuned for this pin in front_wall_cut
-    chassis.moveClawTo(96, 96, [] { return 6.3f; }, 800, {.maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 0.5}); // then slowly on, so it doesn't knock it over
+    chassis.moveClawTo(97, 96, [] { return 6.3f + 4.0f; }, 1200, {.minSpeed = 40, .earlyExitRange = 1}); // 4 in short, note: aimed 1 in +x of the pin (the user, 2026-12-29); 6.3 in reach, as tuned for this pin in front_wall_cut
+    chassis.moveClawTo(97, 96, [] { return 6.3f; }, 800, {.maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 0.5}); // then slowly on, so it doesn't knock it over
     chassis.waitUntilDone();
     grab_wait();
     telemetry::mark(3006);
