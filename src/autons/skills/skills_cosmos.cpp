@@ -104,9 +104,8 @@ void run() {
     chassis.swingToHeading(90, lemlib::DriveSide::RIGHT, 1200, {.direction = lemlib::AngularDirection::CW_CLOCKWISE}); // right side pinned, only the left drives: ends ~(132.8, 42.4) facing the y = 0 wall; its corner passes ~1.7 in off the red wall
     chassis.waitUntilDone();
     telemetry::mark(1010);
-    chassis.moveToPoint(132, 28, 900, {.minSpeed = 1, .earlyExitRange = 1}); // note: x 132 (the user, 2026-12-29): the swing's corner passes ~2.5 in off the red wall (0.5 from 134)
-    chassis.waitUntilDone();
-    chassis.swingToHeading(-80, lemlib::DriveSide::RIGHT, 1200, {.direction = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE, .minSpeed = 1, .earlyExitRange = 3}); // right side pinned: ends ~(120.9, 29), its back square on the flower at (120, 24), ~2.6 in off goal 1
+    chassis.moveToPoint(132, 32, 900, {.minSpeed = 1, .earlyExitRange = 1}); // (132, 32), and straight into the swing (the user, 2026-12-29)
+    chassis.swingToHeading(-82, lemlib::DriveSide::RIGHT, 1200, {.direction = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE, .minSpeed = 1, .earlyExitRange = 3}); // right side pinned, only the left drives, backwards: ends ~(121, 32), its back square on the flower at (120, 24)
     telemetry::mark(1011);
     chassis.moveToPoint(118.5, 15, 1250, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2.5}); // back through the flower, shoving it out of the way, as skills with donuts does
     chassis.waitUntilDone();
