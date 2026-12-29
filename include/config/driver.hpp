@@ -54,7 +54,9 @@ inline constexpr std::uint32_t kTapMaxMs = 250;
 // than kFrontSlamStillCm in kFrontSlamStillMs (not checked for the first kFrontSlamMinMs, kFrontSlamMaxMs at most).
 // A back score at kFrontSlamStage on the neutral goal slams too, as skills' preload (the user, 2026-12-29), if the arm is
 // within kBackSlamArmDeg of its angle; then it goes on as any back score.
+// On the neutral goal any slam is only kNeutralSlamCm down (the user, 2026-12-29), or less if it stalls.
 inline constexpr int kFrontSlamStage = 1;
+inline constexpr double kNeutralSlamCm = 5.0;
 inline constexpr double kBackSlamArmDeg = 10.0;
 inline constexpr double kFrontSlamStillCm = 0.1;
 inline constexpr std::uint32_t kFrontSlamStillMs = 100;

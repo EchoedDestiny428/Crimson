@@ -35,6 +35,7 @@ bool lift_manual = false;
 ScorePhase score_phase = ScorePhase::Idle;
 std::uint32_t score_at_ms = 0;
 std::uint32_t l1_down_ms = 0;
+double slam_to_cm = 0.0;
 double slam_still_cm = 0.0;
 std::uint32_t slam_still_ms = 0;
 std::uint32_t slam_command = 0;
@@ -211,20 +212,22 @@ void home_keep_claw_button() {
     }
 }
 
-/** Starts a slam: the lift driven straight down, the arm and claw left as they are. */
+/** Starts a slam: the lift driven straight down (cfg::kNeutralSlamCm on the neutral goal), the arm and claw left as they
+ * are. */
 void start_slam(std::uint32_t now) {
     slam_front = front_stage() > 0;
     cancel_pending();
     lift::set_manual(-config::elevator::lift::kDownPower);
     slam_command = lift::commands();
     slam_still_cm = lift::height_cm();
+    slam_to_cm = goal_now == Goal::Neutral ? slam_still_cm - cfg::kNeutralSlamCm : -HUGE_VAL;
     slam_still_ms = now;
     score_phase = ScorePhase::Slam;
     score_at_ms = now;
 }
 
 /**
- * Once the slammed lift has stalled (or cfg::kFrontSlamMaxMs is up), holds it there and opens the claw. In front nothing
+ * Once the slammed lift is down its distance or has stalled (or cfg::kFrontSlamMaxMs is up), holds it there and opens the claw. In front nothing
  * moves after that until the driver's next command; behind, it goes on as any back score. Another lift command first calls it off, claw still closed.
  */
 void advance_slam(std::uint32_t now) {
@@ -237,7 +240,8 @@ void advance_slam(std::uint32_t now) {
         slam_still_cm = lift_cm;
         slam_still_ms = now;
     }
-    if (now - slam_still_ms < cfg::kFrontSlamStillMs && now - score_at_ms < cfg::kFrontSlamMaxMs) {
+    if (lift_cm > slam_to_cm && now - slam_still_ms < cfg::kFrontSlamStillMs &&
+        now - score_at_ms < cfg::kFrontSlamMaxMs) {
         return;
     }
     if (slam_front) {
