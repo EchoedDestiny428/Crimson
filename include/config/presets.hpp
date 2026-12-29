@@ -103,7 +103,8 @@ static_assert(kFrontStages.size() == kStages.size());
 // A front preset's target_stage() is its stage plus this, so it reads apart from the back stages.
 inline constexpr int kFrontStageOffset = 10;
 
-// Every stage move, and a stage's lift-up after a score, is capped at this fraction of full power above L5's height.
+// Every stage move, and a stage's lift-up after a score, is capped at this fraction of full power above L5's height, going
+// up only (the user, 2026-12-29).
 inline constexpr float kStageLiftPowerFraction = 0.75f;
 // How long after the claw opens the lift starts up.
 inline constexpr std::uint32_t kRaiseDelayMs = 300;

@@ -28,10 +28,9 @@ bool nearly_on_goal_1() {
  * One left cycle, front scored (PointWeaver's "Skills front loops", 2026-12-28): from the red left loader with a pin,
  * back off it, swerve round onto x = 120 and straight up it, front onto goal 1 at -90, square, so the goal reset holds (the
  * user, 2026-12-28), with the arm and lift at `pose`, the last ~12 in at 32; opens the claw
- * and backs away, homing once 10 in clear, then into the loader for the next pin, the lift at grab_lift_cm. The
- * lift comes down at lift_down_power if set (0: at config::elevator::lift::kMoveDownPower, 72.5%). Marks 2001-2004.
+ * and backs away, homing once 10 in clear, then into the loader for the next pin, the lift at grab_lift_cm. Marks 2001-2004.
  */
-void left_cycle(Pose pose, double grab_lift_cm = config::elevator::kRestLiftCm, int lift_down_power = 0) {
+void left_cycle(Pose pose, double grab_lift_cm = config::elevator::kRestLiftCm) {
     chassis.moveToPoint(116, 16, 900, {.forwards = false, .minSpeed = 90, .earlyExitRange = 4}); // back off the loader, note: 2 in further (was 118; the user, 2026-12-28: the turn moves it to the right)
     after(300, [pose] { elevator::aim(pose); });
     chassis.moveToPoint(120, 31, 1200, {.minSpeed = 100, .earlyExitRange = 3.25}); // swerves round onto the x = 120 line, so it meets goal 1 square, note: exits 3.25 in out (was 4; the user, 2026-12-29: slow down 0.75 in later)
@@ -48,10 +47,6 @@ void left_cycle(Pose pose, double grab_lift_cm = config::elevator::kRestLiftCm, 
     chassis.moveToPoint(121, 18.5, 1200, {.forwards = false, .minSpeed = 70, .earlyExitRange = 4}); // note: y 18.5 (was 17, then 17.5; the user, 2026-12-29): the turn to the loader swings it toward -y
     chassis.waitUntil(10);
     elevator::home();
-    if (lift_down_power > 0) {
-        elevator::set_lift_power(-lift_down_power);
-        elevator::when([] { return elevator::pose().lift_cm < 10.0; }, [] { lift_to(config::elevator::kRestLiftCm); }, 1500, false); // the last 7 cm as usual, so it lands softly: a hard landing stops the vertical tracking wheel
-    }
     chassis.turnToHeading(0, 700, {.minSpeed = 1, .earlyExitRange = 3});
     chassis.waitUntilDone();
     wait_claw_low();
@@ -89,11 +84,32 @@ void alliance_goal_and_toggle() {
     chassis.moveToPoint(140, 74, 350, {.forwards = false, .minSpeed = 90}); // back into the wall at the toggle (y 59-85), note: y 74 (was 72; the user, 2026-12-29). The push finishes it, so the flick starts as it stops on the wall
     elevator::home();
     chassis.waitUntilDone();
-    chassis.pushUntilStopped(false, 80, 250); // done once odometry has stood still for 60 ms, note: 250 at most (was 600; the user, 2026-12-29)
+    // Done once odometry has stood still for 60 ms, note: 250 at most (was 600; the user, 2026-12-29).
+    if (chassis.pushUntilStopped(false, 80, 250)) {
+        const lemlib::Pose at = chassis.getPose();
+        chassis.setPose(135.3, at.y, at.theta); // its back is on the red wall, so x is known (the user, 2026-12-29)
+    }
     telemetry::mark(3004);
     subsystems::side_toggle::flick(true); // the left, then the right (the user, 2026-12-29)
     wait_until(subsystems::side_toggle::flick_done, 3200);
     telemetry::mark(3005);
+}
+
+/** From the back score of the second free pin into the red right loader for a pin, as the PAS skills did. Mark 3012. */
+void right_loader() {
+    wait_arm_forward();
+    drive_straight(4.0f, 600);
+    chassis.moveToPoint(118.3, 128.9, 1500, {.minSpeed = 1, .earlyExitRange = 1.5});
+    chassis.waitUntilDone();
+    wait_claw_low();
+    lift_to(config::elevator::kRestLiftCm);
+    pros::delay(150);
+    chassis.turnToHeading(-20, 900, {.minSpeed = 1, .earlyExitRange = 3});
+    chassis.moveToPose(135.3, 133, 0, 880); // claw on the red right loader (141.6, 133)
+    chassis.waitUntilDone();
+    chassis.pushUntilStopped(true, 45, 550);
+    pull_off_loader(kLoaderLiftDelayMs);
+    telemetry::mark(3012);
 }
 
 /**
@@ -140,7 +156,7 @@ void right_cycle(Pose pose, bool reload = true) {
  * the left side pinned, and backwards all the way: down between goal 1 and the red wall, through the flower at (120, 24)
  * and to the near loader's line, then straight into the loader for a pin. Then left cycles,
  * front scored at L3, L4 and L5; then the last pin on red goal 2 and the toggle
- * (alliance_goal_and_toggle), the free pins at (96, 96) and (120, 120) onto red goal 2, and two right cycles. Marks 1001-1013, the cycles 2001-2004, the rest 3001-3012, the right cycles 4001-4004.
+ * (alliance_goal_and_toggle), the free pins at (96, 96) and (120, 120) onto red goal 2 (the right loader and cycles are cut for now). Marks 1001-1013, the cycles 2001-2004, the rest 3001-3012, the right cycles 4001-4004.
  */
 void run() {
     telemetry::route("skills cosmos");
@@ -197,7 +213,7 @@ void run() {
     pull_off_loader(kLoaderLiftDelayMs);
     telemetry::mark(1013);
 
-    left_cycle(elevator::preset(3, Goal::Neutral, true), config::elevator::kRestLiftCm, 108); // L3, note: the lift down at 85% (the user, 2026-12-29); the driver's front preset, the arm low (the user, 2026-12-29; was the arm high, 0.5 cm at 158.5)
+    left_cycle(elevator::preset(3, Goal::Neutral, true)); // L3, note: the driver's front preset, the arm low (the user, 2026-12-29; was the arm high, 0.5 cm at 158.5)
     left_cycle(elevator::preset(4, Goal::Neutral, true));
     left_cycle(elevator::preset(5, Goal::Neutral, true), 0.0); // note: the lift all the way down for the single pin it takes to red goal 2 (the user, 2026-12-29)
     alliance_goal_and_toggle();
@@ -252,23 +268,10 @@ void run() {
     score(free_pin_2);
     telemetry::mark(3011);
 
-    // Into the red right loader, as the PAS skills did, then two right loops on red goal 2.
-    wait_arm_forward();
-    drive_straight(4.0f, 600);
-    chassis.moveToPoint(118.3, 128.9, 1500, {.minSpeed = 1, .earlyExitRange = 1.5});
-    chassis.waitUntilDone();
-    wait_claw_low();
-    lift_to(config::elevator::kRestLiftCm);
-    pros::delay(150);
-    chassis.turnToHeading(-20, 900, {.minSpeed = 1, .earlyExitRange = 3});
-    chassis.moveToPose(135.3, 133, 0, 880); // claw on the red right loader (141.6, 133)
-    chassis.waitUntilDone();
-    chassis.pushUntilStopped(true, 45, 550);
-    pull_off_loader(kLoaderLiftDelayMs);
-    telemetry::mark(3012);
-
-    right_cycle(elevator::preset(4, Goal::Alliance, true));
-    right_cycle(elevator::preset(5, Goal::Alliance, true), false); // the last pin: no reload
+    // Cut for now (the user, 2026-12-29):
+    // right_loader();
+    // right_cycle(elevator::preset(4, Goal::Alliance, true));
+    // right_cycle(elevator::preset(5, Goal::Alliance, true), false); // the last pin: no reload
 }
 
 }

@@ -31,7 +31,7 @@ double to_cm(double motor_deg) {
 }
 
 /**
- * Caps a move's output at its power fraction above cfg::kHighSlowAboveCm, easing the cap in over the
+ * Caps a move's upward output at its power fraction above cfg::kHighSlowAboveCm, easing the cap in over the
  * cfg::kHighSlowRampCm below it. Manual power is never capped.
  */
 float high_slow_filter(float position, float output) {
@@ -46,7 +46,7 @@ float high_slow_filter(float position, float output) {
     }
     const double t = std::min(1.0, (cm - start) / cfg::kHighSlowRampCm);
     const float cap = 127.0f * static_cast<float>(1.0 - t * (1.0 - fraction));
-    return std::clamp(output, -cap, cap);
+    return std::min(output, cap);
 }
 
 control::SmartMotor motor(lift_motors,

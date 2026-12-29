@@ -76,10 +76,10 @@ inline constexpr std::uint32_t kHoldTimeMs = 1000;
 // Down power. kDownPower, full (2026-12-15, the user), for the zero, the preload slam and driver control's manual down.
 // kMoveDownPower caps the PID's height moves, autons' and driver presets' (2026-12-17, the user): lowered from 28-40
 // cm at 127 while the robot drove, the lift's landing stopped the vertical tracking wheel for 110-170 ms and odometry
-// lost 2-4 in (runs 540-542); at 89 before 2026-12-15 it lost about 1 in at most. 92 is 72.5% (was 89, 70%; the user,
-// 2026-12-29).
+// lost 2-4 in (runs 540-542); at 89 before 2026-12-15 it lost about 1 in at most. Full again (the user, 2026-12-29:
+// the lift runs on a chain now, so it needs no limit coming down); if odometry jumps as the lift lands, lower this first.
 inline constexpr int kDownPower = 127;
-inline constexpr int kMoveDownPower = 92;
+inline constexpr int kMoveDownPower = 127;
 // Lift heights are real heights: 0 is the bottom, the lift forced all the way down. No slack (the user, 2026-12-28: 17.8
 // for everything; the one reading at the bottom suggested 82 motor degrees of it, maybe a measuring error).
 inline constexpr double kSlackDeg = 0.0;
