@@ -65,7 +65,7 @@ void left_cycle(Pose pose, double grab_lift_cm = config::elevator::kRestLiftCm) 
  */
 void alliance_goal_and_toggle() {
     chassis.moveToPoint(116.5, 14, 900, {.forwards = false, .minSpeed = 90, .earlyExitRange = 2}); // back off the loader
-    after(300, [] { elevator::aim(elevator::preset(1, Goal::Alliance, true)); });
+    after(300, [] { elevator::aim({15.0, 36.0}); }); // front L1, note: the arm 2 deg nearer home than its preset, 38 (the user, 2026-12-29)
     chassis.moveToPoint(108.5, 32, 1200, {.minSpeed = 70, .earlyExitRange = 3}); // into the lane, note: 1.8 in off goal 1 and 3.7 off goal 4 in PointWeaver
     chassis.moveToPoint(108.5, 50, 900, {.minSpeed = 110, .earlyExitRange = 4});
     chassis.moveToPoint(118, 82, 1300, {.minSpeed = 70, .earlyExitRange = 4});
