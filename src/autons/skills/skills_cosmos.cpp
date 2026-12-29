@@ -43,13 +43,13 @@ void left_cycle(Pose pose) {
     elevator::open_claw();
     pros::delay(200);
     telemetry::mark(2003);
-    chassis.moveToPoint(121, 17, 1200, {.forwards = false, .minSpeed = 70, .earlyExitRange = 4});
+    chassis.moveToPoint(121, 17.5, 1200, {.forwards = false, .minSpeed = 70, .earlyExitRange = 4}); // note: 0.5 in +y (was 17; the user, 2026-12-29): the turn to the loader swings it toward -y
     chassis.waitUntil(10);
     elevator::home();
     chassis.turnToHeading(0, 700, {.minSpeed = 1, .earlyExitRange = 3});
     chassis.waitUntilDone();
     wait_claw_low();
-    chassis.moveToPoint(135.3, 12.75, 650); // claw on the red left loader
+    chassis.moveToPoint(135.3, 13.25, 650); // claw on the red left loader, note: 0.5 in +y (was 12.75; the user, 2026-12-29)
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 45, 550);
     pull_off_loader(kLoaderLiftDelayMs);
@@ -113,7 +113,7 @@ void run() {
     chassis.turnToHeading(0, 700, {.minSpeed = 1, .earlyExitRange = 3});
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
-    chassis.moveToPose(135.3, 13.75, 0, 950); // straight at the red left loader (141.6, 13.75)
+    chassis.moveToPose(135.3, 14.25, 0, 950); // straight at the red left loader (141.6, 13.75), note: 0.5 in +y (was 13.75; the user, 2026-12-29)
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 45, 550);
     pull_off_loader(kLoaderLiftDelayMs);
