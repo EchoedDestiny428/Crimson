@@ -91,7 +91,7 @@ void alliance_goal_and_toggle() {
     }
     telemetry::mark(3004);
     subsystems::side_toggle::flick(true); // the left, then the right (the user, 2026-12-29)
-    wait_until(subsystems::side_toggle::flick_done, 3200);
+    wait_until(subsystems::side_toggle::flick_done, 2000);
     telemetry::mark(3005);
 }
 
@@ -224,8 +224,8 @@ void run() {
     lift_to(config::elevator::kRestLiftCm);
     chassis.turnToPoint(120, 82, 1000);
     chassis.moveToPoint(120, 82, 1200, {.minSpeed = 30, .earlyExitRange = 2}); // note: 1200 (PAS 900): it comes from the toggle, 4 in further
-    chassis.moveClawTo(95.37, 94.92, [] { return claw_reach() + 3.45f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move
-    chassis.moveClawTo(95.37, 94.92, [] { return claw_reach() + 3.45f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.moveClawTo(96, 96, [] { return claw_reach() + 3.45f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move
+    chassis.moveClawTo(96, 96, [] { return claw_reach() + 3.45f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
