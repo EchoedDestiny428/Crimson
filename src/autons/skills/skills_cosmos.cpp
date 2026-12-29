@@ -179,7 +179,7 @@ void run() {
     telemetry::mark(1005);
 
     raise_for_wall_pin(34.5, 4.5); // note: the arm 2 deg over kWallPinArmDeg and the lift at 4.5 cm, not the 3 cm home (was 33.5 and 6; the user, 2026-12-29)
-    chassis.moveToPoint(135.5, 48, 650, {.minSpeed = 80, .earlyExitRange = 0.5}); // claw on wall pin 4 (141.8, 48)
+    chassis.moveToPoint(135.5, 48.15, 650, {.minSpeed = 80, .earlyExitRange = 0.5}); // claw on wall pin 4 (141.8, 48), note: aimed 0.15 in to its left (the user, 2026-12-29)
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 80, 350);
     elevator::close_claw();
