@@ -62,7 +62,7 @@ void left_cycle(Pose pose) {
  * Then wall pin 4, straight ahead: the match autons' ram (match_steps' ram_wall_pin, whose arm and claw are off for
  * route testing), the grab, straight back onto goal 1 and scored at L2 as Secondary does. Then a
  * swing off the goal to face the y = 0 wall, forward, a
- * turn to put its back to the flower at (120, 24), back through it, and straight into the near loader for a pin. Then left cycles,
+ * swing to put its back to the flower at (120, 24), back through it, and straight into the near loader for a pin. Then left cycles,
  * front scored at L3, L4 and L5; it ends holding the next pin at the loader. Marks 1001-1013, the cycles 2001-2004.
  */
 void run() {
@@ -104,10 +104,9 @@ void run() {
     chassis.swingToHeading(90, lemlib::DriveSide::RIGHT, 1200, {.direction = lemlib::AngularDirection::CW_CLOCKWISE}); // right side pinned, only the left drives: ends ~(132.8, 42.4) facing the y = 0 wall; its corner passes ~1.7 in off the red wall
     chassis.waitUntilDone();
     telemetry::mark(1010);
-    chassis.moveToPoint(134, 36, 800, {.minSpeed = 1, .earlyExitRange = 2.5}); // skills with donuts' spot before the flower at (120, 24)
+    chassis.moveToPoint(134, 28, 900, {.minSpeed = 1, .earlyExitRange = 1}); // note: x 134, not 136 (the user, 2026-12-29): from 136 the swing puts the front left corner 1.5 in into the red wall, from 134 it clears by 0.5
     chassis.waitUntilDone();
-    pros::delay(150);
-    chassis.turnToHeading(-40.6, 850, {.minSpeed = 1, .earlyExitRange = 3}); // its back to the flower
+    chassis.swingToHeading(-61, lemlib::DriveSide::RIGHT, 1200, {.direction = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE, .minSpeed = 1, .earlyExitRange = 3}); // right side pinned: ends ~(124, 30.5), its back to the flower at (120, 24), ~3 in off goal 1
     telemetry::mark(1011);
     chassis.moveToPoint(118.5, 15, 1250, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2.5}); // back through the flower, shoving it out of the way, as skills with donuts does
     chassis.waitUntilDone();
