@@ -27,7 +27,7 @@ bool nearly_on_goal_1() {
 /**
  * One left cycle, front scored (PointWeaver's "Skills front loops", 2026-12-28): from the red left loader with a pin,
  * back off it, swerve round onto x = 120 and straight up it, front onto goal 1 at -90, square, so the goal reset holds (the
- * user, 2026-12-28), with the arm and lift at `pose`, the last ~12 in at 25; opens the claw
+ * user, 2026-12-28), with the arm and lift at `pose`, the last ~12 in at 30; opens the claw
  * and backs away, homing once 10 in clear, then into the loader for the next pin, the lift at grab_lift_cm. Marks 2001-2004.
  */
 void left_cycle(Pose pose, double grab_lift_cm = config::elevator::kRestLiftCm) {
@@ -35,7 +35,7 @@ void left_cycle(Pose pose, double grab_lift_cm = config::elevator::kRestLiftCm) 
     after(300, [pose] { elevator::aim(pose); });
     chassis.moveToPoint(120, 31, 1200, {.minSpeed = 100, .earlyExitRange = 4}); // swerves round onto the x = 120 line, so it meets goal 1 square
     telemetry::mark(2001);
-    chassis.moveToPoint(120, 48, 1200, {.maxSpeed = 25, .minSpeed = 1, .earlyExitRange = 8}); // straight up x = 120, a slow ram (25 was 35; the user, 2026-12-29), note: aimed at the goal's centre, not just past contact: within 7.5 in of its target LemLib lifts the speed cap to 60; 1200 was 1900: stopped early, it sat out the rest (run 262)
+    chassis.moveToPoint(120, 48, 1200, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 8}); // straight up x = 120, a slow ram (30, was 25 and 35; the user, 2026-12-29), note: aimed at the goal's centre, not just past contact: within 7.5 in of its target LemLib lifts the speed cap to 60; 1200 was 1900: stopped early, it sat out the rest (run 262)
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 48, {.forwards = true, .distance = 7.5, .maxCorrection = 3}); // note: 7.5 worked out from the aligners (8.25 in ahead of the arm pivot, the back one 6.4 behind it and 7.17 from the centre), not measured
     telemetry::mark(2002);
@@ -70,7 +70,7 @@ void alliance_goal_and_toggle() {
     chassis.moveToPoint(108.5, 50, 900, {.minSpeed = 110, .earlyExitRange = 4});
     chassis.moveToPoint(118, 82, 1300, {.minSpeed = 70, .earlyExitRange = 4});
     telemetry::mark(3001);
-    chassis.moveToPoint(120, 96, 1200, {.maxSpeed = 25, .minSpeed = 1, .earlyExitRange = 8}); // red goal 2, a slow ram as the left loops
+    chassis.moveToPoint(120, 96, 1200, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 8}); // red goal 2, a slow ram as the left loops
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 96, {.forwards = true, .distance = 7.5, .maxCorrection = 3});
     telemetry::mark(3002);
