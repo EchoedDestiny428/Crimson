@@ -1,5 +1,8 @@
 #include "autons/skills/skills_steps.hpp"
+#include "util/angle.hpp"
+#include <algorithm>
 #include <cmath>
+#include <cstdint>
 
 namespace autons::skills::cosmos {
 
@@ -101,8 +104,16 @@ void run() {
     wait_claw_low();
     telemetry::mark(1009);
 
-    chassis.swingToHeading(90, lemlib::DriveSide::RIGHT, 1200, {.direction = lemlib::AngularDirection::CW_CLOCKWISE}); // right side pinned, only the left drives: ends ~(132.8, 42.4) facing the y = 0 wall; its corner passes ~1.7 in off the red wall
-    chassis.waitUntilDone();
+    // Off goal 1, turning clockwise to face the y = 0 wall: the left side drives, easing off toward 90 deg, and the right
+    // side slides back at -5. The -5 is only there to keep the right side slightly pinned, so the robot doesn't slide and
+    // hit the knocked over wall pins (the user, 2026-12-29; was a swing with the right side locked).
+    for (const std::uint32_t start = pros::millis(); pros::millis() - start < 1200; pros::delay(10)) {
+        const double left_deg = 90.0 - util::wrap_signed_degrees(chassis.getPose().theta);
+        if (left_deg < 5.0) {
+            break;
+        }
+        chassis.tank(static_cast<int>(std::clamp(left_deg * 3.0, 40.0, 127.0)), -5, true);
+    }
     telemetry::mark(1010);
     chassis.moveToPoint(132, 32, 900, {.minSpeed = 1, .earlyExitRange = 1}); // (132, 32), and straight into the swing (the user, 2026-12-29)
     chassis.swingToHeading(-82, lemlib::DriveSide::RIGHT, 1200, {.direction = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE, .minSpeed = 1, .earlyExitRange = 3}); // right side pinned, only the left drives, backwards: ends ~(121, 32), its back square on the flower at (120, 24)
