@@ -1,8 +1,5 @@
 #include "autons/skills/skills_steps.hpp"
-#include "util/angle.hpp"
-#include <algorithm>
 #include <cmath>
-#include <cstdint>
 
 namespace autons::skills::cosmos {
 
@@ -63,9 +60,9 @@ void left_cycle(Pose pose) {
  * The new skills (the user, 2026-12-28), so far goal 1: the preload, wall pin 4 and three left cycles. The preload: clamps it, backs straight onto the goal
  * and resets there, then the lift to 18 cm and the arm over to 316 deg, a 5 cm slam down onto the post, the score and home.
  * Then wall pin 4, straight ahead: the match autons' ram (match_steps' ram_wall_pin, whose arm and claw are off for
- * route testing), the grab, straight back onto goal 1 and scored at L2 as Secondary does. Then a
- * swing off the goal to face the y = 0 wall, forward, a
- * swing to put its back to the flower at (120, 24), back through it, and straight into the near loader for a pin. Then left cycles,
+ * route testing), the grab, straight back onto goal 1 and scored at L2 as Secondary does. Then a swing off the goal with
+ * the left side pinned, and backwards all the way: down between goal 1 and the red wall, through the flower at (120, 24)
+ * and to the near loader's line, then straight into the loader for a pin. Then left cycles,
  * front scored at L3, L4 and L5; it ends holding the next pin at the loader. Marks 1001-1013, the cycles 2001-2004.
  */
 void run() {
@@ -104,21 +101,12 @@ void run() {
     wait_claw_low();
     telemetry::mark(1009);
 
-    // Off goal 1, turning clockwise to face the y = 0 wall: the left side drives, easing off toward 90 deg, and the right
-    // side slides back at -5. The -5 is only there to keep the right side slightly pinned, so the robot doesn't slide and
-    // hit the knocked over wall pins (the user, 2026-12-29; was a swing with the right side locked).
-    for (const std::uint32_t start = pros::millis(); pros::millis() - start < 1200; pros::delay(10)) {
-        const double left_deg = 90.0 - util::wrap_signed_degrees(chassis.getPose().theta);
-        if (left_deg < 5.0) {
-            break;
-        }
-        chassis.tank(static_cast<int>(std::clamp(left_deg * 3.0, 40.0, 127.0)), -5, true);
-    }
+    chassis.swingToHeading(-90, lemlib::DriveSide::LEFT, 1200, {.direction = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE, .minSpeed = 1, .earlyExitRange = 3}); // off goal 1 with the left side pinned, so the front sweeps the empty wall pins out of the way (the user, 2026-12-29)
     telemetry::mark(1010);
-    chassis.moveToPoint(132, 32, 900, {.minSpeed = 1, .earlyExitRange = 1}); // (132, 32), and straight into the swing (the user, 2026-12-29)
-    chassis.swingToHeading(-82, lemlib::DriveSide::RIGHT, 1200, {.direction = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE, .minSpeed = 1, .earlyExitRange = 3}); // right side pinned, only the left drives, backwards: ends ~(121, 32), its back square on the flower at (120, 24)
+    chassis.moveToPoint(134.5, 47, 900, {.forwards = false, .minSpeed = 40, .earlyExitRange = 7}); // back down the channel between goal 1 and the red wall (its middle is 133.25), without stopping
+    chassis.moveToPoint(133.5, 32, 900, {.forwards = false, .minSpeed = 40, .earlyExitRange = 4}); // clear of goal 1
     telemetry::mark(1011);
-    chassis.moveToPoint(118.5, 15, 1250, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2.5}); // back through the flower, shoving it out of the way, as skills with donuts does
+    chassis.moveToPoint(118.5, 15, 1250, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2.5}); // on back through the flower at (120, 24), shoving it out of the way
     chassis.waitUntilDone();
     pros::delay(150);
     telemetry::mark(1012);
