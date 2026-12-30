@@ -257,13 +257,13 @@ void run() {
     alliance_goal_and_toggle();
 
     // Both free pins back scored on red goal 2, as the PAS skills did (skills_no_donut_transition; the user, 2026-12-29).
-    // The first with 7 in of claw reach, aimed at the pin's exact spot (its position is within ~0.5 in there, runs 403-420; offsets of 2-5 in made it miss), the second with 9.25 in (10.5 stopped 1.25 in short; 2026-12-30), aimed 1.5 in +y of its own (the user, 2026-12-30).
+    // The first with 6 in of claw reach (was 7, 1 in short), aimed at the pin's exact spot (its position is within ~0.5 in there, runs 403-420; offsets of 2-5 in made it miss), the second with 9.25 in (10.5 stopped 1.25 in short; 2026-12-30), aimed 1.5 in +y of its own (the user, 2026-12-30).
     // The first, (96, 96), at L2: to (108, 82), a turn to face it, and one drive in.
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
     chassis.moveToPoint(108, 82, 1100); // line up, all but stopped there (the user, 2026-12-30), note: was (96, 85), straight below the pin, too long a way round; without stopping it slid ~4 in on (runs 412-420)
     chassis.turnToPoint(96, 96, 500, {.minSpeed = 1, .earlyExitRange = 2});
-    chassis.moveClawTo(96, 96, [] { return claw_reach() + 1.75f; }, 1100, {.maxSpeed = 50}); // ~11 in, all but stopped before the claw closes, note: at 60 from further out it closed still doing 6-17 in/s, 2-3 in too deep (runs 406-420)
+    chassis.moveClawTo(96, 96, [] { return claw_reach() + 0.75f; }, 1100, {.maxSpeed = 50}); // ~11 in, all but stopped before the claw closes, note: at 60 from further out it closed still doing 6-17 in/s, 2-3 in too deep (runs 406-420)
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
