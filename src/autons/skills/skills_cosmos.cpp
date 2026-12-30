@@ -29,9 +29,9 @@ bool nearly_on_goal_1() {
  * One left cycle, front scored (PointWeaver's "Skills front loops", 2026-12-28): from the red left loader with a pin,
  * back off it, swerve round onto x = 120 and straight up it, front onto goal 1 at -90, square, so the goal reset holds (the
  * user, 2026-12-28), with the arm and lift at `pose`, the last ~12 in at ram_speed; slams it down, opens the claw
- * and backs away, homing once 10 in clear, then into the loader for the next pin, the lift at grab_lift_cm. Marks 2001-2004.
+ * and backs away, homing once 10 in clear, then into the loader for the next pin, the lift at grab_lift_cm and the claw aimed at loader_y. Marks 2001-2004.
  */
-void left_cycle(Pose pose, double grab_lift_cm = 5.0, float ram_speed = 37) {
+void left_cycle(Pose pose, double grab_lift_cm = 5.0, float ram_speed = 37, float loader_y = 14.25f) {
     chassis.moveToPoint(116, 17, 900, {.forwards = false, .minSpeed = 90, .earlyExitRange = 4}); // back off the loader, note: 2 in further (was 118; the user, 2026-12-28: the turn moves it to the right)
     after(300, [pose] { elevator::aim(pose); });
     chassis.moveToPoint(120, 31, 1200, {.minSpeed = 100, .earlyExitRange = 3.25}); // swerves round onto the x = 120 line, so it meets goal 1 square, note: exits 3.25 in out (was 4; the user, 2026-12-29: slow down 0.75 in later)
@@ -41,7 +41,7 @@ void left_cycle(Pose pose, double grab_lift_cm = 5.0, float ram_speed = 37) {
     chassis.setPoseFromGoal(120, 48, {.forwards = true, .distance = 7.5, .maxCorrection = 3}); // note: 7.5 worked out from the aligners (8.25 in ahead of the arm pivot, the back one 6.4 behind it and 7.17 from the centre), not measured
     telemetry::mark(2002);
     wait_until(arrived, 1500);
-    slam_preload(5.0); // 5 cm down at full power, as the driver's on the neutral goal (the user, 2026-12-30; it only opened the claw)
+    slam_preload(9.0); // 9 cm down (was 5) at full power, as the driver's on the neutral goal (the user, 2026-12-30; it only opened the claw)
     score({.drop_ms = 200, .wait_ready = false, .stay = true});
     telemetry::mark(2003);
     chassis.moveToPoint(121, 20, 1200, {.forwards = false, .minSpeed = 70, .earlyExitRange = 4}); // note: y 20 (was 17 to 19; the user, 2026-12-29): the turn to the loader swings it toward -y
@@ -51,7 +51,7 @@ void left_cycle(Pose pose, double grab_lift_cm = 5.0, float ram_speed = 37) {
     chassis.waitUntilDone();
     wait_claw_low();
     lift_to(grab_lift_cm);
-    chassis.moveToPoint(135.3, 14.25, 650); // claw on the red left loader, note: 0.5 in +y (was 12.75; the user, 2026-12-29)
+    chassis.moveToPoint(135.3, loader_y, 650); // claw on the red left loader, note: 0.5 in +y (was 12.75; the user, 2026-12-29)
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 45, 550);
     pull_off_loader(kLoaderLiftDelayMs);
@@ -176,7 +176,7 @@ void run() {
     telemetry::mark(1002);
     wait_until(preload_ready, 2500);
     telemetry::mark(1003);
-    slam_preload(7.0); // 7 cm down (was 5; the user, 2026-12-30), not until it stalls
+    slam_preload(11.0); // 11 cm down (was 7, and 5 before; the user, 2026-12-30), not until it stalls
     score({.drop_ms = 200, .wait_ready = false});
     telemetry::mark(1004);
     wait_until([] { return elevator::pose().arm_deg < 50.0; }, 1200); // not all the way home, note: 50, not straight up: leaving then, the arm came down on the wall pin (the user, 2026-12-30)
@@ -196,7 +196,7 @@ void run() {
     chassis.setPoseFromGoal(120, 48, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(1007);
     wait_until([] { return elevator::target().arm_deg > 300.0 && arrived(); }, 1500);
-    slam_preload(7.0); // 7 cm down as the preload, instead of 100 ms for the arm to settle (the user, 2026-12-30), note: a set depth: until it stalls, it goes to the bottom (runs 349-355)
+    slam_preload(11.0); // 11 cm down as the preload (was 7), instead of 100 ms for the arm to settle (the user, 2026-12-30), note: a set depth: until it stalls, it goes to the bottom (runs 349-355)
     score({.drop_ms = 200, .wait_ready = false});
     telemetry::mark(1008);
     wait_arm_forward(); // not all the way home: the arm comes down on the swing (the user, 2026-12-30)
@@ -222,7 +222,7 @@ void run() {
 
     left_cycle(elevator::preset(3, Goal::Neutral, true), 5.0, 45); // L3, note: rams at 45, its lift and arm are ready 1 s before the goal (runs 328-348); the driver's front preset, the arm low (the user, 2026-12-29; was the arm high, 0.5 cm at 158.5)
     left_cycle(elevator::preset(4, Goal::Neutral, true));
-    left_cycle(elevator::preset(5, Goal::Neutral, true), 1.0); // note: the lift at 1 cm (was 0) for the single pin it takes to red goal 2 (the user, 2026-12-29)
+    left_cycle(elevator::preset(5, Goal::Neutral, true), 1.0, 37, 15.25f); // note: the lift at 1 cm (was 0) for the single pin it takes to red goal 2 (the user, 2026-12-29), aimed 1 in further left, +y (the user, 2026-12-30)
     alliance_goal_and_toggle();
 
     // Both free pins back scored on red goal 2, as the PAS skills did (skills_no_donut_transition; the user, 2026-12-29).
@@ -247,7 +247,7 @@ void run() {
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .pushPower = 60}); // note: 60, not the usual 40 (stronger, not longer; the user, 2026-12-30): when it misses the aligner it slides round into it, and only then is it seated; at 40 it was still sliding at the timeout and the reset was skipped (runs 349-355)
     telemetry::mark(3007);
     wait_until([] { return elevator::target().arm_deg > 300.0 && arrived(); }, 1500);
-    slam_preload(5.0); // 5 cm down at full power (the user, 2026-12-30)
+    slam_preload(9.0); // 9 cm down (was 5) at full power (the user, 2026-12-30)
     Score free_pin_1 = kSkillsLoopScore;
     free_pin_1.wait_ready = false;
     score(free_pin_1);
@@ -275,7 +275,7 @@ void run() {
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .pushPower = 60}); // note: 60, not the usual 40 (stronger, not longer; the user, 2026-12-30): when it misses the aligner it slides round into it, and only then is it seated; at 40 it was still sliding at the timeout and the reset was skipped (runs 349-355)
     telemetry::mark(3010);
     wait_until([] { return elevator::target().arm_deg > 300.0 && arrived(); }, 2500); // note: over 300, as the arm also counts as arrived while it waits at vertical
-    slam_preload(5.0); // 5 cm down at full power, instead of 200 ms for the arm to settle (the user, 2026-12-30; was 3, too little to see)
+    slam_preload(9.0); // 9 cm down (was 5) at full power, instead of 200 ms for the arm to settle (the user, 2026-12-30; was 3, too little to see)
     Score free_pin_2 = kSkillsLoopScore;
     free_pin_2.wait_ready = false;
     score(free_pin_2);

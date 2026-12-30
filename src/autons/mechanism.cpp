@@ -40,6 +40,7 @@ constexpr std::uint32_t kDropBeforeEndMs = 20;
 constexpr std::uint32_t kSlamMaxMs = 1000;
 constexpr double kSlamStillCm = 0.1;
 constexpr std::uint32_t kSlamStallMs = 100;
+constexpr std::uint32_t kSlamMinMs = 150;
 constexpr std::uint32_t kPollMs = 10;
 
 std::atomic<bool> slamming{false};
@@ -426,8 +427,8 @@ bool preload_ready() {
 
 /**
  * Starts the preload slam in the background and returns at once: the lift driven down at its down power
- * (config::elevator::lift::kDownPower) until it stalls (moving under kSlamStillCm for kSlamStallMs, kSlamMaxMs at
- * most), which with this stringing forces it down onto the post, then held there. With drop_cm, also done once it is
+ * (config::elevator::lift::kDownPower) until it stalls (moving under kSlamStillCm for kSlamStallMs, not
+ * checked for the first kSlamMinMs as it takes ~70 ms to get going, kSlamMaxMs at most), which with this stringing forces it down onto the post, then held there. With drop_cm, also done once it is
  * drop_cm below its target, at the same full power all the way as the driver's slam (the user, 2026-12-30; it was a
  * height move, which slowed down and counted as there 1.5 cm early); a stall slam meeting nothing goes to the bottom
  * (the user, 2026-12-18). score() waits for it to finish before the claw opens.
@@ -437,13 +438,13 @@ void slam_preload(double drop_cm) {
     const double floor_cm = drop_cm > 0.0 ? elevator::target().lift_cm - drop_cm : -HUGE_VAL;
     elevator::set_lift_power(-config::elevator::lift::kDownPower);
     elevator::when(
-        [floor_cm, still_cm = elevator::pose().lift_cm, still_since = pros::millis()]() mutable {
+        [floor_cm, still_cm = elevator::pose().lift_cm, start = pros::millis(), still_since = pros::millis()]() mutable {
             const std::uint32_t now = pros::millis();
             const double lift_cm = elevator::pose().lift_cm;
             if (lift_cm <= floor_cm) {
                 return true;
             }
-            if (std::fabs(lift_cm - still_cm) >= kSlamStillCm) {
+            if (std::fabs(lift_cm - still_cm) >= kSlamStillCm || now - start < kSlamMinMs) {
                 still_cm = lift_cm;
                 still_since = now;
                 return false;
