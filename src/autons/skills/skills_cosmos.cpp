@@ -221,16 +221,17 @@ void run() {
     telemetry::mark(1012);
     chassis.turnToHeading(10, 700, {.minSpeed = 1, .earlyExitRange = 3});
     wait_claw_low();
-    lift_to(5.0); // note: 5 cm at the loader, as the left loops (was the 3 cm home; the user, 2026-12-29)
+    lift_to(1.0); // note: 1 cm for the single pin, as loop 3, while the left loops are cut; back to 5.0 with them (the user, 2026-12-30)
     chassis.moveToPose(135.3, 14.25, 0, 1450); // straight at the red left loader (141.6, 13.75), note: every left loading point 1 in further +y (the user, 2026-12-30)
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 45, 550);
     pull_off_loader(kLoaderLiftDelayMs);
     telemetry::mark(1013);
 
-    left_cycle(elevator::preset(3, Goal::Neutral, true), 5.0, 45); // L3, note: rams at 45, its lift and arm are ready 1 s before the goal (runs 328-348); the driver's front preset, the arm low (the user, 2026-12-29; was the arm high, 0.5 cm at 158.5)
-    left_cycle(elevator::preset(4, Goal::Neutral, true));
-    left_cycle(elevator::preset(5, Goal::Neutral, true), 1.0, 37, 15.25f); // note: the lift at 1 cm (was 0) for the single pin it takes to red goal 2 (the user, 2026-12-29), aimed 1 in further left, +y (the user, 2026-12-30)
+    // Left loops cut for now, for quicker tests: the first loader pin goes straight to red goal 2 (the user, 2026-12-30).
+    // left_cycle(elevator::preset(3, Goal::Neutral, true), 5.0, 45); // L3, note: rams at 45, its lift and arm are ready 1 s before the goal (runs 328-348); the driver's front preset, the arm low (the user, 2026-12-29; was the arm high, 0.5 cm at 158.5)
+    // left_cycle(elevator::preset(4, Goal::Neutral, true));
+    // left_cycle(elevator::preset(5, Goal::Neutral, true), 1.0, 37, 15.25f); // note: the lift at 1 cm (was 0) for the single pin it takes to red goal 2 (the user, 2026-12-29), aimed 1 in further left, +y (the user, 2026-12-30)
     alliance_goal_and_toggle();
 
     // Both free pins back scored on red goal 2, as the PAS skills did (skills_no_donut_transition; the user, 2026-12-29).
