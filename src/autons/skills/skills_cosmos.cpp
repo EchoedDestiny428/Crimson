@@ -80,9 +80,9 @@ void alliance_goal_and_toggle() {
     score({.drop_ms = 200, .wait_ready = false, .stay = true});
     telemetry::mark(3003);
 
-    chassis.moveToPoint(120, 81, 800, {.forwards = false, .minSpeed = 1, .earlyExitRange = 1.5}); // back off the goal
-    chassis.turnToHeading(180, 900, {.direction = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE, .minSpeed = 1, .earlyExitRange = 3}); // its back to the red wall, note: in place, not a swing: a swing can't end at y 80 without clipping the goal
-    chassis.moveToPoint(140, 80, 800, {.forwards = false, .minSpeed = 90}); // straight back into the wall, y 80 so the left toggle is on the bar (y 59-85), the right one needn't be (the user, 2026-12-30; was y 74), note: the wall cup at y 88 overlaps its corner by ~2 in. The push finishes it, so the toggle turns once it has stopped on the wall
+    chassis.moveToPoint(120, 82, 800, {.forwards = false, .minSpeed = 1, .earlyExitRange = 1.5}); // back off the goal
+    chassis.turnToHeading(160, 900, {.direction = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE, .minSpeed = 1, .earlyExitRange = 3}); // its back to the wall spot, note: in place at y 82, as there's no room to turn level with y 85 beside the goal
+    chassis.moveToPoint(140, 85, 800, {.forwards = false, .minSpeed = 90}); // back into the wall at y 85, so the left toggle is on the bar (y 59-85), the right one is gone (the user, 2026-12-30; was y 80), note: it straightens on the way, ~5 deg off at the wall; the wall cup at y 88 is behind it. The push finishes it, so the toggle turns once it has stopped on the wall
     elevator::home();
     chassis.waitUntilDone();
     // Pushes until it has stopped on the wall, then flicks (the user, 2026-12-29): under 3 in/s for 60 ms, note: 700 at most
@@ -224,7 +224,7 @@ void run() {
     alliance_goal_and_toggle();
 
     // Both free pins back scored on red goal 2, as the PAS skills did (skills_no_donut_transition; the user, 2026-12-29).
-    // Both with 6.5 in of claw reach, the first aimed at the pin's exact spot, the second 1 in +y of it (the user, 2026-12-30).
+    // Both with 6.5 in of claw reach, the first aimed at the pin's exact spot, the second 0.75 in +y of it (the user, 2026-12-30).
     // The first, (96, 96), at L2: lined up from (120, 82), facing it before the drive in.
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
@@ -254,9 +254,9 @@ void run() {
     lift_to(config::elevator::kRestLiftCm);
     chassis.turnToPoint(105, 108, 1000);
     chassis.moveToPoint(105, 108, 900, {.minSpeed = 30, .earlyExitRange = 2});
-    chassis.turnToPoint(120, 121, 600);
-    chassis.moveClawTo(120, 121, [] { return claw_reach() + 1.25f + 5.0f; }, 1500);
-    chassis.moveClawTo(120, 121, [] { return claw_reach() + 1.25f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.turnToPoint(120, 120.75, 600);
+    chassis.moveClawTo(120, 120.75, [] { return claw_reach() + 1.25f + 5.0f; }, 1500);
+    chassis.moveClawTo(120, 120.75, [] { return claw_reach() + 1.25f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });

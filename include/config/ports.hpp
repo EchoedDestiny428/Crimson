@@ -26,7 +26,7 @@ inline constexpr std::int8_t kArm = 14; // chagned
 
 // One 5.5 W motor per side, spun together. Negate one to reverse which way that side spins.
 // Port 9, not reversed (was 2).
-inline constexpr std::int8_t kSideToggleLeft = 3; // rewired 2026-12-30 (was 9)
+inline constexpr std::int8_t kSideToggleLeft = -3; // rewired 2026-12-30 (was 9), reversed: it spun the wrong way
 inline constexpr std::int8_t kSideToggleRight = -9; // rewired 2026-12-30 (was -3)
 
 // ADI port of the claw's piston.
