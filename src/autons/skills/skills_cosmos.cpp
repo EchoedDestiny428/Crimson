@@ -260,13 +260,13 @@ void run() {
     alliance_goal_and_toggle();
 
     // Both free pins back scored on red goal 2, as the PAS skills did (skills_no_donut_transition; the user, 2026-12-29).
-    // The first with 7 in of claw reach, aimed at the pin's exact spot (its position is within ~0.5 in there, runs 403-420; offsets of 2-5 in made it miss), the second with 10.5 in, so it stops sooner (5 went 3 in too far, 8 went 1, 9 went 1.5; 2026-12-30), aimed 1.5 in +y of its own (the user, 2026-12-30).
+    // The first with 7 in of claw reach, aimed 1 in to -x of the pin's spot (its position is within ~0.5 in there, runs 403-420; offsets of 2-5 in made it miss), the second with 9.25 in (10.5 stopped 1.25 in short; 2026-12-30), aimed 1.5 in +y of its own (the user, 2026-12-30).
     // The first, (96, 96), at L2: to (112, 82), a turn to face it, and one drive in.
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
-    chassis.moveToPoint(112, 82, 1500); // line up and stop there, note: from x 104 without stopping it slid on to 98 and came in at -117, not -145 (runs 412-420)
-    chassis.turnToPoint(96, 96, 700);
-    chassis.moveClawTo(96, 96, [] { return claw_reach() + 1.75f; }, 1800, {.maxSpeed = 40}); // one drive, stopping before the claw closes, note: at 60 it closed still doing 6-17 in/s, 2-3 in too deep (runs 406-420)
+    chassis.moveToPoint(112, 82, 1000); // line up, all but stopped there, note: 1000 ms (was 1500), the last of it was only settling; from x 104 without stopping it slid on to 98 and came in at -117, not -145 (runs 412-420)
+    chassis.turnToPoint(95, 96, 500, {.minSpeed = 1, .earlyExitRange = 2});
+    chassis.moveClawTo(95, 96, [] { return claw_reach() + 1.75f; }, 1100, {.maxSpeed = 50}); // one drive, all but stopped before the claw closes, note: 1100 ms (was 1800) at 50 (was 40), it was slow (the user, 2026-12-30); at 60 it closed still doing 6-17 in/s, 2-3 in too deep (runs 406-420)
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
@@ -294,7 +294,7 @@ void run() {
     chassis.turnToPoint(105, 108, 1000);
     chassis.moveToPoint(105, 108, 900, {.minSpeed = 30, .earlyExitRange = 2});
     chassis.turnToPoint(120, 121.5, 600);
-    chassis.moveClawTo(120, 121.5, [] { return claw_reach() + 5.25f; }, 1800, {.maxSpeed = 60, .minSpeed = 1, .earlyExitRange = 0.5}); // one drive, as the first
+    chassis.moveClawTo(120, 121.5, [] { return claw_reach() + 4.0f; }, 1800, {.maxSpeed = 60, .minSpeed = 1, .earlyExitRange = 0.5}); // one drive, as the first
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
