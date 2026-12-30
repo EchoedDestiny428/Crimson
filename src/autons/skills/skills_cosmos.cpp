@@ -86,7 +86,9 @@ void alliance_goal_and_toggle() {
     after(kLowAimFinishMs, [] { elevator::aim({7.49, 322.0}); }); // L1, note: the arm 7 deg further down than its back preset, 315 (was 318; Victor, 2026-12-30)
     chassis.moveToPoint(120, 96, 3000, {.forwards = false, .maxSpeed = 60, .minSpeed = 1, .earlyExitRange = 9}); // red goal 2, the push seats it, note: at its centre again (the user, 2026-12-30), it was biased up to 4.5 in to -x while the lane was at other points; 60 (was 50; the user, 2026-12-30)
     chassis.waitUntilDone();
-    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .maxCorrection = 12, .pushPower = 60, .pushTimeout = 900}); // note: up to 12 in (was 10), it almost always aligns here (the user, 2026-12-30); 900 ms (was 500), as it was still sliding round into the aligner at 500 and the reset was skipped (runs 374-382), it ends as soon as the robot stops
+    chassis.tank(-60, -60, true); // pinned on the goal 250 ms before the reset reads it, and held at 40 after it, so it can't bounce away (the user, 2026-12-30)
+    pros::delay(250);
+    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .maxCorrection = 12, .pushPower = 60, .pushTimeout = 900, .holdPower = 40}); // note: up to 12 in (was 10), it almost always aligns here (the user, 2026-12-30); 900 ms (was 500), as it was still sliding round into the aligner at 500 and the reset was skipped (runs 374-382), it ends as soon as the robot stops
     telemetry::mark(3002);
     wait_until([] { return elevator::target().arm_deg > 300.0 && arrived(); }, 1500);
     // Slams harder than slam_preload(), which let go 0.1 s after the lift hit the bottom (runs 395-398): full power down all the
@@ -275,7 +277,9 @@ void run() {
     chassis.waitUntil(5);
     finish_held_aim(2, Goal::Alliance);
     chassis.waitUntilDone();
-    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .pushPower = 60}); // note: 60, not the usual 40 (stronger, not longer; the user, 2026-12-30): when it misses the aligner it slides round into it, and only then is it seated; at 40 it was still sliding at the timeout and the reset was skipped (runs 349-355)
+    chassis.tank(-60, -60, true); // pinned before, during and after the reset, as the single pin's
+    pros::delay(250);
+    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .pushPower = 60, .holdPower = 40}); // note: 60, not the usual 40 (stronger, not longer; the user, 2026-12-30): when it misses the aligner it slides round into it, and only then is it seated; at 40 it was still sliding at the timeout and the reset was skipped (runs 349-355)
     telemetry::mark(3007);
     wait_until([] { return elevator::target().arm_deg > 300.0 && arrived(); }, 1500);
     slam_preload(9.0); // 9 cm down (was 5) at full power (the user, 2026-12-30)
@@ -302,7 +306,9 @@ void run() {
     elevator::aim({33.95, 313.0}, kLiftFirstSwing); // L3, note: 5 cm lower and 2 deg nearer vertical than its back preset, 38.95 at 315 (the user, 2026-12-30)
     chassis.moveToPoint(120, 96, 1300, {.forwards = false, .maxSpeed = 35, .minSpeed = 1, .earlyExitRange = 9});
     chassis.waitUntilDone();
-    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .pushPower = 60}); // note: 60, not the usual 40 (stronger, not longer; the user, 2026-12-30): when it misses the aligner it slides round into it, and only then is it seated; at 40 it was still sliding at the timeout and the reset was skipped (runs 349-355)
+    chassis.tank(-60, -60, true); // pinned before, during and after the reset, as the single pin's
+    pros::delay(250);
+    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .pushPower = 60, .holdPower = 40}); // note: 60, not the usual 40 (stronger, not longer; the user, 2026-12-30): when it misses the aligner it slides round into it, and only then is it seated; at 40 it was still sliding at the timeout and the reset was skipped (runs 349-355)
     telemetry::mark(3010);
     wait_until([] { return elevator::target().arm_deg > 300.0 && arrived(); }, 2500); // note: over 300, as the arm also counts as arrived while it waits at vertical
     slam_preload(9.0); // 9 cm down (was 5) at full power, instead of 200 ms for the arm to settle (the user, 2026-12-30; was 3, too little to see)
