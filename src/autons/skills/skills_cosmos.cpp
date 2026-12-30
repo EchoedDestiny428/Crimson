@@ -152,7 +152,7 @@ void right_cycle(Pose pose, bool last = false) {
     chassis.waitUntilDone();
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
-    chassis.moveToPoint(135.3, 133, 650); // claw on the red right loader (141.6, 133)
+    chassis.moveToPoint(135.3, 132, 650); // claw on the red right loader (141.6, 133), note: y 132, for the single pin and the end of the run (was 133, as the first entry still is; the user, 2026-12-30)
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 45, 550);
     if (!last) {
@@ -234,13 +234,13 @@ void run() {
     alliance_goal_and_toggle();
 
     // Both free pins back scored on red goal 2, as the PAS skills did (skills_no_donut_transition; the user, 2026-12-29).
-    // The first with 7 in of claw reach, aimed 4 in to -x of the pin's spot, (96, 96), the second with 8 in, so it stops sooner (5 went 3 in too far; 2026-12-30), aimed 1.5 in +y of its own (the user, 2026-12-30).
+    // The first with 7 in of claw reach, aimed 5 in to -x of the pin's spot, (96, 96), the second with 9 in, so it stops sooner (5 went 3 in too far, 8 went 1; 2026-12-30), aimed 1.5 in +y of its own (the user, 2026-12-30).
     // The first, (96, 96), at L2: to (108, 82), a turn to face it, and one drive in.
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
     chassis.moveToPoint(108, 82, 1500, {.minSpeed = 1, .earlyExitRange = 1}); // line up, clear of the wall before it turns, note: x 108, nearer the pin (was 120, as PAS, then 112; the user, 2026-12-30); 1500 (was 1200) for the 12 in more
-    chassis.turnToPoint(92, 96, 700);
-    chassis.moveClawTo(92, 96, [] { return claw_reach() + 1.75f; }, 1800, {.maxSpeed = 60, .minSpeed = 1, .earlyExitRange = 0.5}); // one drive, it steers the claw onto the spot itself (2026-12-30), note: was two drives with an extra turn between them
+    chassis.turnToPoint(91, 96, 700);
+    chassis.moveClawTo(91, 96, [] { return claw_reach() + 1.75f; }, 1800, {.maxSpeed = 60, .minSpeed = 1, .earlyExitRange = 0.5}); // one drive, it steers the claw onto the spot itself (2026-12-30), note: was two drives with an extra turn between them
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
@@ -268,7 +268,7 @@ void run() {
     chassis.turnToPoint(105, 108, 1000);
     chassis.moveToPoint(105, 108, 900, {.minSpeed = 30, .earlyExitRange = 2});
     chassis.turnToPoint(120, 121.5, 600);
-    chassis.moveClawTo(120, 121.5, [] { return claw_reach() + 2.75f; }, 1800, {.maxSpeed = 60, .minSpeed = 1, .earlyExitRange = 0.5}); // one drive, as the first
+    chassis.moveClawTo(120, 121.5, [] { return claw_reach() + 3.75f; }, 1800, {.maxSpeed = 60, .minSpeed = 1, .earlyExitRange = 0.5}); // one drive, as the first
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
