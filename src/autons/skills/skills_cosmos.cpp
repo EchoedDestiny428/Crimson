@@ -72,7 +72,7 @@ void alliance_goal_and_toggle() {
     telemetry::mark(3001);
     chassis.moveToPoint(120, 96, 1200, {.maxSpeed = 60, .minSpeed = 1, .earlyExitRange = 12}); // red goal 2, faster than the left loops' ram, the lift is low (60, was 32; the user, 2026-12-30), note: ends 4 in sooner than theirs and the reset's push seats it: odometry's y reads short here, so it pressed on the goal until the timeout (run 347; 10 still hung, the user, 2026-12-30)
     chassis.waitUntilDone();
-    chassis.setPoseFromGoal(120, 96, {.forwards = true, .distance = 7.5, .maxCorrection = 3, .pushPower = 60, .pushTimeout = 800});
+    chassis.setPoseFromGoal(120, 96, {.forwards = true, .distance = 7.5, .maxCorrection = 3, .pushPower = 60});
     telemetry::mark(3002);
     wait_until(arrived, 1500);
     slam_preload(); // down until it stalls, as the driver's front L1 on the alliance goal
@@ -242,7 +242,7 @@ void run() {
     chassis.moveToPoint(120, 96, 1300, {.forwards = false, .maxSpeed = 35, .minSpeed = 1, .earlyExitRange = 9}); // the last 12 in into the stack at 35, note: 1300 ms (PAS 750): it ran out ~3.5 in short and the reset was skipped in 3 of 12 runs (328-348); the push seats it
     finish_held_aim(2, Goal::Alliance);
     chassis.waitUntilDone();
-    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .pushPower = 60, .pushTimeout = 1200}); // note: 60 for up to 1.2 s (40, 0.5 s): when it misses the aligner it slides round into it, and only then is it seated (the user, 2026-12-30); cut short, the reset was skipped (runs 349-355)
+    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .pushPower = 60}); // note: 60, not the usual 40 (stronger, not longer; the user, 2026-12-30): when it misses the aligner it slides round into it, and only then is it seated; at 40 it was still sliding at the timeout and the reset was skipped (runs 349-355)
     telemetry::mark(3007);
     score(kSkillsLoopScore);
     telemetry::mark(3008);
@@ -266,7 +266,7 @@ void run() {
     aim_score(3, Goal::Alliance);
     chassis.moveToPoint(120, 96, 1300, {.forwards = false, .maxSpeed = 35, .minSpeed = 1, .earlyExitRange = 9});
     chassis.waitUntilDone();
-    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .pushPower = 60, .pushTimeout = 1200}); // note: 60 for up to 1.2 s (40, 0.5 s): when it misses the aligner it slides round into it, and only then is it seated (the user, 2026-12-30); cut short, the reset was skipped (runs 349-355)
+    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .pushPower = 60}); // note: 60, not the usual 40 (stronger, not longer; the user, 2026-12-30): when it misses the aligner it slides round into it, and only then is it seated; at 40 it was still sliding at the timeout and the reset was skipped (runs 349-355)
     telemetry::mark(3010);
     Score free_pin_2 = kSkillsLoopScore;
     free_pin_2.settle_ms = 200;
