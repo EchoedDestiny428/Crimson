@@ -237,13 +237,13 @@ void run() {
     alliance_goal_and_toggle();
 
     // Both free pins back scored on red goal 2, as the PAS skills did (skills_no_donut_transition; the user, 2026-12-29).
-    // The first with 10.25 in of claw reach (was 7, 8, then 8.75: too deep), aimed 3.5 in to -x of the pin's spot, (96, 96), the second with 10.5 in, so it stops sooner (5 went 3 in too far, 8 went 1, 9 went 1.5; 2026-12-30), aimed 1.5 in +y of its own (the user, 2026-12-30).
-    // The first, (96, 96), at L2: to (104, 82), a turn to face it, and one drive in.
+    // The first with 7 in of claw reach, aimed at the pin's exact spot (its position is within ~0.5 in there, runs 403-420; offsets of 2-5 in made it miss), the second with 10.5 in, so it stops sooner (5 went 3 in too far, 8 went 1, 9 went 1.5; 2026-12-30), aimed 1.5 in +y of its own (the user, 2026-12-30).
+    // The first, (96, 96), at L2: to (112, 82), a turn to face it, and one drive in.
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
-    chassis.moveToPoint(104, 82, 1500, {.minSpeed = 1, .earlyExitRange = 1}); // line up, clear of the wall before it turns, note: x 104, nearer the pin (was 120, as PAS, then 112 and 108; the user, 2026-12-30); 1500 (was 1200) for the 16 in more
-    chassis.turnToPoint(92.5, 96, 700);
-    chassis.moveClawTo(92.5, 96, [] { return claw_reach() + 5.0f; }, 1800, {.maxSpeed = 60, .minSpeed = 1, .earlyExitRange = 0.5}); // one drive, it steers the claw onto the spot itself (2026-12-30), note: was two drives with an extra turn between them
+    chassis.moveToPoint(112, 82, 1500); // line up and stop there, note: from x 104 without stopping it slid on to 98 and came in at -117, not -145 (runs 412-420)
+    chassis.turnToPoint(96, 96, 700);
+    chassis.moveClawTo(96, 96, [] { return claw_reach() + 1.75f; }, 1800, {.maxSpeed = 40}); // one drive, stopping before the claw closes, note: at 60 it closed still doing 6-17 in/s, 2-3 in too deep (runs 406-420)
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
