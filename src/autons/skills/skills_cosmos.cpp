@@ -236,10 +236,10 @@ void run() {
 
     // Both free pins back scored on red goal 2, as the PAS skills did (skills_no_donut_transition; the user, 2026-12-29).
     // The first with 7 in of claw reach, aimed 4 in to -x of the pin's spot, (96, 96), the second with 8 in, so it stops sooner (5 went 3 in too far; 2026-12-30), aimed 1.5 in +y of its own (the user, 2026-12-30).
-    // The first, (96, 96), at L2: to (120, 82), a turn to face it, and one drive in.
+    // The first, (96, 96), at L2: to (112, 82), a turn to face it, and one drive in.
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
-    chassis.moveToPoint(120, 82, 1200, {.minSpeed = 1, .earlyExitRange = 1}); // line up, clear of the wall before it turns, note: 1200 (PAS 900): it comes from the toggle, 4 in further
+    chassis.moveToPoint(112, 82, 1500, {.minSpeed = 1, .earlyExitRange = 1}); // line up, clear of the wall before it turns, note: x 112, nearer the pin (was 120, as PAS; the user, 2026-12-30); 1500 (was 1200) for the 8 in more
     chassis.turnToPoint(92, 96, 700);
     chassis.moveClawTo(92, 96, [] { return claw_reach() + 1.75f; }, 1800, {.maxSpeed = 60, .minSpeed = 1, .earlyExitRange = 0.5}); // one drive, it steers the claw onto the spot itself (2026-12-30), note: was two drives with an extra turn between them
     chassis.waitUntilDone();
