@@ -85,9 +85,9 @@ void alliance_goal_and_toggle() {
     score({.drop_ms = 200, .lower_below_arm_deg = 0.0, .wait_ready = false});
     telemetry::mark(3003);
 
-    chassis.moveToPoint(120, 82, 800, {.minSpeed = 1, .earlyExitRange = 1.5}); // off the goal
-    chassis.turnToHeading(160, 900, {.direction = lemlib::AngularDirection::CW_CLOCKWISE, .minSpeed = 1, .earlyExitRange = 3}); // its back to the wall spot, note: in place at y 82, as there's no room to turn level with y 85 beside the goal
-    chassis.moveToPoint(140, 85, 800, {.forwards = false, .minSpeed = 90}); // back into the wall at y 85, so the left toggle is on the bar (y 59-85), the right one is gone (the user, 2026-12-30; was y 80), note: it straightens on the way, ~5 deg off at the wall; the wall cup at y 88 is behind it. The push finishes it, so the toggle turns once it has stopped on the wall
+    chassis.moveToPoint(120, 78, 800, {.minSpeed = 1, .earlyExitRange = 1.5}); // off the goal, level with the wall spot (it rolls ~1 in on)
+    chassis.turnToHeading(180, 900, {.direction = lemlib::AngularDirection::CW_CLOCKWISE, .minSpeed = 1, .earlyExitRange = 3}); // its back square to the wall, note: was 160 from y 82; with only the wall spot moved it hit the wall 33 deg crooked in PointWeaver
+    chassis.moveToPoint(140, 77, 800, {.forwards = false, .minSpeed = 90}); // straight back into the wall at y 77, so the left toggle is on the bar (y 59-85), the right one is gone (the user, 2026-12-30; was y 85). The push finishes it, so the toggle turns once it has stopped on the wall
     chassis.waitUntilDone();
     // Pushes until it has stopped on the wall, then flicks (the user, 2026-12-29): under 3 in/s for 60 ms, note: 700 at most
     // (was 250, which could flick while it was still moving); 3 in/s, not 1, so jitter can't hold it there.
