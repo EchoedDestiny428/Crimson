@@ -88,7 +88,7 @@ void alliance_goal_and_toggle() {
     // (was 250, which could flick while it was still moving); 3 in/s, not 1, so jitter can't hold it there.
     if (chassis.pushUntilStopped(false, 80, 700, 3.0f)) {
         const lemlib::Pose at = chassis.getPose();
-        chassis.setPose(135.3, at.y, at.theta); // its back is on the red wall, so x is known (the user, 2026-12-29)
+        chassis.setPose(136.5, at.y, at.theta); // its back is on the red wall, so x is known, note: 144 less half the robot (was 135.3; the user, 2026-12-30)
     }
     telemetry::mark(3004);
     subsystems::side_toggle::flick(true); // the left, then the right (the user, 2026-12-29)
@@ -220,15 +220,15 @@ void run() {
     alliance_goal_and_toggle();
 
     // Both free pins back scored on red goal 2, as the PAS skills did (skills_no_donut_transition; the user, 2026-12-29).
-    // Tuned here from the pins' exact spots and the PAS reaches (+3.45 and +4.95): the first 1 in -x and 2.55 in deeper,
+    // Tuned here from the pins' exact spots and the PAS reaches (+3.45 and +4.95): the first 2.4 in deeper (6.3 in reach),
     // the second 0.5 in +y and 1.75 in deeper.
     // The first, (96, 96), at L2: lined up from (120, 82), facing it before the drive in.
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
     chassis.turnToPoint(120, 82, 1000);
     chassis.moveToPoint(120, 82, 1200, {.minSpeed = 30, .earlyExitRange = 2}); // note: 1200 (PAS 900): it comes from the toggle, 4 in further
-    chassis.moveClawTo(95, 96, [] { return claw_reach() + 0.9f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move
-    chassis.moveClawTo(95, 96, [] { return claw_reach() + 0.9f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.moveClawTo(96, 96, [] { return claw_reach() + 1.05f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move
+    chassis.moveClawTo(96, 96, [] { return claw_reach() + 1.05f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
