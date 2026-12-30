@@ -75,7 +75,7 @@ void alliance_goal_and_toggle() {
     chassis.waitUntilDone();
     chassis.moveToPoint(120, 96, 1500, {.maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 10}); // on into red goal 2, near straight, so the aligner seats it, note: 40 (was 60; the user, 2026-12-30): it rode up on top of the goal; 1500 ms at most (was 1000 at 60), odometry's y reads short here so it can press on the goal until then (run 359); the reset's push seats it
     chassis.waitUntilDone();
-    chassis.setPoseFromGoal(120, 96, {.forwards = true, .distance = 7.5, .maxCorrection = 3, .pushPower = 40}); // note: 40 (was 60), so the push doesn't ride up on the goal either
+    chassis.setPoseFromGoal(120, 96, {.forwards = true, .distance = 8.3, .maxCorrection = 3, .pushPower = 40}); // note: 8.3 (was 7.5; the user, 2026-12-30): y came out 0.6-2.2 in too high at the first free pin after it (runs 361-367); 40 (was 60), so the push doesn't ride up on the goal either
     telemetry::mark(3002);
     wait_until(arrived, 1500);
     slam_preload(); // down until it stalls, as the driver's front L1 on the alliance goal
