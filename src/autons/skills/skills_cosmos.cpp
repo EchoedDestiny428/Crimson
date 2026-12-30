@@ -28,15 +28,15 @@ bool nearly_on_goal_1() {
 /**
  * One left cycle, front scored (PointWeaver's "Skills front loops", 2026-12-28): from the red left loader with a pin,
  * back off it, swerve round onto x = 120 and straight up it, front onto goal 1 at -90, square, so the goal reset holds (the
- * user, 2026-12-28), with the arm and lift at `pose`, the last ~12 in at 32; opens the claw
+ * user, 2026-12-28), with the arm and lift at `pose`, the last ~12 in at ram_speed; opens the claw
  * and backs away, homing once 10 in clear, then into the loader for the next pin, the lift at grab_lift_cm. Marks 2001-2004.
  */
-void left_cycle(Pose pose, double grab_lift_cm = 5.0) {
+void left_cycle(Pose pose, double grab_lift_cm = 5.0, float ram_speed = 37) {
     chassis.moveToPoint(116, 17, 900, {.forwards = false, .minSpeed = 90, .earlyExitRange = 4}); // back off the loader, note: 2 in further (was 118; the user, 2026-12-28: the turn moves it to the right)
     after(300, [pose] { elevator::aim(pose); });
     chassis.moveToPoint(120, 31, 1200, {.minSpeed = 100, .earlyExitRange = 3.25}); // swerves round onto the x = 120 line, so it meets goal 1 square, note: exits 3.25 in out (was 4; the user, 2026-12-29: slow down 0.75 in later)
     telemetry::mark(2001);
-    chassis.moveToPoint(120, 48, 1200, {.maxSpeed = 32, .minSpeed = 1, .earlyExitRange = 8}); // straight up x = 120, a slow ram (32, was 30, 25 and 35; the user, 2026-12-29), note: aimed at the goal's centre, not just past contact: within 7.5 in of its target LemLib lifts the speed cap to 60; 1200 was 1900: stopped early, it sat out the rest (run 262)
+    chassis.moveToPoint(120, 48, 1200, {.maxSpeed = ram_speed, .minSpeed = 1, .earlyExitRange = 8}); // straight up x = 120, a slow ram (37, was 32; the user, 2026-12-30), note: aimed at the goal's centre, not just past contact: within 7.5 in of its target LemLib lifts the speed cap to 60; 1200 was 1900: stopped early, it sat out the rest (run 262)
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 48, {.forwards = true, .distance = 7.5, .maxCorrection = 3}); // note: 7.5 worked out from the aligners (8.25 in ahead of the arm pivot, the back one 6.4 behind it and 7.17 from the centre), not measured
     telemetry::mark(2002);
@@ -218,7 +218,7 @@ void run() {
     pull_off_loader(kLoaderLiftDelayMs);
     telemetry::mark(1013);
 
-    left_cycle(elevator::preset(3, Goal::Neutral, true)); // L3, note: the driver's front preset, the arm low (the user, 2026-12-29; was the arm high, 0.5 cm at 158.5)
+    left_cycle(elevator::preset(3, Goal::Neutral, true), 5.0, 45); // L3, note: rams at 45, its lift and arm are ready 1 s before the goal (runs 328-348); the driver's front preset, the arm low (the user, 2026-12-29; was the arm high, 0.5 cm at 158.5)
     left_cycle(elevator::preset(4, Goal::Neutral, true));
     left_cycle(elevator::preset(5, Goal::Neutral, true), 1.0); // note: the lift at 1 cm (was 0) for the single pin it takes to red goal 2 (the user, 2026-12-29)
     alliance_goal_and_toggle();
