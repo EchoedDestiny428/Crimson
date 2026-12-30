@@ -41,8 +41,5 @@ inline constexpr Button kSideToggleSpin = pros::E_CONTROLLER_DIGITAL_Y;
 // Press while driver skills runs the skills auton (config::driver::kDriverRunsSkills): stop it there and hand over to
 // the driver.
 inline constexpr Button kSkillsTakeover = pros::E_CONTROLLER_DIGITAL_LEFT;
-// goofy-testing only: run the arm test on the selected stage and goal (subsystems::elevator::swing_test). A or a stick
-// stops it.
-inline constexpr Button kArmTest = pros::E_CONTROLLER_DIGITAL_LEFT;
 
 }

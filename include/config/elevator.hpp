@@ -177,12 +177,7 @@ inline constexpr float kSwingMaxLagDeg = 15.0f;
 // kSwingAheadBrake per deg/s of the difference. Homes run without the brake.
 inline constexpr float kSwingAheadFadeDeg = 5.0f;
 inline constexpr float kSwingAheadBrake = 0.3f;
-// Swings out run their last kOutFinishFraction at kOutFinishSpeedDegPerS: past the top the arm runs ahead of the motor
-// into its gear slack, so arriving slower leaves less to carry it past (L1 / L2 overshoot 2-3 deg, every swing ends
-// within 1.7 deg).
-inline constexpr float kOutFinishFraction = 0.2f;
-inline constexpr float kOutFinishSpeedDegPerS = 0.4f * kSwingMaxSpeedDegPerS;
-// Model-based swings out (goofy-testing, 2026-12-30), from a model fitted to runs 6-18: gravity and the bands pull on
+// Model-based swings out (2026-12-30), from a model fitted to runs 6-18: gravity and the bands pull on
 // the arm differently at every angle, and there is 16-20 deg of slack between the motor and the arm, so a late brake
 // lets the arm coast into the back stop. The arm slows by at most kSwingDecelDegPerS2 and runs its last kSwingFinishDeg
 // at kSwingFinishSpeedDegPerS, so it crosses the slack and reaches the stop slowly. 800 and 190 (were 1800 and 150) won

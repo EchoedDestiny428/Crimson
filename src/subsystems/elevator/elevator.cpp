@@ -346,12 +346,11 @@ void to_stage(int stage, Goal goal, float lift_power_fraction, bool front) {
     const config::presets::Stage& row = kStages[static_cast<std::size_t>(stage - 1)];
     const Pose pose = preset(stage, goal);
     lift_for_swing(pose.lift_cm, lift_power_fraction);
-    const arm::Trial* const trial = arm::trial();
     if (stage == 1) {
         arm::land_on_back_stop();
         return;
     }
-    if (!row.via_vertical || (trial != nullptr && trial->direct)) {
+    if (!row.via_vertical) {
         arm::move_to(pose.arm_deg, arm::Swing::Normal, row.slow_finish);
         return;
     }

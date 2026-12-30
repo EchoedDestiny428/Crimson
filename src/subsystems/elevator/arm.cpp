@@ -30,7 +30,6 @@ std::atomic<BackPush> back_push{BackPush::Idle};
 std::atomic<bool> fast_swing{false};
 std::atomic<bool> model_swing{false};
 std::atomic<float> swing_speed_override{0.0f};
-std::atomic<const Trial*> trial_now{nullptr};
 std::uint32_t push_start_ms = 0;
 std::uint32_t window_start_ms = 0;
 float window_pos = 0.0f;
@@ -114,14 +113,11 @@ double swing_accel_for(double lift_cm) {
 /**
  * Sets the swing profile for the lift's height now (the higher of where it is and where it is going) and the move in
  * progress: a fast swing's top speed, an override speed, and no ahead brake while homing (gravity carries the arm down
- * the front ahead of its setpoint, and the brake only slowed the home). A trial (set_trial) changes
- * everything but homes.
+ * the front ahead of its setpoint, and the brake only slowed the home).
  */
 void update_profile() {
     const double lift_cm = std::max(lift::height_cm(), lift::target_cm());
-    const Trial* const trying = home_state.load() == Home::Idle ? trial_now.load() : nullptr;
-    const double usual = std::isfinite(lift_cm) ? swing_accel_for(lift_cm) : cfg::kSwingAccelMinDegPerS2;
-    const double accel = trying != nullptr ? usual * trying->accel_scale : usual;
+    const double accel = std::isfinite(lift_cm) ? swing_accel_for(lift_cm) : cfg::kSwingAccelMinDegPerS2;
     swing_accel_now = static_cast<float>(accel);
     const float brake = home_state.load() == Home::Idle ? cfg::kSwingAheadBrake : 0.0f;
     const float speed_override = swing_speed_override.load();
@@ -236,25 +232,21 @@ void stop() {
 /**
  * Swings to `deg`. Normal swings are model-based (kSwingModel), their last cfg::kSwingFinishDeg slow; fast swings (the
  * preload) are the plain PID at cfg::kFastSwingSpeedDegPerS with a shorter finish. slow_finish caps a plain swing's
- * last cfg::kSlowRangeDeg at cfg::kSlowPower. The arm test's trial (set_trial) changes normal swings.
+ * last cfg::kSlowRangeDeg at cfg::kSlowPower.
  */
 void move_to(double deg, Swing swing, bool slow_finish) {
     clear_modes();
     const bool fast = swing == Swing::Fast;
     fast_swing = fast;
     motor.set_slow_zone(slow_finish ? cfg::kSlowRangeDeg : 0.0f, cfg::kSlowPower);
-    const Trial* const trying = trial_now.load();
-    const bool model = !fast && (trying == nullptr || !trying->old_control);
-    use_model(model, trying != nullptr ? trying->decel_deg_per_s2 : cfg::kSwingDecelDegPerS2);
+    use_model(!fast, cfg::kSwingDecelDegPerS2);
     if (fast) {
         motor.set_profile_finish(cfg::kFastFinishFraction, cfg::kFastFinishSpeedDegPerS);
-    } else if (!model) {
-        motor.set_profile_finish(cfg::kOutFinishFraction, cfg::kOutFinishSpeedDegPerS);
     } else {
-        const float finish = trying != nullptr ? trying->finish_deg : cfg::kSwingFinishDeg;
-        const float speed = trying != nullptr ? trying->finish_speed_deg_per_s : cfg::kSwingFinishSpeedDegPerS;
         const float span = std::fabs(clamped_target(deg) - motor.position());
-        motor.set_profile_finish(span > finish / kMaxFinishFraction ? finish / span : kMaxFinishFraction, speed);
+        const float fraction =
+            span > cfg::kSwingFinishDeg / kMaxFinishFraction ? cfg::kSwingFinishDeg / span : kMaxFinishFraction;
+        motor.set_profile_finish(fraction, cfg::kSwingFinishSpeedDegPerS);
     }
     update_profile();
     motor.set_target(clamped_target(deg));
@@ -296,16 +288,6 @@ void home(double deg) {
     motor.set_profile_finish(cfg::kHomeFinishFraction, cfg::kHomeFinishSpeedDegPerS);
     motor.set_target(clamped_target(deg));
     home_state = Home::Approach;
-}
-
-/** The swing settings every normal swing out uses from here (the arm test's), or nullptr for the tuned ones. */
-void set_trial(const Trial* trial) {
-    trial_now = trial;
-}
-
-/** The arm test's swing settings in use, or nullptr. */
-const Trial* trial() {
-    return trial_now;
 }
 
 /** Whether a home is still on its way to, or pushing onto, the hard stop. */
