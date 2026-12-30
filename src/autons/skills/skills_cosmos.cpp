@@ -61,7 +61,7 @@ void left_cycle(Pose pose, double grab_lift_cm = 5.0) {
 
 /**
  * After the left loops (the user, 2026-12-29): the last left loader pin up the lane between goals 4 and 1, front scored at L1 on red
- * goal 2 with a slam; then back off it, a swing with the right side pinned that swerves the robot's back round to the red
+ * goal 2 with a slam; then back off it, a turn in place that brings the robot's back round to the red
  * wall, a slam into the wall at the toggle, and one turn of the left toggle. Marks 3001-3005.
  */
 void alliance_goal_and_toggle() {
@@ -80,9 +80,9 @@ void alliance_goal_and_toggle() {
     score({.drop_ms = 200, .wait_ready = false, .stay = true});
     telemetry::mark(3003);
 
-    chassis.moveToPoint(120, 83, 700, {.forwards = false, .minSpeed = 60, .earlyExitRange = 3}); // clear of the goal, and so far that the swing ends level with the wall spot
-    chassis.swingToHeading(180, lemlib::DriveSide::RIGHT, 1000, {.direction = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE, .minSpeed = 1, .earlyExitRange = 3}); // its back round to the red wall
-    chassis.moveToPoint(140, 74, 800, {.forwards = false, .minSpeed = 90}); // back into the wall at the toggle (y 59-85), note: 800 ms (was 350, too short to reach the wall; the user, 2026-12-29); y 74 (was 72; the user, 2026-12-29). The push finishes it, so the flick starts as it stops on the wall
+    chassis.moveToPoint(120, 81, 800, {.forwards = false, .minSpeed = 1, .earlyExitRange = 1.5}); // back off the goal
+    chassis.turnToHeading(180, 900, {.direction = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE, .minSpeed = 1, .earlyExitRange = 3}); // its back to the red wall, note: in place, not a swing: a swing can't end at y 80 without clipping the goal
+    chassis.moveToPoint(140, 80, 800, {.forwards = false, .minSpeed = 90}); // straight back into the wall, y 80 so the left toggle is on the bar (y 59-85), the right one needn't be (the user, 2026-12-30; was y 74), note: the wall cup at y 88 overlaps its corner by ~2 in. The push finishes it, so the toggle turns once it has stopped on the wall
     elevator::home();
     chassis.waitUntilDone();
     // Pushes until it has stopped on the wall, then flicks (the user, 2026-12-29): under 3 in/s for 60 ms, note: 700 at most
@@ -224,8 +224,7 @@ void run() {
     alliance_goal_and_toggle();
 
     // Both free pins back scored on red goal 2, as the PAS skills did (skills_no_donut_transition; the user, 2026-12-29).
-    // Tuned here from the pins' exact spots and the PAS reaches (+3.45 and +4.95): the first 2.4 in deeper (6.3 in reach),
-    // the second 0.5 in +y and 1.75 in deeper.
+    // Both aimed at the pins' exact spots with 6.3 in of claw reach (the user, 2026-12-30: the first hits).
     // The first, (96, 96), at L2: lined up from (120, 82), facing it before the drive in.
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
@@ -255,9 +254,9 @@ void run() {
     lift_to(config::elevator::kRestLiftCm);
     chassis.turnToPoint(105, 108, 1000);
     chassis.moveToPoint(105, 108, 900, {.minSpeed = 30, .earlyExitRange = 2});
-    chassis.turnToPoint(120, 120.5, 600);
-    chassis.moveClawTo(120, 120.5, [] { return claw_reach() + 3.2f + 5.0f; }, 1500);
-    chassis.moveClawTo(120, 120.5, [] { return claw_reach() + 3.2f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.turnToPoint(120, 120, 600);
+    chassis.moveClawTo(120, 120, [] { return claw_reach() + 1.05f + 5.0f; }, 1500);
+    chassis.moveClawTo(120, 120, [] { return claw_reach() + 1.05f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
