@@ -128,25 +128,23 @@ void right_loader() {
 /**
  * One right cycle, front scored (the user, 2026-12-29): left_cycle() on the other side, from the red right loader with a
  * pin round onto x = 120 and down it, front onto red goal 2 at 90 with the arm and lift at `pose`. Then back into the
- * loader for the next pin, or with reload off it stays on the goal, the claw open. Marks 4001-4004.
+ * loader for the next pin, or with `last` it stops there, pressed on the loader with the claw open, where the run ends
+ * (the user, 2026-12-30). Arm, ram and slam as the left cycles'. Marks 4001-4004.
  */
-void right_cycle(Pose pose, bool reload = true) {
+void right_cycle(Pose pose, bool last = false) {
+    pose.arm_deg -= 1.5; // as the left loops' L4 and L5
     chassis.moveToPoint(116, 129.75, 900, {.forwards = false, .minSpeed = 90, .earlyExitRange = 4}); // back off the loader
     after(300, [pose] { elevator::aim(pose); });
     chassis.moveToPoint(120, 113, 1200, {.minSpeed = 100, .earlyExitRange = 3.25}); // swerves round onto the x = 120 line, note: 2.2 in off the wall in PointWeaver
     telemetry::mark(4001);
-    chassis.moveToPoint(120, 96, 1200, {.maxSpeed = 32, .minSpeed = 1, .earlyExitRange = 8}); // straight down x = 120, a slow ram as the left loops
+    chassis.moveToPoint(120, 96, 1200, {.maxSpeed = 37, .minSpeed = 1, .earlyExitRange = 8}); // straight down x = 120, a slow ram as the left loops
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 96, {.forwards = true, .distance = 7.5, .maxCorrection = 3});
     telemetry::mark(4002);
     wait_until(arrived, 1500);
-    pros::delay(100);
-    elevator::open_claw();
-    pros::delay(200);
+    slam_preload(9.0); // as the left loops
+    score({.drop_ms = 200, .wait_ready = false, .stay = true});
     telemetry::mark(4003);
-    if (!reload) {
-        return;
-    }
     chassis.moveToPoint(121, 127, 1200, {.forwards = false, .minSpeed = 70, .earlyExitRange = 4}); // note: 127, not 128: the turn to the loader swings it toward the wall, as the left loops' does
     chassis.waitUntil(10);
     elevator::home();
@@ -157,7 +155,9 @@ void right_cycle(Pose pose, bool reload = true) {
     chassis.moveToPoint(135.3, 133, 650); // claw on the red right loader (141.6, 133)
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 45, 550);
-    pull_off_loader(kLoaderLiftDelayMs);
+    if (!last) {
+        pull_off_loader(kLoaderLiftDelayMs);
+    }
     telemetry::mark(4004);
 }
 
@@ -169,7 +169,7 @@ void right_cycle(Pose pose, bool reload = true) {
  * the left side pinned, and backwards all the way: down between goal 1 and the red wall, through the flower at (120, 24)
  * and to the near loader's line, then straight into the loader for a pin. Then left cycles,
  * front scored at L3, L4 and L5; then the last pin on red goal 2 and the toggle
- * (alliance_goal_and_toggle), the free pins at (96, 96) and (120, 120) onto red goal 2 (the right loader and cycles are cut for now). Marks 1001-1013, the cycles 2001-2004, the rest 3001-3012, the right cycles 4001-4004.
+ * (alliance_goal_and_toggle), the free pins at (96, 96) and (120, 120) onto red goal 2, then the right loader and two right cycles, ending on that loader. Marks 1001-1013, the cycles 2001-2004, the rest 3001-3012, the right cycles 4001-4004.
  */
 void run() {
     telemetry::route("skills cosmos");
@@ -288,10 +288,10 @@ void run() {
     score(free_pin_2);
     telemetry::mark(3011);
 
-    // Cut for now (the user, 2026-12-29):
-    // right_loader();
-    // right_cycle(elevator::preset(4, Goal::Alliance, true));
-    // right_cycle(elevator::preset(5, Goal::Alliance, true), false); // the last pin: no reload
+    // The red right side: two pins front scored on red goal 2 at L4 and L5, ending on the right loader (the user, 2026-12-30).
+    right_loader();
+    right_cycle(elevator::preset(4, Goal::Alliance, true));
+    right_cycle(elevator::preset(5, Goal::Alliance, true), true);
 }
 
 }
