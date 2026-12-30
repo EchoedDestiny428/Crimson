@@ -221,27 +221,26 @@ void run() {
     telemetry::mark(1012);
     chassis.turnToHeading(10, 700, {.minSpeed = 1, .earlyExitRange = 3});
     wait_claw_low();
-    lift_to(1.0); // note: 1 cm for the single pin, as loop 3, while the left loops are cut; back to 5.0 with them (the user, 2026-12-30)
+    lift_to(5.0); // note: 5 cm at the loader, as the left loops (was the 3 cm home; the user, 2026-12-29)
     chassis.moveToPose(135.3, 14.25, 0, 1450); // straight at the red left loader (141.6, 13.75), note: every left loading point 1 in further +y (the user, 2026-12-30)
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 45, 550);
     pull_off_loader(kLoaderLiftDelayMs);
     telemetry::mark(1013);
 
-    // Left loops cut for now, for quicker tests: the first loader pin goes straight to red goal 2 (the user, 2026-12-30).
-    // left_cycle(elevator::preset(3, Goal::Neutral, true), 5.0, 45); // L3, note: rams at 45, its lift and arm are ready 1 s before the goal (runs 328-348); the driver's front preset, the arm low (the user, 2026-12-29; was the arm high, 0.5 cm at 158.5)
-    // left_cycle(elevator::preset(4, Goal::Neutral, true));
-    // left_cycle(elevator::preset(5, Goal::Neutral, true), 1.0, 37, 15.25f); // note: the lift at 1 cm (was 0) for the single pin it takes to red goal 2 (the user, 2026-12-29), aimed 1 in further left, +y (the user, 2026-12-30)
+    left_cycle(elevator::preset(3, Goal::Neutral, true), 5.0, 45); // L3, note: rams at 45, its lift and arm are ready 1 s before the goal (runs 328-348); the driver's front preset, the arm low (the user, 2026-12-29; was the arm high, 0.5 cm at 158.5)
+    left_cycle(elevator::preset(4, Goal::Neutral, true));
+    left_cycle(elevator::preset(5, Goal::Neutral, true), 1.0, 37, 15.25f); // note: the lift at 1 cm (was 0) for the single pin it takes to red goal 2 (the user, 2026-12-29), aimed 1 in further left, +y (the user, 2026-12-30)
     alliance_goal_and_toggle();
 
     // Both free pins back scored on red goal 2, as the PAS skills did (skills_no_donut_transition; the user, 2026-12-29).
-    // The first with 7 in of claw reach, aimed 4 in to -x of the pin's spot, (96, 96), the second with 8 in, so it stops sooner (5 went 3 in too far; 2026-12-30), aimed 1.5 in +y of its own (the user, 2026-12-30).
+    // The first with 7 in of claw reach, aimed 3 in to -x of the pin's spot, (96, 96), the second with 8 in, so it stops sooner (5 went 3 in too far; 2026-12-30), aimed 1.5 in +y of its own (the user, 2026-12-30).
     // The first, (96, 96), at L2: to (112, 82), a turn to face it, and one drive in.
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
     chassis.moveToPoint(112, 82, 1500, {.minSpeed = 1, .earlyExitRange = 1}); // line up, clear of the wall before it turns, note: x 112, nearer the pin (was 120, as PAS; the user, 2026-12-30); 1500 (was 1200) for the 8 in more
-    chassis.turnToPoint(92, 96, 700);
-    chassis.moveClawTo(92, 96, [] { return claw_reach() + 1.75f; }, 1800, {.maxSpeed = 60, .minSpeed = 1, .earlyExitRange = 0.5}); // one drive, it steers the claw onto the spot itself (2026-12-30), note: was two drives with an extra turn between them
+    chassis.turnToPoint(93, 96, 700);
+    chassis.moveClawTo(93, 96, [] { return claw_reach() + 1.75f; }, 1800, {.maxSpeed = 60, .minSpeed = 1, .earlyExitRange = 0.5}); // one drive, it steers the claw onto the spot itself (2026-12-30), note: was two drives with an extra turn between them
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
