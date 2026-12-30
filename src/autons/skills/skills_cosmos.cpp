@@ -224,14 +224,14 @@ void run() {
     alliance_goal_and_toggle();
 
     // Both free pins back scored on red goal 2, as the PAS skills did (skills_no_donut_transition; the user, 2026-12-29).
-    // Both with 6.5 in of claw reach, the first aimed at the pin's exact spot, the second 0.75 in +y of it (the user, 2026-12-30).
+    // Both with 6.5 in of claw reach, the first aimed 1 in -x of the pin, the second 1 in +y of it (the user, 2026-12-30).
     // The first, (96, 96), at L2: lined up from (120, 82), facing it before the drive in.
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
     chassis.turnToPoint(120, 82, 1000);
     chassis.moveToPoint(120, 82, 1200, {.minSpeed = 30, .earlyExitRange = 2}); // note: 1200 (PAS 900): it comes from the toggle, 4 in further
-    chassis.moveClawTo(96, 96, [] { return claw_reach() + 1.25f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move
-    chassis.moveClawTo(96, 96, [] { return claw_reach() + 1.25f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.moveClawTo(95, 96, [] { return claw_reach() + 1.25f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move
+    chassis.moveClawTo(95, 96, [] { return claw_reach() + 1.25f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
@@ -254,9 +254,9 @@ void run() {
     lift_to(config::elevator::kRestLiftCm);
     chassis.turnToPoint(105, 108, 1000);
     chassis.moveToPoint(105, 108, 900, {.minSpeed = 30, .earlyExitRange = 2});
-    chassis.turnToPoint(120, 120.75, 600);
-    chassis.moveClawTo(120, 120.75, [] { return claw_reach() + 1.25f + 5.0f; }, 1500);
-    chassis.moveClawTo(120, 120.75, [] { return claw_reach() + 1.25f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.turnToPoint(120, 121, 600);
+    chassis.moveClawTo(120, 121, [] { return claw_reach() + 1.25f + 5.0f; }, 1500);
+    chassis.moveClawTo(120, 121, [] { return claw_reach() + 1.25f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
