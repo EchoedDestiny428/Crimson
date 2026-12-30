@@ -74,7 +74,7 @@ void alliance_goal_and_toggle() {
     chassis.moveToPoint(108.5, 34, 1200, {.forwards = false, .minSpeed = 40, .earlyExitRange = 3}); // up the lane, note: as close to goals 1 and 4 as the front score's path in PointWeaver
     chassis.moveToPoint(108.5, 50, 900, {.forwards = false, .minSpeed = 60, .earlyExitRange = 4});
     telemetry::mark(3001);
-    chassis.moveToPoint(120, 96, 3000, {.forwards = false, .maxSpeed = 50, .minSpeed = 1, .earlyExitRange = 9}); // red goal 2, one steady drive as the first free pin's, the push seats it
+    chassis.moveToPoint(120, 96, 3000, {.forwards = false, .maxSpeed = 60, .minSpeed = 1, .earlyExitRange = 9}); // red goal 2, one steady drive straight at its centre, the push seats it, note: 60 (was 50; the user, 2026-12-30)
     chassis.waitUntil(25);
     finish_held_aim(1, Goal::Alliance);
     chassis.waitUntilDone();
