@@ -155,7 +155,7 @@ void right_cycle(Pose pose, bool reload = true) {
 
 /**
  * The new skills (the user, 2026-12-28), so far goal 1: the preload, wall pin 4 and three left cycles. The preload: clamps it, backs straight onto the goal
- * and resets there, then the lift to 18 cm and the arm over to 316 deg, a 5 cm slam down onto the post, the score and home.
+ * and resets there, then the lift to 18 cm and the arm over to 316 deg, a 7 cm slam down onto the post, the score and home.
  * Then wall pin 4, straight ahead: the match autons' ram (match_steps' ram_wall_pin, whose arm and claw are off for
  * route testing), the grab, straight back onto goal 1 and scored at L2 as Secondary does. Then a swing off the goal with
  * the left side pinned, and backwards all the way: down between goal 1 and the red wall, through the flower at (120, 24)
@@ -176,7 +176,7 @@ void run() {
     telemetry::mark(1002);
     wait_until(preload_ready, 2500);
     telemetry::mark(1003);
-    slam_preload(5.0); // 5 cm down, not until it stalls (the user, 2026-12-29)
+    slam_preload(7.0); // 7 cm down (was 5; the user, 2026-12-30), not until it stalls
     score({.drop_ms = 200, .wait_ready = false});
     telemetry::mark(1004);
     wait_until([] { return elevator::pose().arm_deg < 50.0; }, 1200); // not all the way home, note: 50, not straight up: leaving then, the arm came down on the wall pin (the user, 2026-12-30)
