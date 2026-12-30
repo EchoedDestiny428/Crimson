@@ -152,7 +152,7 @@ void right_cycle(Pose pose, bool last = false) {
     chassis.waitUntilDone();
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
-    chassis.moveToPoint(135.3, 132, 650); // claw on the red right loader (141.6, 133), note: y 132, for the single pin and the end of the run (was 133, as the first entry still is; the user, 2026-12-30)
+    chassis.moveToPoint(135.3, last ? 132 : 133, 650); // claw on the red right loader (141.6, 133), note: the very last entry 1 in lower (the user, 2026-12-30)
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 45, 550);
     if (!last) {
