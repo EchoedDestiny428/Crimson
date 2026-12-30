@@ -67,11 +67,11 @@ void left_cycle(Pose pose, double grab_lift_cm = 5.0, float ram_speed = 37, floa
  * wall, a slam into the wall at the toggle, and one turn of the left toggle. Marks 3001-3005.
  */
 void alliance_goal_and_toggle() {
-    chassis.moveToPoint(114, 15, 900, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2}); // back off the loader, note: x 114 (was 112; Victor, 2026-12-30): it passed goal 4 by only ~3.3 in, goal 1 by ~8.5 (runs 396-398)
+    chassis.moveToPoint(125.4, 16.6, 900, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2}); // back off the loader, note: Victor's points, 2026-12-30: it turns here, well short of goal 4 (was (114, 15), before that 112), then goes back diagonally over the cleared flower's spot, (120, 24)
     chassis.turnToHeading(90, 800, {.direction = lemlib::AngularDirection::CW_CLOCKWISE, .minSpeed = 1, .earlyExitRange = 3}); // its back up the lane, note: in place, reversing round the corner swings it into goal 4 in PointWeaver
     chassis.waitUntilDone();
     aim_score(1, Goal::Alliance, true); // held 20 deg short until the goal
-    chassis.moveToPoint(104.6, 50.9, 1500, {.forwards = false, .minSpeed = 40, .earlyExitRange = 3}); // up the lane between goals 4 and 1 (the user's points, 2026-12-30), note: x 104.6 (was 103.6; Victor, 2026-12-30); before that (104.1, 37.3) then (109.4, 67.5), which hit goal 4; before that x 108.5, which hit goal 1
+    chassis.moveToPoint(105.5, 40, 1500, {.forwards = false, .minSpeed = 40, .earlyExitRange = 3}); // between goals 4 and 1, note: was (104.6, 50.9); it swings out to x ~100 at y 50 in PointWeaver, as close to the pin at (96, 72) as before
     chassis.moveToPoint(113.9, 83.6, 1500, {.forwards = false, .minSpeed = 60, .earlyExitRange = 4}); // note: x 113.9 (was 110.9; Victor, 2026-12-30): it came into red goal 2 too far to -x
     telemetry::mark(3001);
     chassis.waitUntil(18); // note: in this drive, the last one is only ~8 in
