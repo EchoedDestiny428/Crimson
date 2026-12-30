@@ -71,12 +71,12 @@ void alliance_goal_and_toggle() {
     chassis.turnToHeading(90, 800, {.direction = lemlib::AngularDirection::CW_CLOCKWISE, .minSpeed = 1, .earlyExitRange = 3}); // its back up the lane, note: in place, reversing round the corner swings it into goal 4 in PointWeaver
     chassis.waitUntilDone();
     aim_score(1, Goal::Alliance, true); // held 20 deg short until the goal
-    chassis.moveToPoint(104.1, 37.3, 1200, {.forwards = false, .minSpeed = 40, .earlyExitRange = 3}); // up the lane, wide of goal 1 (the user's points, 2026-12-30), note: was (108.5, 34) then (108.5, 50), which hit goal 1's side; ~8.7 in off it now and ~4 off goal 4 in PointWeaver
-    chassis.moveToPoint(109.4, 67.5, 1400, {.forwards = false, .minSpeed = 60, .earlyExitRange = 4});
+    chassis.moveToPoint(103.6, 50.9, 1500, {.forwards = false, .minSpeed = 40, .earlyExitRange = 3}); // up the lane between goals 4 and 1 (the user's points, 2026-12-30), note: was (104.1, 37.3) then (109.4, 67.5), which hit goal 4; before that x 108.5, which hit goal 1
+    chassis.moveToPoint(110.9, 83.6, 1500, {.forwards = false, .minSpeed = 60, .earlyExitRange = 4});
     telemetry::mark(3001);
-    chassis.moveToPoint(116.5, 96, 3000, {.forwards = false, .maxSpeed = 60, .minSpeed = 1, .earlyExitRange = 9}); // red goal 2, one steady drive, the push seats it, note: aimed 3.5 in to -x of its centre on purpose, keep it (was 1.75, 3, then 4.5): odometry reads x too low here, the robot is really further +x (runs 377-382) (the user, 2026-12-30); 60 (was 50; the user, 2026-12-30)
-    chassis.waitUntil(14); // note: was 25, this drive is shorter now
+    chassis.waitUntil(18); // note: in this drive, the last one is only ~8 in
     finish_held_aim(1, Goal::Alliance);
+    chassis.moveToPoint(116.5, 96, 3000, {.forwards = false, .maxSpeed = 60, .minSpeed = 1, .earlyExitRange = 9}); // red goal 2, one steady drive, the push seats it, note: aimed 3.5 in to -x of its centre on purpose, keep it (was 1.75, 3, then 4.5): odometry reads x too low here, the robot is really further +x (runs 377-382) (the user, 2026-12-30); 60 (was 50; the user, 2026-12-30)
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .maxCorrection = 12, .pushPower = 60, .pushTimeout = 900}); // note: up to 12 in (was 10), it almost always aligns here (the user, 2026-12-30); 900 ms (was 500), as it was still sliding round into the aligner at 500 and the reset was skipped (runs 374-382), it ends as soon as the robot stops
     telemetry::mark(3002);
