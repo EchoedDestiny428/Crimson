@@ -92,11 +92,12 @@ void alliance_goal_and_toggle() {
         chassis.setPose(136.8, at.y, at.theta); // its back is on the red wall, so x is known, note: 144 less half the robot, 36.5 cm long (was 135.3, then 136.5; the user, 2026-12-30)
     }
     telemetry::mark(3004);
-    // The left toggle only, one full turn the way driver's Y spins it (the user, 2026-12-30): 540 motor deg, geared 3:2.
+    // The left toggle only, one full turn the way driver's Y spins it (the user, 2026-12-30): 1.5 motor turns, geared 3:2.
+    // Its position is in encoder ticks, 900 a turn, not degrees (nothing sets its units; the 2026-12-29 logs show it).
     pros::Motor toggle(config::ports::kSideToggleLeft);
-    const double turned = toggle.get_position() - 540.0;
+    const double turned = toggle.get_position() - 1350.0;
     toggle.move_absolute(turned, 200);
-    wait_until([&] { return std::fabs(toggle.get_position() - turned) < 15.0; }, 900);
+    wait_until([&] { return std::fabs(toggle.get_position() - turned) < 40.0; }, 900);
     telemetry::mark(3005);
 }
 
@@ -224,14 +225,14 @@ void run() {
     alliance_goal_and_toggle();
 
     // Both free pins back scored on red goal 2, as the PAS skills did (skills_no_donut_transition; the user, 2026-12-29).
-    // Both with 6.5 in of claw reach, the first aimed 1 in -x of the pin, the second 1 in +y of it (the user, 2026-12-30).
+    // Both with 6.5 in of claw reach, the first aimed at the pin's exact spot, the second 1 in +y of it (the user, 2026-12-30).
     // The first, (96, 96), at L2: lined up from (120, 82), facing it before the drive in.
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
     chassis.turnToPoint(120, 82, 1000);
     chassis.moveToPoint(120, 82, 1200, {.minSpeed = 30, .earlyExitRange = 2}); // note: 1200 (PAS 900): it comes from the toggle, 4 in further
-    chassis.moveClawTo(95, 96, [] { return claw_reach() + 1.25f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move
-    chassis.moveClawTo(95, 96, [] { return claw_reach() + 1.25f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.moveClawTo(96, 96, [] { return claw_reach() + 1.25f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move
+    chassis.moveClawTo(96, 96, [] { return claw_reach() + 1.25f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
