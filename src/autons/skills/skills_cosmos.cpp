@@ -75,7 +75,7 @@ void alliance_goal_and_toggle() {
     chassis.moveToPoint(113.9, 83.6, 1500, {.forwards = false, .minSpeed = 60, .earlyExitRange = 4}); // note: x 113.9 (was 110.9; Victor, 2026-12-30): it came into red goal 2 too far to -x
     telemetry::mark(3001);
     chassis.waitUntil(18); // note: in this drive, the last one is only ~8 in
-    finish_held_aim(1, Goal::Alliance);
+    after(kLowAimFinishMs, [] { elevator::aim({7.49, 318.0}); }); // L1, note: the arm 3 deg further down than its back preset, 315 (Victor, 2026-12-30)
     chassis.moveToPoint(120, 96, 3000, {.forwards = false, .maxSpeed = 60, .minSpeed = 1, .earlyExitRange = 9}); // red goal 2, the push seats it, note: at its centre again (the user, 2026-12-30), it was biased up to 4.5 in to -x while the lane was at other points; 60 (was 50; the user, 2026-12-30)
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .maxCorrection = 12, .pushPower = 60, .pushTimeout = 900}); // note: up to 12 in (was 10), it almost always aligns here (the user, 2026-12-30); 900 ms (was 500), as it was still sliding round into the aligner at 500 and the reset was skipped (runs 374-382), it ends as soon as the robot stops
@@ -239,7 +239,7 @@ void run() {
     chassis.moveToPoint(120, 82, 1200, {.minSpeed = 30, .earlyExitRange = 2}); // note: no turn first, it's ~10 deg off and its back jams on the wall as it turns (runs 349, 353); 1200 (PAS 900): it comes from the toggle, 4 in further
     chassis.moveClawTo(96, 96, [] { return claw_reach() + 1.75f + 5.0f; }, 1500, {.minSpeed = 30, .earlyExitRange = 1}); // to 5 in short
     chassis.waitUntilDone();
-    chassis.turnToHeading(chassis.getPose().theta + 1.5f, 300, {.minSpeed = 25, .earlyExitRange = 0.5}); // a little clockwise, further to +y, note: 1.5 (was 3, which really turned ~5 as it coasts on, run 398: too much; Victor, 2026-12-30); it faced too far to -y (Victor, 2026-12-30); aiming at y 96.5 or 97 instead also reached deeper, and still missed
+    chassis.turnToHeading(chassis.getPose().theta + 1.0f, 300, {.minSpeed = 18, .earlyExitRange = 0.3}); // a little clockwise, further to +y, note: 1 deg, and slower so it coasts on less (was 3, which really turned ~5, run 398, then 1.5: both too far +y; Victor, 2026-12-30); it faced too far to -y (Victor, 2026-12-30); aiming at y 96.5 or 97 instead also reached deeper, and still missed
     chassis.waitUntilDone();
     {
         // Straight in from there: steering at the pin again would undo the turn.
