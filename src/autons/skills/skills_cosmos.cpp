@@ -210,7 +210,7 @@ void run() {
     chassis.swingToHeading(-90, lemlib::DriveSide::LEFT, 1200, {.direction = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE, .minSpeed = 1, .earlyExitRange = 3}); // off goal 1 with the left side pinned, so the front sweeps the empty wall pins out of the way (the user, 2026-12-29)
     telemetry::mark(1010);
     chassis.moveToPoint(130.5, 47, 900, {.forwards = false, .minSpeed = 40, .earlyExitRange = 7}); // back down the channel between goal 1 and the red wall (its middle is 133.25), without stopping, note: x 130.5, nearer goal 1 (was 131.25; the user, 2026-12-30)
-    chassis.moveToPoint(130.5, 35, 900, {.forwards = false, .minSpeed = 40, .earlyExitRange = 4}); // clear of goal 1, note: y 35, so the flower is cleared further to -y (was 37.5; Victor, 2026-12-30); 37.5 was 5.5 in +y (was 32; the user, 2026-12-29): it only clipped the flower's right side
+    chassis.moveToPoint(130.5, 33.5, 900, {.forwards = false, .minSpeed = 40, .earlyExitRange = 4}); // clear of goal 1, note: y 33.5, so the flower is cleared further to -y (was 37.5, then 35; Victor, 2026-12-30); 37.5 was 5.5 in +y (was 32; the user, 2026-12-29): it only clipped the flower's right side
     telemetry::mark(1011);
     chassis.moveToPoint(108.1, 13.4, 1700, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2.5}); // on back through the flower at (120, 24), shoving it out of the way, note: y 13.4 (was 14.4; Victor, 2026-12-30); was (118.5, 15) (the user's point, 2026-12-29)
     chassis.waitUntilDone();
@@ -232,14 +232,23 @@ void run() {
     alliance_goal_and_toggle();
 
     // Both free pins back scored on red goal 2, as the PAS skills did (skills_no_donut_transition; the user, 2026-12-29).
-    // Both with 7 in of claw reach, the first aimed 0.5 in +y of the pin's spot, (96, 96) (Victor, 2026-12-30: 0 was too far -y, 1 too far +y), the second 1.5 in +y of its own (the user, 2026-12-30).
+    // Both with 7 in of claw reach, the first aimed at the pin's exact spot, turned 3 deg further to +y for the last 5 in (Victor, 2026-12-30), the second 1.5 in +y of its own (the user, 2026-12-30).
     // The first, (96, 96), at L2: lined up from (120, 82), facing it before the drive in.
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
     chassis.moveToPoint(120, 82, 1200, {.minSpeed = 30, .earlyExitRange = 2}); // note: no turn first, it's ~10 deg off and its back jams on the wall as it turns (runs 349, 353); 1200 (PAS 900): it comes from the toggle, 4 in further
-    chassis.moveClawTo(96, 96.5, [] { return claw_reach() + 1.75f + 5.0f; }, 1500, {.minSpeed = 30, .earlyExitRange = 1}); // to 5 in short, then on into the slow move without stopping
-    chassis.moveClawTo(96, 96.5, [] { return claw_reach() + 1.75f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
+    chassis.moveClawTo(96, 96, [] { return claw_reach() + 1.75f + 5.0f; }, 1500, {.minSpeed = 30, .earlyExitRange = 1}); // to 5 in short
     chassis.waitUntilDone();
+    chassis.turnToHeading(chassis.getPose().theta + 3.0f, 300, {.minSpeed = 25, .earlyExitRange = 0.5}); // 3 deg clockwise, further to +y, note: it faced too far to -y (Victor, 2026-12-30); aiming at y 96.5 or 97 instead also reached deeper, and still missed
+    chassis.waitUntilDone();
+    {
+        // Straight in from there: steering at the pin again would undo the turn.
+        const lemlib::Pose at = chassis.getPose();
+        const float in = std::hypot(96.0f - at.x, 96.0f - at.y) - (claw_reach() + 1.75f);
+        if (in > 0.0f) {
+            drive_straight(in, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
+        }
+    }
     elevator::close_claw();
     after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
     telemetry::mark(3006);
