@@ -92,11 +92,11 @@ void alliance_goal_and_toggle() {
         chassis.setPose(136.8, at.y, at.theta); // its back is on the red wall, so x is known, note: 144 less half the robot, 36.5 cm long (was 135.3, then 136.5; the user, 2026-12-30)
     }
     telemetry::mark(3004);
-    // The left toggle only, one full turn the way driver's Y spins it (the user, 2026-12-30): 1440 motor deg, 4 per toggle deg.
+    // The left toggle only, one full turn the way driver's Y spins it (the user, 2026-12-30): 540 motor deg, geared 3:2.
     pros::Motor toggle(config::ports::kSideToggleLeft);
-    const double turned = toggle.get_position() - 1440.0;
+    const double turned = toggle.get_position() - 540.0;
     toggle.move_absolute(turned, 200);
-    wait_until([&] { return std::fabs(toggle.get_position() - turned) < 30.0; }, 1800);
+    wait_until([&] { return std::fabs(toggle.get_position() - turned) < 15.0; }, 900);
     telemetry::mark(3005);
 }
 
