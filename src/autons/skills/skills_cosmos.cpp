@@ -60,32 +60,34 @@ void left_cycle(Pose pose, double grab_lift_cm = 5.0, float ram_speed = 37, floa
 }
 
 /**
- * After the left loops (the user, 2026-12-29): the last left loader pin up the lane between goals 4 and 1, a swing square to red goal 2 and front
- * scored there at L1 with a slam; then back off it, a turn in place that brings the robot's back round to the red
+ * After the left loops: the last left loader pin back scored at L1 on red goal 2 with a slam (the user, 2026-12-30: the back
+ * aligner is round, so it seats the same from any angle; was front scored, runs 356-368, which seated crooked or short).
+ * Off the loader, a turn in place, then backwards all the way up the lane between goals 4 and 1 and into the goal; then off
+ * it, a turn in place that brings the robot's back round to the red
  * wall, a slam into the wall at the toggle, and one turn of the left toggle. Marks 3001-3005.
  */
 void alliance_goal_and_toggle() {
-    chassis.moveToPoint(116.5, 15, 900, {.forwards = false, .minSpeed = 90, .earlyExitRange = 2}); // back off the loader
-    after(300, [] { elevator::aim({15.0, 34.0}); }); // front L1, note: the arm 4 deg nearer home than its preset, 38 (the user, 2026-12-29)
-    chassis.moveToPoint(108.5, 32, 1200, {.minSpeed = 70, .earlyExitRange = 3}); // into the lane, note: 1.8 in off goal 1 and 3.7 off goal 4 in PointWeaver
-    chassis.moveToPoint(108.5, 50, 900, {.minSpeed = 110, .earlyExitRange = 4});
-    chassis.moveToPoint(116.5, 68.6, 1300, {.minSpeed = 70, .earlyExitRange = 3.25}); // up the lane, short of the goal so there's room to swing (the user's point, 2026-12-30), note: x 116.5 (was 117.6, then 115.6, too much; the user, 2026-12-30): the swing carries it +x; before that (116, 82), which met the goal off-centre and crooked, -59 to -104 deg (runs 356-360)
+    chassis.moveToPoint(112, 15, 900, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2}); // back off the loader
+    chassis.turnToHeading(90, 800, {.direction = lemlib::AngularDirection::CW_CLOCKWISE, .minSpeed = 1, .earlyExitRange = 3}); // its back up the lane, note: in place, reversing round the corner swings it into goal 4 in PointWeaver
+    chassis.waitUntilDone();
+    aim_score(1, Goal::Alliance, true); // held 20 deg short until the goal
+    chassis.moveToPoint(108.5, 34, 1200, {.forwards = false, .minSpeed = 40, .earlyExitRange = 3}); // up the lane, note: as close to goals 1 and 4 as the front score's path in PointWeaver
+    chassis.moveToPoint(108.5, 50, 900, {.forwards = false, .minSpeed = 60, .earlyExitRange = 4});
     telemetry::mark(3001);
-    chassis.swingToHeading(-90, lemlib::DriveSide::LEFT, 600, {.minSpeed = 1, .earlyExitRange = 1.5}); // left side pinned, the right comes round, so it's square to the goal (the user, 2026-12-30)
+    chassis.moveToPoint(120, 96, 3000, {.forwards = false, .maxSpeed = 50, .minSpeed = 1, .earlyExitRange = 9}); // red goal 2, one steady drive as the first free pin's, the push seats it
+    chassis.waitUntil(25);
+    finish_held_aim(1, Goal::Alliance);
     chassis.waitUntilDone();
-    chassis.moveToPoint(120, 96, 1500, {.maxSpeed = 40, .minSpeed = 1, .earlyExitRange = 10}); // on into red goal 2, near straight, so the aligner seats it, note: 40 (was 60; the user, 2026-12-30): it rode up on top of the goal; 1500 ms at most (was 1000 at 60), odometry's y reads short here so it can press on the goal until then (run 359); the reset's push seats it
-    chassis.waitUntilDone();
-    chassis.setPoseFromGoal(120, 96, {.forwards = true, .distance = 7.5, .maxCorrection = 3, .pushPower = 40}); // note: 40 (was 60), so the push doesn't ride up on the goal either
+    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .pushPower = 60});
     telemetry::mark(3002);
-    wait_until(arrived, 1500);
-    slam_preload(); // down until it stalls, as the driver's front L1 on the alliance goal
-    score({.drop_ms = 200, .wait_ready = false, .stay = true});
+    wait_until([] { return elevator::target().arm_deg > 300.0 && arrived(); }, 1500);
+    slam_preload(); // down until it stalls, as PAS skills' single pin on this goal
+    score({.drop_ms = 200, .lower_below_arm_deg = 0.0, .wait_ready = false});
     telemetry::mark(3003);
 
-    chassis.moveToPoint(120, 82, 800, {.forwards = false, .minSpeed = 1, .earlyExitRange = 1.5}); // back off the goal
-    chassis.turnToHeading(160, 900, {.direction = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE, .minSpeed = 1, .earlyExitRange = 3}); // its back to the wall spot, note: in place at y 82, as there's no room to turn level with y 85 beside the goal
+    chassis.moveToPoint(120, 82, 800, {.minSpeed = 1, .earlyExitRange = 1.5}); // off the goal
+    chassis.turnToHeading(160, 900, {.direction = lemlib::AngularDirection::CW_CLOCKWISE, .minSpeed = 1, .earlyExitRange = 3}); // its back to the wall spot, note: in place at y 82, as there's no room to turn level with y 85 beside the goal
     chassis.moveToPoint(140, 85, 800, {.forwards = false, .minSpeed = 90}); // back into the wall at y 85, so the left toggle is on the bar (y 59-85), the right one is gone (the user, 2026-12-30; was y 80), note: it straightens on the way, ~5 deg off at the wall; the wall cup at y 88 is behind it. The push finishes it, so the toggle turns once it has stopped on the wall
-    elevator::home();
     chassis.waitUntilDone();
     // Pushes until it has stopped on the wall, then flicks (the user, 2026-12-29): under 3 in/s for 60 ms, note: 700 at most
     // (was 250, which could flick while it was still moving); 3 in/s, not 1, so jitter can't hold it there.
