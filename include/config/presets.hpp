@@ -29,6 +29,9 @@ struct Raise {
 };
 inline constexpr Raise kRaise{11.0, 200, 0.75f};
 inline constexpr Raise kHighRaise{26.0, 950, 0.90f, 5.0};
+// Back L1 (the user, 2026-12-30): no raise. After kRaiseDelayMs only the arm swings home; the lift stays put until the
+// arm is past vertical, then comes down.
+inline constexpr Raise kNoRaise{0.0, 0, 0.75f};
 
 struct Stage {
     // Where the lift and arm go on each goal, in Goal order: alliance, neutral, center. Neutral lift is the alliance
@@ -64,7 +67,7 @@ struct Stage {
 // risers (the manual: 2.52 and 5.52 in), not measured. L6 is L5 plus the L4-L5 step (its arm motor dropped out).
 // clang-format off
 inline constexpr std::array<Stage, 7> kStages{{
-    {.on = {{{7.49, 315.0}, {8.52, 325.0}, {7.49 + kCenterGoalExtraCm, 315.0}}}, .raise = kRaise}, // L1 Neutral tuned 2026-12-26; C placeholder
+    {.on = {{{13.5, 315.0}, {8.52, 325.0}, {7.49 + kCenterGoalExtraCm, 315.0}}}, .raise = kNoRaise}, // L1 Neutral tuned 2026-12-26; C placeholder
     {.on = {{{22.56, 315.0}, {22.56 + kNeutralGoalExtraCm, 315.0}, {22.56 + kCenterGoalExtraCm, 315.0}}}, .raise = kRaise},                    // C placeholder
     {.on = {{{38.95, 315.0}, {38.95 + kNeutralGoalExtraCm, 315.0}, {38.95 + kCenterGoalExtraCm, 315.0}}}, .raise = kRaise, .via_vertical = true},  // C placeholder
     {.on = {{{13.75, 222.0}, {13.75 + kNeutralGoalExtraCm, 222.0}, {13.75 + kCenterGoalExtraCm, 222.0}}}, .raise = kRaise},                    // C placeholder

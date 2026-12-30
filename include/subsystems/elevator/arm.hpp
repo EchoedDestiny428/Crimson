@@ -14,6 +14,7 @@ void stop();
 void move_to(double deg, Swing swing = Swing::Normal, bool slow_finish = false);
 void move_steady(double deg, float max_speed_deg_s);
 void push_to_back_stop(float max_speed_deg_s);
+void slam_to_back_stop();
 void home(double deg);
 bool homing();
 bool on_back_stop();

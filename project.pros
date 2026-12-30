@@ -1,7 +1,7 @@
 {
   "py/object": "pros.conductor.project.Project",
   "py/state": {
-    "project_name": "Cosmos",
+    "project_name": "DONT RUN THIS",
     "target": "v5",
     "templates": {
       "hot-cold-asset": {
@@ -642,7 +642,7 @@
       }
     },
     "upload_options": {
-      "description": "roy",
+      "description": "BS DONT RUN",
       "remote_name": "game",
       "slot": 1
     },

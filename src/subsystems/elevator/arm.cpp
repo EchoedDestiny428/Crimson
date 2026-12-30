@@ -16,8 +16,11 @@ namespace cfg = config::elevator::arm;
 using config::elevator::kArmHardstopDeg;
 using config::elevator::kArmMaxDeg;
 
-enum class Home { Idle, Approach, Push };
-enum class BackPush { Idle, Approach, Push };
+// After a home's push the motor lets go this long, so the arm springs back off the stop's damper before it holds.
+constexpr std::uint32_t kHomeRelaxMs = 150;
+
+enum class Home { Idle, Approach, Push, Relax };
+enum class BackPush { Idle, Approach, Push, Slam };
 
 std::atomic<float> swing_accel_now{static_cast<float>(cfg::kSwingAccelLiftDownDegPerS2)};
 std::atomic<Home> home_state{Home::Idle};
@@ -25,6 +28,9 @@ std::atomic<BackPush> back_push{BackPush::Idle};
 std::atomic<bool> fast_swing{false};
 std::atomic<float> swing_speed_override{0.0f};
 std::uint32_t push_start_ms = 0;
+std::uint32_t slam_start_ms = 0;
+std::uint32_t slam_window_ms = 0;
+float slam_window_pos = 0.0f;
 std::uint32_t window_start_ms = 0;
 float window_pos = 0.0f;
 
@@ -47,9 +53,13 @@ float clamped_target(double arm_deg) {
 /**
  * Last say on every output: anything driving toward the back limit within its slow range (shorter on a fast swing),
  * or toward the front hard stop within cfg::kLimitSlowRangeDeg, is capped at cfg::kLimitSlowPower; below
- * cfg::kFrontSlowBelowDeg, anything driving toward the front is capped at cfg::kFrontSlowPower.
+ * cfg::kFrontSlowBelowDeg, anything driving toward the front is capped at cfg::kFrontSlowPower. Not during a slam into
+ * the back stop (slam_to_back_stop), which has a damper.
  */
 float limit_filter(float motor_deg, float output) {
+    if (back_push.load() == BackPush::Slam) {
+        return output;
+    }
     const double arm_deg = to_arm_deg(motor_deg);
     const double back_range = fast_swing.load() ? cfg::kFastLimitSlowRangeDeg : cfg::kLimitSlowRangeDeg;
     if (output > 0.0f && arm_deg >= kArmMaxDeg - back_range) {
@@ -102,7 +112,9 @@ void update_profile() {
 
 /**
  * The home's push onto the front hard stop: once the arm is within cfg::kHomeHandoffDeg of the home angle, push down
- * until it stalls (or times out), then hold, re-zeroing the encoder on the hard stop if it stalled near it.
+ * until it stalls (or times out), re-zeroing the encoder on the hard stop if it stalled near it, or anywhere past it:
+ * the arm can't really be past the stop, so its zero was wrong. Then the motor lets go for kHomeRelaxMs and holds where
+ * the arm comes to rest, so it doesn't keep pushing forward into the damper.
  */
 void update_home(float pos, std::uint32_t now) {
     const Home state = home_state.load();
@@ -117,21 +129,41 @@ void update_home(float pos, std::uint32_t now) {
         const bool stalled = std::fabs(pos - window_pos) < cfg::kHomeStallDeg;
         if (stalled || now - push_start_ms >= cfg::kHomePushTimeoutMs) {
             Home expected = Home::Push;
-            if (home_state.compare_exchange_strong(expected, Home::Idle)) {
+            if (home_state.compare_exchange_strong(expected, Home::Relax)) {
                 const double hardstop = to_motor_deg(kArmHardstopDeg);
-                if (stalled && std::fabs(pos - hardstop) < cfg::kRezeroWindowDeg) {
+                if (stalled && pos - hardstop < cfg::kRezeroWindowDeg) {
                     motor.set_position(static_cast<float>(hardstop));
                 }
-                motor.hold_current();
+                motor.set_manual(0);
+                push_start_ms = now;
             }
         }
         window_start_ms = now;
         window_pos = pos;
+    } else if (state == Home::Relax && now - push_start_ms >= kHomeRelaxMs) {
+        Home expected = Home::Relax;
+        if (home_state.compare_exchange_strong(expected, Home::Idle)) {
+            motor.hold_current();
+        }
     }
 }
 
-/** The back push: once within cfg::kBackPushHandoffDeg of the back limit, a steady push into the stop. */
-void update_back_push(float pos) {
+/**
+ * The back push: once within cfg::kBackPushHandoffDeg of the back limit, a steady push into the stop. A slam
+ * (slam_to_back_stop) turns into the same push once the arm has stopped (under 1 deg in 50 ms, after at least 150 ms),
+ * or after 1.5 s.
+ */
+void update_back_push(float pos, std::uint32_t now) {
+    if (back_push.load() == BackPush::Slam && std::isfinite(pos) && now - slam_window_ms >= 50) {
+        const bool stopped = now - slam_start_ms >= 150 && std::fabs(pos - slam_window_pos) < 1.0f;
+        slam_window_ms = now;
+        slam_window_pos = pos;
+        BackPush expected = BackPush::Slam;
+        if ((stopped || now - slam_start_ms >= 1500) && back_push.compare_exchange_strong(expected, BackPush::Push)) {
+            motor.set_manual(cfg::kBackPushPower);
+        }
+        return;
+    }
     if (back_push.load() == BackPush::Approach && std::isfinite(pos) &&
         motor.target() - pos < cfg::kBackPushHandoffDeg) {
         BackPush expected = BackPush::Approach;
@@ -163,7 +195,7 @@ void tick() {
     const float pos = motor.position();
     const std::uint32_t now = pros::millis();
     update_home(pos, now);
-    update_back_push(pos);
+    update_back_push(pos, now);
     motor.tick();
 }
 
@@ -223,6 +255,18 @@ void move_steady(double deg, float max_speed_deg_s) {
 void push_to_back_stop(float max_speed_deg_s) {
     move_steady(kArmMaxDeg, max_speed_deg_s);
     back_push = BackPush::Approach;
+}
+
+/**
+ * TEMP (the user, 2026-12-30, to be reverted): full power into the back hard stop, which has a damper, with no slowing
+ * down; then the steady push that push_to_back_stop() ends in, until the next arm command.
+ */
+void slam_to_back_stop() {
+    move_steady(kArmMaxDeg, cfg::kFastSwingSpeedDegPerS);
+    slam_start_ms = slam_window_ms = pros::millis();
+    slam_window_pos = motor.position();
+    back_push = BackPush::Slam;
+    motor.set_manual(127);
 }
 
 /** Swings to `deg` near full speed (the home finish, no brake, no slow zone), then pushes onto the front hard stop. */

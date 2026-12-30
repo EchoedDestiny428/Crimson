@@ -290,6 +290,8 @@ void home(float lift_power_fraction, double lower_below_arm_deg, std::uint32_t l
  * Driver control's stage move: the lift and arm to the stage's (live-tuned) preset on `goal`. L6's arm waits at
  * vertical until the lift is up; L1's swing finishes slowly. With front, its front preset instead, in one move; its
  * target_stage() is then the stage plus config::presets::kFrontStageOffset.
+ * TEMP (the user, 2026-12-30, to be reverted): back L1's arm slams into the back stop at full power, not to its preset
+ * angle; its lift goes to the preset height at once, as every stage's does.
  */
 void to_stage(int stage, Goal goal, float lift_power_fraction, bool front) {
     const std::lock_guard lock(mutex);
@@ -309,6 +311,10 @@ void to_stage(int stage, Goal goal, float lift_power_fraction, bool front) {
     const config::presets::Stage& row = kStages[static_cast<std::size_t>(stage - 1)];
     const Pose pose = preset(stage, goal);
     lift::set_target_cm(pose.lift_cm, lift_power_fraction);
+    if (stage == 1) {
+        arm::slam_to_back_stop();
+        return;
+    }
     if (!row.via_vertical) {
         arm::move_to(pose.arm_deg, arm::Swing::Normal, row.slow_finish);
         return;
