@@ -32,7 +32,7 @@ bool nearly_on_goal_1() {
  * and backs away, homing once 10 in clear, then into the loader for the next pin, the lift at grab_lift_cm and the claw aimed at loader_y. Marks 2001-2004.
  */
 void left_cycle(Pose pose, double grab_lift_cm = 5.0, float ram_speed = 37, float loader_y = 14.25f) {
-    pose.arm_deg += pose.arm_deg < 90.0 ? 0.5 : -1.5; // nearer 90, level: the slam brings the arm nearer vertical, note: 0.5 deg at L3, 1.5 at L4 and L5 (was 0.5; the user, 2026-12-30)
+    pose.arm_deg -= pose.arm_deg > 90.0 ? 1.5 : 0.0; // L4 and L5 1.5 deg nearer 90, level: the slam brings the arm nearer vertical, note: L3 stays at its preset, 41 (the user, 2026-12-30)
     chassis.moveToPoint(116, 17, 900, {.forwards = false, .minSpeed = 90, .earlyExitRange = 4}); // back off the loader, note: 2 in further (was 118; the user, 2026-12-28: the turn moves it to the right)
     after(300, [pose] { elevator::aim(pose); });
     chassis.moveToPoint(120, 31, 1200, {.minSpeed = 100, .earlyExitRange = 3.25}); // swerves round onto the x = 120 line, so it meets goal 1 square, note: exits 3.25 in out (was 4; the user, 2026-12-29: slow down 0.75 in later)
