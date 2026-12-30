@@ -75,13 +75,18 @@ void alliance_goal_and_toggle() {
     chassis.moveToPoint(113.9, 83.6, 1500, {.forwards = false, .minSpeed = 60, .earlyExitRange = 4}); // note: x 113.9 (was 110.9; Victor, 2026-12-30): it came into red goal 2 too far to -x
     telemetry::mark(3001);
     chassis.waitUntil(18); // note: in this drive, the last one is only ~8 in
-    after(kLowAimFinishMs, [] { elevator::aim({7.49, 318.0}); }); // L1, note: the arm 3 deg further down than its back preset, 315 (Victor, 2026-12-30)
+    after(kLowAimFinishMs, [] { elevator::aim({7.49, 322.0}); }); // L1, note: the arm 7 deg further down than its back preset, 315 (was 318; Victor, 2026-12-30)
     chassis.moveToPoint(120, 96, 3000, {.forwards = false, .maxSpeed = 60, .minSpeed = 1, .earlyExitRange = 9}); // red goal 2, the push seats it, note: at its centre again (the user, 2026-12-30), it was biased up to 4.5 in to -x while the lane was at other points; 60 (was 50; the user, 2026-12-30)
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .maxCorrection = 12, .pushPower = 60, .pushTimeout = 900}); // note: up to 12 in (was 10), it almost always aligns here (the user, 2026-12-30); 900 ms (was 500), as it was still sliding round into the aligner at 500 and the reset was skipped (runs 374-382), it ends as soon as the robot stops
     telemetry::mark(3002);
     wait_until([] { return elevator::target().arm_deg > 300.0 && arrived(); }, 1500);
-    slam_preload(); // down until it stalls, as PAS skills' single pin on this goal
+    // Slams harder than slam_preload(), which let go 0.1 s after the lift hit the bottom (runs 395-398): full power down all the
+    // way, then 0.25 s more of it pressing the pin on before the claw opens (Victor, 2026-12-30).
+    elevator::set_lift_power(-config::elevator::lift::kDownPower);
+    wait_until([] { return elevator::pose().lift_cm < 0.3; }, 500);
+    pros::delay(250);
+    elevator::hold_lift();
     score({.drop_ms = 200, .lower_below_arm_deg = 0.0, .wait_ready = false});
     telemetry::mark(3003);
 
