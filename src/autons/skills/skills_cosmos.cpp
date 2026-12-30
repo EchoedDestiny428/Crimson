@@ -232,14 +232,14 @@ void run() {
     alliance_goal_and_toggle();
 
     // Both free pins back scored on red goal 2, as the PAS skills did (skills_no_donut_transition; the user, 2026-12-29).
-    // Both with 7 in of claw reach, the first aimed at the pin's exact spot, turned 3 deg further to +y for the last 5 in (Victor, 2026-12-30), the second 1.5 in +y of its own (the user, 2026-12-30).
+    // Both with 7 in of claw reach, the first aimed at the pin's exact spot, turned a little further to +y for the last 5 in (Victor, 2026-12-30), the second 1.5 in +y of its own (the user, 2026-12-30).
     // The first, (96, 96), at L2: lined up from (120, 82), facing it before the drive in.
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
     chassis.moveToPoint(120, 82, 1200, {.minSpeed = 30, .earlyExitRange = 2}); // note: no turn first, it's ~10 deg off and its back jams on the wall as it turns (runs 349, 353); 1200 (PAS 900): it comes from the toggle, 4 in further
     chassis.moveClawTo(96, 96, [] { return claw_reach() + 1.75f + 5.0f; }, 1500, {.minSpeed = 30, .earlyExitRange = 1}); // to 5 in short
     chassis.waitUntilDone();
-    chassis.turnToHeading(chassis.getPose().theta + 3.0f, 300, {.minSpeed = 25, .earlyExitRange = 0.5}); // 3 deg clockwise, further to +y, note: it faced too far to -y (Victor, 2026-12-30); aiming at y 96.5 or 97 instead also reached deeper, and still missed
+    chassis.turnToHeading(chassis.getPose().theta + 1.5f, 300, {.minSpeed = 25, .earlyExitRange = 0.5}); // a little clockwise, further to +y, note: 1.5 (was 3, which really turned ~5 as it coasts on, run 398: too much; Victor, 2026-12-30); it faced too far to -y (Victor, 2026-12-30); aiming at y 96.5 or 97 instead also reached deeper, and still missed
     chassis.waitUntilDone();
     {
         // Straight in from there: steering at the pin again would undo the turn.
