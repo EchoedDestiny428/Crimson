@@ -195,7 +195,7 @@ void run() {
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 48, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(1007);
-    score({.drop_ms = 200, .hold_steady = false}); // note: as soon as the arm is within 4 deg (100 ms later until 2026-12-30), not once it holds still: it shakes +-2.5 deg about 314, so that wait ran its full 1.5 s (run 262)
+    score({.drop_ms = 200, .settle_ms = 100, .hold_steady = false}); // note: 100 ms after the arm is within 4 deg, not once it holds still: it shakes +-2.5 deg about 314, so that wait ran its full 1.5 s (run 262)
     telemetry::mark(1008);
     wait_arm_forward(); // not all the way home: the arm comes down on the swing (the user, 2026-12-30)
     telemetry::mark(1009);
