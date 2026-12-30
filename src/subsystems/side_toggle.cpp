@@ -17,7 +17,7 @@ namespace {
 
 // flick(): each toggle goes kFlickFirstUpDeg up from where it rests, then strokes kFlickStrokeDeg down and back up, at
 // kFlickRpm. A stroke ends within kFlickDoneDeg of its target or after kFlickStrokeMaxMs; the whole flick after
-// kFlickMaxMs (twice that in turn). Positions are motor degrees, 4 per toggle degree: 120 up, 150 down, 150 up (the user, 2026-12-16, to
+// kFlickMaxMs. Positions are motor degrees, 4 per toggle degree: 120 up, 150 down, 150 up (the user, 2026-12-16, to
 // clip the double toggle; was 135 down and up). A 540 stroke took ~0.3 s in runs 534-535.
 constexpr double kFlickFirstUpDeg = 480.0;
 constexpr double kFlickStrokeDeg = 600.0;
@@ -105,21 +105,18 @@ bool flick_done() {
     return all_done.load();
 }
 
-/** In the background: both toggles stroke up, down and up together (in_turn: the left, then the right), then brake. */
-void flick(bool in_turn) {
+/** In the background: both toggles stroke up, down and up together, then brake. */
+void flick() {
     down_done = false;
     all_done = false;
-    pros::Task task([in_turn] {
+    pros::Task task([] {
         Strokes left{pros::Motor(config::ports::kSideToggleLeft)};
         Strokes right{pros::Motor(config::ports::kSideToggleRight)};
         const std::uint32_t start = pros::millis();
-        const std::uint32_t max_ms = in_turn ? 2 * kFlickMaxMs : kFlickMaxMs;
-        while (!(left.done() && right.done()) && pros::millis() - start < max_ms) {
+        while (!(left.done() && right.done()) && pros::millis() - start < kFlickMaxMs) {
             const std::uint32_t elapsed = pros::millis() - start;
             left.update(elapsed);
-            if (!in_turn || left.done()) {
-                right.update(elapsed);
-            }
+            right.update(elapsed);
             if (left.step >= 2 && right.step >= 2) {
                 down_done = true;
             }

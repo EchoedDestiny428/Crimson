@@ -1,5 +1,6 @@
 #include "autons/skills/skills_steps.hpp"
-#include "subsystems/side_toggle.hpp"
+#include "config/ports.hpp"
+#include "pros/motors.hpp"
 #include <cmath>
 
 namespace autons::skills::cosmos {
@@ -61,7 +62,7 @@ void left_cycle(Pose pose, double grab_lift_cm = 5.0) {
 /**
  * After the left loops (the user, 2026-12-29): the last left loader pin up the lane between goals 4 and 1, front scored at L1 on red
  * goal 2 with a slam; then back off it, a swing with the right side pinned that swerves the robot's back round to the red
- * wall, a slam into the wall at the toggle, and the flick. Marks 3001-3005.
+ * wall, a slam into the wall at the toggle, and one turn of the left toggle. Marks 3001-3005.
  */
 void alliance_goal_and_toggle() {
     chassis.moveToPoint(116.5, 14, 900, {.forwards = false, .minSpeed = 90, .earlyExitRange = 2}); // back off the loader
@@ -91,8 +92,11 @@ void alliance_goal_and_toggle() {
         chassis.setPose(136.8, at.y, at.theta); // its back is on the red wall, so x is known, note: 144 less half the robot, 36.5 cm long (was 135.3, then 136.5; the user, 2026-12-30)
     }
     telemetry::mark(3004);
-    subsystems::side_toggle::flick(true); // the left, then the right (the user, 2026-12-29)
-    wait_until(subsystems::side_toggle::flick_done, 2000);
+    // The left toggle only, one full turn the way driver's Y spins it (the user, 2026-12-30): 1440 motor deg, 4 per toggle deg.
+    pros::Motor toggle(config::ports::kSideToggleLeft);
+    const double turned = toggle.get_position() - 1440.0;
+    toggle.move_absolute(turned, 200);
+    wait_until([&] { return std::fabs(toggle.get_position() - turned) < 30.0; }, 1800);
     telemetry::mark(3005);
 }
 
