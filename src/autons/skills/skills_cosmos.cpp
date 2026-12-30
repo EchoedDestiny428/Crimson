@@ -237,9 +237,9 @@ void run() {
     telemetry::mark(3006);
     pros::delay(375);
     chassis.turnToPoint(120, 96, 700, {.forwards = false});
-    chassis.moveToPoint(120, 96, 700, {.forwards = false, .minSpeed = 1, .earlyExitRange = 19.2}); // exits 12 in short of the stack into the slow move
+    chassis.moveToPoint(120, 96, 1300, {.forwards = false, .maxSpeed = 50, .minSpeed = 1, .earlyExitRange = 9}); // one steady drive back in, the push seats it, note: PAS's fast move then slow one jerked, the pin is only ~19 in out (the user, 2026-12-30)
     aim_score(2, Goal::Alliance, true);
-    chassis.moveToPoint(120, 96, 1300, {.forwards = false, .maxSpeed = 35, .minSpeed = 1, .earlyExitRange = 9}); // the last 12 in into the stack at 35, note: 1300 ms (PAS 750): it ran out ~3.5 in short and the reset was skipped in 3 of 12 runs (328-348); the push seats it
+    chassis.waitUntil(5);
     finish_held_aim(2, Goal::Alliance);
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .pushPower = 60}); // note: 60, not the usual 40 (stronger, not longer; the user, 2026-12-30): when it misses the aligner it slides round into it, and only then is it seated; at 40 it was still sliding at the timeout and the reset was skipped (runs 349-355)
