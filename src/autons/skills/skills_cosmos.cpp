@@ -69,7 +69,7 @@ void alliance_goal_and_toggle() {
     after(300, [] { elevator::aim({15.0, 34.0}); }); // front L1, note: the arm 4 deg nearer home than its preset, 38 (the user, 2026-12-29)
     chassis.moveToPoint(108.5, 32, 1200, {.minSpeed = 70, .earlyExitRange = 3}); // into the lane, note: 1.8 in off goal 1 and 3.7 off goal 4 in PointWeaver
     chassis.moveToPoint(108.5, 50, 900, {.minSpeed = 110, .earlyExitRange = 4});
-    chassis.moveToPoint(115.6, 68.6, 1300, {.minSpeed = 70, .earlyExitRange = 3.25}); // up the lane, short of the goal so there's room to swing (the user's point, 2026-12-30), note: x 2 in less (was 117.6; the user, 2026-12-30): the swing carries it +x; before that (116, 82), which met the goal off-centre and crooked, -59 to -104 deg (runs 356-360)
+    chassis.moveToPoint(116.5, 68.6, 1300, {.minSpeed = 70, .earlyExitRange = 3.25}); // up the lane, short of the goal so there's room to swing (the user's point, 2026-12-30), note: x 116.5 (was 117.6, then 115.6, too much; the user, 2026-12-30): the swing carries it +x; before that (116, 82), which met the goal off-centre and crooked, -59 to -104 deg (runs 356-360)
     telemetry::mark(3001);
     chassis.swingToHeading(-90, lemlib::DriveSide::LEFT, 600, {.minSpeed = 1, .earlyExitRange = 1.5}); // left side pinned, the right comes round, so it's square to the goal (the user, 2026-12-30)
     chassis.waitUntilDone();
