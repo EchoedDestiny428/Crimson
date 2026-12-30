@@ -71,7 +71,7 @@ void alliance_goal_and_toggle() {
     chassis.moveToPoint(108.5, 50, 900, {.minSpeed = 110, .earlyExitRange = 4});
     chassis.moveToPoint(118, 82, 1300, {.minSpeed = 70, .earlyExitRange = 3.25});
     telemetry::mark(3001);
-    chassis.moveToPoint(120, 96, 1200, {.maxSpeed = 32, .minSpeed = 1, .earlyExitRange = 8}); // red goal 2, a slow ram as the left loops
+    chassis.moveToPoint(120, 96, 1200, {.maxSpeed = 32, .minSpeed = 1, .earlyExitRange = 10}); // red goal 2, a slow ram as the left loops, note: ends 2 in sooner than theirs, the reset's push seats it: odometry's y reads ~1.5 in short here, so at 8 it pressed on the goal until the timeout (run 347)
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 96, {.forwards = true, .distance = 7.5, .maxCorrection = 3});
     telemetry::mark(3002);
@@ -180,7 +180,7 @@ void run() {
     slam_preload(5.0); // 5 cm down, not until it stalls (the user, 2026-12-29)
     score({.drop_ms = 200, .wait_ready = false});
     telemetry::mark(1004);
-    wait_claw_low();
+    wait_arm_forward(); // not all the way home: the arm comes down on the drive to the wall pin (the user, 2026-12-30)
     telemetry::mark(1005);
 
     raise_for_wall_pin(34.5, 4.5); // note: the arm 2 deg over kWallPinArmDeg and the lift at 4.5 cm, not the 3 cm home (was 33.5 and 6; the user, 2026-12-29)
@@ -198,7 +198,7 @@ void run() {
     telemetry::mark(1007);
     score({.drop_ms = 200, .settle_ms = 100, .hold_steady = false}); // note: 100 ms after the arm is within 4 deg, not once it holds still: it shakes +-2.5 deg about 314, so that wait ran its full 1.5 s (run 262)
     telemetry::mark(1008);
-    wait_claw_low();
+    wait_arm_forward(); // not all the way home: the arm comes down on the swing (the user, 2026-12-30)
     telemetry::mark(1009);
 
     chassis.swingToHeading(-90, lemlib::DriveSide::LEFT, 1200, {.direction = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE, .minSpeed = 1, .earlyExitRange = 3}); // off goal 1 with the left side pinned, so the front sweeps the empty wall pins out of the way (the user, 2026-12-29)
@@ -229,9 +229,9 @@ void run() {
     // The first, (96, 96), at L2: lined up from (120, 82), facing it before the drive in.
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
-    chassis.turnToPoint(120, 82, 1000);
+    chassis.turnToPoint(120, 82, 1000, {.minSpeed = 1, .earlyExitRange = 3});
     chassis.moveToPoint(120, 82, 1200, {.minSpeed = 30, .earlyExitRange = 2}); // note: 1200 (PAS 900): it comes from the toggle, 4 in further
-    chassis.moveClawTo(96, 96, [] { return claw_reach() + 1.25f + 5.0f; }, 1500); // stops with the claw 5 in short, then the slow move
+    chassis.moveClawTo(96, 96, [] { return claw_reach() + 1.25f + 5.0f; }, 1500, {.minSpeed = 30, .earlyExitRange = 1}); // to 5 in short, then on into the slow move without stopping
     chassis.moveClawTo(96, 96, [] { return claw_reach() + 1.25f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
     elevator::close_claw();
