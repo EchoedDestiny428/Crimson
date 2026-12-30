@@ -62,16 +62,14 @@ void left_cycle(Pose pose, double grab_lift_cm = 5.0, float ram_speed = 37, floa
 /**
  * After the left loops: the last left loader pin back scored at L1 on red goal 2 with a slam (the user, 2026-12-30: the back
  * aligner is round, so it seats the same from any angle; was front scored, runs 356-368, which seated crooked or short).
- * Off the loader, a turn in place, then backwards all the way up the lane between goals 4 and 1 and into the goal; then off
+ * Backwards all the way, off the loader, diagonally between goals 4 and 1 and into the goal, without a turn; then off
  * it, a turn in place that brings the robot's back round to the red
  * wall, a slam into the wall at the toggle, and one turn of the left toggle. Marks 3001-3005.
  */
 void alliance_goal_and_toggle() {
-    chassis.moveToPoint(125.4, 16.6, 900, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2}); // back off the loader, note: Victor's points, 2026-12-30: it turns here, well short of goal 4 (was (114, 15), before that 112), then goes back diagonally over the cleared flower's spot, (120, 24)
-    chassis.turnToHeading(90, 800, {.direction = lemlib::AngularDirection::CW_CLOCKWISE, .minSpeed = 1, .earlyExitRange = 3}); // its back up the lane, note: in place, reversing round the corner swings it into goal 4 in PointWeaver
-    chassis.waitUntilDone();
-    aim_score(1, Goal::Alliance, true); // held 20 deg short until the goal
-    chassis.moveToPoint(105.5, 40, 1500, {.forwards = false, .minSpeed = 40, .earlyExitRange = 3}); // between goals 4 and 1, note: was (104.6, 50.9); it swings out to x ~100 at y 50 in PointWeaver, as close to the pin at (96, 72) as before
+    chassis.moveToPoint(125.4, 16.6, 900, {.forwards = false, .minSpeed = 40, .earlyExitRange = 3}); // back off the loader and on round into the diagonal without stopping (Victor, 2026-12-30), note: it stopped and turned to 90 here before
+    after(300, [] { aim_score(1, Goal::Alliance, true); }); // held 20 deg short until the goal
+    chassis.moveToPoint(105.5, 40, 1500, {.forwards = false, .minSpeed = 40, .earlyExitRange = 3}); // between goals 4 and 1, note: was (104.6, 50.9); it swings out to x ~102 at y 50 in PointWeaver
     chassis.moveToPoint(113.9, 83.6, 1500, {.forwards = false, .minSpeed = 60, .earlyExitRange = 4}); // note: x 113.9 (was 110.9; Victor, 2026-12-30): it came into red goal 2 too far to -x
     telemetry::mark(3001);
     chassis.waitUntil(18); // note: in this drive, the last one is only ~8 in
