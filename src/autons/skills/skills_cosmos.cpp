@@ -41,8 +41,7 @@ void left_cycle(Pose pose, double grab_lift_cm = 5.0) {
     chassis.setPoseFromGoal(120, 48, {.forwards = true, .distance = 7.5, .maxCorrection = 3}); // note: 7.5 worked out from the aligners (8.25 in ahead of the arm pivot, the back one 6.4 behind it and 7.17 from the centre), not measured
     telemetry::mark(2002);
     wait_until(arrived, 1500);
-    pros::delay(100);
-    elevator::open_claw();
+    elevator::open_claw(); // note: at once, no 100 ms for the arm to steady (the user, 2026-12-30)
     pros::delay(200);
     telemetry::mark(2003);
     chassis.moveToPoint(121, 20, 1200, {.forwards = false, .minSpeed = 70, .earlyExitRange = 4}); // note: y 20 (was 17 to 19; the user, 2026-12-29): the turn to the loader swings it toward -y
@@ -180,7 +179,7 @@ void run() {
     slam_preload(5.0); // 5 cm down, not until it stalls (the user, 2026-12-29)
     score({.drop_ms = 200, .wait_ready = false});
     telemetry::mark(1004);
-    wait_arm_forward(); // not all the way home: the arm comes down on the drive to the wall pin (the user, 2026-12-30)
+    wait_until([] { return elevator::pose().arm_deg < 50.0; }, 1200); // not all the way home, note: 50, not straight up: leaving then, the arm came down on the wall pin (the user, 2026-12-30)
     telemetry::mark(1005);
 
     raise_for_wall_pin(34.5, 4.5); // note: the arm 2 deg over kWallPinArmDeg and the lift at 4.5 cm, not the 3 cm home (was 33.5 and 6; the user, 2026-12-29)
@@ -196,7 +195,7 @@ void run() {
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 48, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(1007);
-    score({.drop_ms = 200, .settle_ms = 100, .hold_steady = false}); // note: 100 ms after the arm is within 4 deg, not once it holds still: it shakes +-2.5 deg about 314, so that wait ran its full 1.5 s (run 262)
+    score({.drop_ms = 200, .hold_steady = false}); // note: as soon as the arm is within 4 deg (100 ms later until 2026-12-30), not once it holds still: it shakes +-2.5 deg about 314, so that wait ran its full 1.5 s (run 262)
     telemetry::mark(1008);
     wait_arm_forward(); // not all the way home: the arm comes down on the swing (the user, 2026-12-30)
     telemetry::mark(1009);
