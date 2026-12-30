@@ -104,10 +104,7 @@ void alliance_goal_and_toggle() {
     chassis.waitUntilDone();
     // Pushes until it has stopped on the wall, then flicks (the user, 2026-12-29): under 3 in/s for 60 ms, note: 700 at most
     // (was 250, which could flick while it was still moving); 3 in/s, not 1, so jitter can't hold it there.
-    if (chassis.pushUntilStopped(false, 80, 700, 3.0f)) {
-        const lemlib::Pose at = chassis.getPose();
-        chassis.setPose(135.9, at.y, at.theta); // its back is on the red wall, so x is known, note: from the logs, not measured: at 136.8 (144 less half the robot) x came out ~0.9 in too high at the first free pin (runs 339-368; the user, 2026-12-30)
-    }
+    chassis.pushUntilStopped(false, 80, 700, 3.0f); // note: no x reset here any more (the user, 2026-12-30): it sat on the wall anywhere from 172 to 187 deg, so the x it set (135.9) was off by a different amount each run (runs 395-420)
     telemetry::mark(3004);
     // The left toggle only, one full turn the way driver's Y spins it (the user, 2026-12-30): 1.5 motor turns, geared 3:2.
     // Its position is in encoder ticks, 900 a turn, not degrees (nothing sets its units; the 2026-12-29 logs show it).
