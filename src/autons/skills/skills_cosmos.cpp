@@ -68,11 +68,12 @@ void alliance_goal_and_toggle() {
     after(300, [] { elevator::aim({15.0, 34.0}); }); // front L1, note: the arm 4 deg nearer home than its preset, 38 (the user, 2026-12-29)
     chassis.moveToPoint(108.5, 32, 1200, {.minSpeed = 70, .earlyExitRange = 3}); // into the lane, note: 1.8 in off goal 1 and 3.7 off goal 4 in PointWeaver
     chassis.moveToPoint(108.5, 50, 900, {.minSpeed = 110, .earlyExitRange = 4});
-    chassis.moveToPoint(119.3, 78, 1300, {.minSpeed = 40, .earlyExitRange = 2.5}); // up the lane, short of the goal so there's room to swing, note: was (116, 82) at 70, which met the goal ~3 in too far left and crooked, -59 to -104 deg (runs 356-360)
+    chassis.moveToPoint(117.6, 68.6, 1300, {.minSpeed = 70, .earlyExitRange = 3.25}); // up the lane, short of the goal so there's room to swing (the user's point, 2026-12-30), note: was (116, 82), which met the goal off-centre and crooked, -59 to -104 deg (runs 356-360)
     telemetry::mark(3001);
     chassis.swingToHeading(-90, lemlib::DriveSide::LEFT, 600, {.minSpeed = 1, .earlyExitRange = 1.5}); // left side pinned, the right comes round, so it's square to the goal (the user, 2026-12-30)
     chassis.waitUntilDone();
-    drive_straight(16.0f, 500, {.maxSpeed = 60, .minSpeed = 1, .earlyExitRange = 10}); // straight on into red goal 2 along its heading, so the aligner seats it, note: 500 ms at most, odometry's y reads short here so it can press on the goal until then; the reset's push seats it
+    chassis.moveToPoint(120, 96, 1000, {.maxSpeed = 60, .minSpeed = 1, .earlyExitRange = 10}); // on into red goal 2, near straight, so the aligner seats it, note: 1000 ms at most (was 1200), odometry's y reads short here so it can press on the goal until then (run 359); the reset's push seats it
+    chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 96, {.forwards = true, .distance = 7.5, .maxCorrection = 3, .pushPower = 60});
     telemetry::mark(3002);
     wait_until(arrived, 1500);
