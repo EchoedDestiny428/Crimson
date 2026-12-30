@@ -223,35 +223,37 @@ void zero_lift() {
 }
 
 /**
- * Driver control's re-zero (the user, 2026-12-18), after a home: once the arm is on its stop (the claw in front, over
- * the floor) and the lift is down at its rest height, the lift is pushed down at cfg::lift::kRezeroPower as zero_lift()
- * does, in the background on the elevator task, and where it stalls is 0; then it goes back up to
- * home_lift_cm(). Returns at once. A new lift and arm command cancels it, and so does any other lift command before the
- * stall (the driver taking the lift by hand), so a stop that isn't the bottom is never taken as 0. Nor is one above
- * cfg::lift::kRezeroMaxCm. An arm still homing after cfg::lift::kRezeroArmWaitMs skips it.
+ * The re-zero after a home (the user, 2026-12-18; after every score too, 2026-12-31, since the chain skips): once the
+ * arm is on its stop (the claw in front, over the floor) and the lift is down at its rest height, the lift is pushed
+ * down at cfg::lift::kRezeroPower as zero_lift() does, in the background on the elevator task, and where it stalls is 0;
+ * then it goes back up to home_lift_cm(). Returns at once. Skipped if the arm and lift aren't there within wait_ms. A
+ * new lift and arm command cancels it, and so does any other lift command before the stall (the driver taking the lift
+ * by hand) or the claw closing on a piece, so a stop that isn't the bottom is never taken as 0. Nor is one above
+ * cfg::lift::kRezeroMaxCm.
  */
-void zero_lift_after_home() {
+void zero_lift_after_home(std::uint32_t wait_ms) {
     const std::lock_guard lock(mutex);
     when([] { return !arm::homing() && lift_arrived(); },
          [] {
-             if (arm::homing()) {
+             if (arm::homing() || !lift_arrived() || claw_closed()) {
                  return;
              }
              lift::set_manual(-cfg::lift::kRezeroPower);
              const std::uint32_t mine = lift::commands();
-             when([stalled = lift_stalled(), mine]() mutable { return lift::commands() != mine || stalled(); },
+             when([stalled = lift_stalled(),
+                   mine]() mutable { return lift::commands() != mine || claw_closed() || stalled(); },
                   [mine] {
                       if (lift::commands() != mine) {
                           return;
                       }
-                      if (lift::height_cm() < cfg::lift::kRezeroMaxCm) {
+                      if (!claw_closed() && lift::height_cm() < cfg::lift::kRezeroMaxCm) {
                           set_lift_zero();
                       }
                       lift::set_target_cm(home_lift_cm());
                   },
                   cfg::lift::kZeroTimeoutMs, true);
          },
-         cfg::lift::kRezeroArmWaitMs, true);
+         wait_ms, true);
 }
 
 /** Auton and driver control: the arm holds its position. */

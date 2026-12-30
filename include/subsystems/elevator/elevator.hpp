@@ -1,5 +1,6 @@
 #pragma once
 
+#include "config/elevator.hpp"
 #include "subsystems/elevator/pose.hpp"
 #include <cstdint>
 #include <functional>
@@ -26,7 +27,7 @@ struct Aim {
 
 void init();
 void zero_lift();
-void zero_lift_after_home();
+void zero_lift_after_home(std::uint32_t wait_ms = config::elevator::lift::kRezeroArmWaitMs);
 void enable();
 void disable();
 

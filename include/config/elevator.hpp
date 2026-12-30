@@ -110,9 +110,11 @@ inline constexpr double kMaxCm = 55.6;
 inline constexpr double kZeroStallDeg = 1.0;
 inline constexpr std::uint32_t kZeroStallMs = 100;
 inline constexpr std::uint32_t kZeroTimeoutMs = 1500;
-// Driver control's re-zero (elevator::zero_lift_after_home(): A, B, Right onto alliance) waits for the arm's home to
-// finish first, at most this long; an arm still homing then skips it.
+// The re-zero after a home (elevator::zero_lift_after_home(): the driver's A, B, Right onto alliance and every score)
+// waits for the arm and lift to be home first, at most this long, or skips it. An auton's score allows only
+// kAutonRezeroWaitMs, so the lift isn't still dipping when the claw gets to the next pin.
 inline constexpr std::uint32_t kRezeroArmWaitMs = 3000;
+inline constexpr std::uint32_t kAutonRezeroWaitMs = 1600;
 // How hard a re-zero pushes down, from the rest height just above the bottom: gently, so it doesn't yank the chain.
 inline constexpr int kRezeroPower = 60;
 // A re-zero that stops higher than this isn't at the bottom (the claw is on a piece), so it is ignored. Skipped chain

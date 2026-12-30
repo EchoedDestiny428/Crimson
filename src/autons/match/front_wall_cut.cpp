@@ -6,6 +6,11 @@ namespace autons::match::front_wall {
 
 using namespace mech;
 
+// A front score at L1-L3 backs off this far before the arm goes home, as the pin still leans on the open claw (the user,
+// 2026-12-31: about 1.5 in).
+constexpr double kFrontBackOffIn = 2.0;
+constexpr Score kFrontLowScore{.drop_ms = kCupPin1Score.drop_ms, .back_off_in = kFrontBackOffIn};
+
 // Field frame: (0, 0) is the corner on blue's right, +X toward red, heading 0 faces red, clockwise. Inches.
 
 /**
@@ -47,6 +52,7 @@ void run() {
     slam_preload();
     Score preload = skills::kSkillsSlammedScore;
     preload.drop_ms = 200;
+    preload.back_off_in = kFrontBackOffIn;
     score(preload);
     telemetry::mark(1032);
 
@@ -67,7 +73,7 @@ void run() {
     chassis.turnToHeading(45.0f, 600); // front toward goal 2
     chassis.waitUntilDone();
     telemetry::mark(1034);
-    score(kCupPin1Score);
+    score(kFrontLowScore);
     telemetry::mark(1035);
 
     // 3. (120, 120). Turn toward it, grab it, then front onto goal 2 from the north, L3.
@@ -88,7 +94,7 @@ void run() {
     chassis.waitUntilDone();
     chassis.turnToHeading(90.0f, 600); // square the front on goal 2
     telemetry::mark(1037);
-    score(kCupPin1Score);
+    score(kFrontLowScore);
     telemetry::mark(1038);
 
     // 4. Wall pin 5 from the north, the astraea knock mirrored across y = 96. Shortest way from the (120, 120)

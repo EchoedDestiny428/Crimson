@@ -99,15 +99,17 @@ static_assert(kTopStage <= static_cast<int>(kStages.size()));
 // prints the row).
 // Every one raised 11 cm, then L2 2 down, L3 3 up, L4 6 down, L5 2 down and L6 3 up (the user, 2026-12-28).
 // L1 scores with a slam (config::driver::kFrontSlamStage).
+// Alliance and neutral tuned on the robot 2026-12-31 (the user; neutral follows alliance), center not. At L1-L3 the pin
+// still leans on the open claw after a front score, so the robot has to back off about 1.5 in before the arm goes home.
 // ===== FRONT presets: TAP L1 on the controller. R1+R2 prints these rows as FRONT. =====
 // clang-format off
 inline constexpr std::array<std::array<Pose, 3>, 7> kFrontStages{{
-    {{{15.00, 38.0}, {15.00 + kNeutralGoalExtraCm, 38.0}, {15.00 + kCenterGoalExtraCm, 38.0}}},  // L1 slams: 13 deg off the front stop
-    {{{24.36, 48.5}, {24.36 + kNeutralGoalExtraCm, 48.5}, {24.36 + kCenterGoalExtraCm, 45.0}}},  // L2 tuned 2026-12-26; C placeholder
-    {{{42.17, 42.5}, {42.17 + kNeutralGoalExtraCm, 42.5}, {42.17 + kCenterGoalExtraCm, 45.0}}},  // L3 alliance tuned 2026-12-26; C placeholder
-    {{{11.24, 159.5}, {11.24 + kNeutralGoalExtraCm, 159.5}, {11.24 + kCenterGoalExtraCm, 159.5}}},  // L4 alliance tuned 2026-12-26; C placeholder
-    {{{27.96, 159.5}, {27.96 + kNeutralGoalExtraCm, 159.5}, {27.96 + kCenterGoalExtraCm, 159.5}}},  // L5 alliance tuned 2026-12-26; C placeholder
-    {{{44.67, 159.5}, {44.67 + kNeutralGoalExtraCm, 159.5}, {44.67 + kCenterGoalExtraCm, 159.5}}},  // L6 alliance tuned 2026-12-26; C placeholder
+    {{{13.3, 41.4}, {13.3 + kNeutralGoalExtraCm, 41.4}, {15.00 + kCenterGoalExtraCm, 38.0}}},  // L1 slams
+    {{{20.0, 53.6}, {20.0 + kNeutralGoalExtraCm, 53.6}, {24.36 + kCenterGoalExtraCm, 45.0}}},  // L2
+    {{{36.4, 54.4}, {36.4 + kNeutralGoalExtraCm, 54.4}, {42.17 + kCenterGoalExtraCm, 45.0}}},  // L3
+    {{{8.5, 145.0}, {8.5 + kNeutralGoalExtraCm, 145.0}, {11.24 + kCenterGoalExtraCm, 159.5}}},  // L4: recheck, the claw sits 2-3 cm low
+    {{{26.9, 158.0}, {26.9 + kNeutralGoalExtraCm, 158.0}, {27.96 + kCenterGoalExtraCm, 159.5}}},  // L5
+    {{{42.6, 160.4}, {42.6 + kNeutralGoalExtraCm, 160.4}, {44.67 + kCenterGoalExtraCm, 159.5}}},  // L6
     {{{64.17, 159.5}, {72.26, 159.5}, {78.17, 159.5}}},  // L7 impossible for now: the lift can't reach it (kTopStage)
 }};
 // clang-format on

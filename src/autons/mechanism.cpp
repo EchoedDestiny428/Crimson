@@ -32,6 +32,7 @@ constexpr std::uint32_t kLowerFirstMaxMs = 300;
 constexpr double kClawLowDeg = 55.0;
 constexpr double kArmLowDeg = 60.0;
 constexpr std::uint32_t kClawLowMaxMs = 1200;
+constexpr int kBackOffMaxMs = 500;
 constexpr double kLiftStillCm = 0.1;
 constexpr std::uint32_t kLiftStillMs = 100;
 constexpr std::uint32_t kHomeBelowYMaxMs = 2000;
@@ -122,11 +123,15 @@ void lower_lift_once_arm_below(double held_cm, double arm_deg) {
                    kLowerLiftMaxMs, false);
 }
 
-/** Homes the arm while the lift holds its height until the arm is past straight up, then lowers the lift to 0. */
+/**
+ * Homes the arm while the lift holds its height until the arm is past straight up, then lowers the lift to 0 and, in the
+ * background, re-zeroes it there (elevator::zero_lift_after_home()).
+ */
 void home_then_lower() {
     const double held = elevator::target().lift_cm;
     elevator::home();
     lower_lift_once_arm_below(held, kHomeLowerBelowArmDeg);
+    elevator::zero_lift_after_home(config::elevator::lift::kAutonRezeroWaitMs);
 }
 
 }
@@ -271,9 +276,11 @@ void home_when_below_y(float y) {
  * Scores the held pin as `how` says: waits for the arm to be sent to its pose and for any slam_preload() to finish,
  * pushes the lift down push_down_cm, waits until ready (unless how.wait_ready is off; ready_max_ms at most, steady only
  * with hold_steady) and, with wait_rocking, for the robot to stop rocking, waits settle_ms, opens the claw, waits
- * drop_ms, raises the lift (not at the low angle; on once it is raise_wait_fraction of the way up), then homes or parks
- * the arm with the lift held until the arm is back past lower_below_arm_deg (raise_wait_ms instead of the fraction, if
- * set). Returns once the arm starts back; with how.stay, right after the drop, the arm and lift left where they are.
+ * drop_ms, backs off back_off_in, raises the lift (not at the low angle; on once it is raise_wait_fraction of the way
+ * up), then homes or parks the arm with the lift held until the arm is back past lower_below_arm_deg (raise_wait_ms
+ * instead of the fraction, if set). A homed lift is then re-zeroed at the bottom in the background, as its chain can
+ * skip on the way up. Returns once the arm starts back; with how.stay, right after the drop, the arm and lift left
+ * where they are.
  */
 void score(const Score& how) {
     wait_until(arm_sent, kArmSentMaxMs);
@@ -292,6 +299,9 @@ void score(const Score& how) {
     pros::delay(how.drop_ms);
     if (how.stay) {
         return;
+    }
+    if (how.back_off_in > 0.0) {
+        drive_straight(-static_cast<float>(how.back_off_in), kBackOffMaxMs, {.minSpeed = 40});
     }
     if (how.raise_cm > 0.0 && !at_low_angle()) {
         const double from = elevator::target().lift_cm;
@@ -313,6 +323,9 @@ void score(const Score& how) {
     }
     if (how.lower_below_arm_deg > 0.0) {
         lower_lift_once_arm_below(held, how.lower_below_arm_deg);
+    }
+    if (how.park_arm_deg <= 0.0) {
+        elevator::zero_lift_after_home(config::elevator::lift::kAutonRezeroWaitMs);
     }
 }
 

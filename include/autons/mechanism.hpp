@@ -95,6 +95,9 @@ struct Score {
     double raise_wait_fraction = 1.0;
     // > 0: the arm swings home this long after the raise starts, instead of at raise_wait_fraction.
     std::uint32_t raise_wait_ms = 0;
+    // > 0: after the drop, the robot backs straight off this far (in) before the arm and lift move. A front score at
+    // L1-L3 needs it: the pin still leans on the open claw (the user, 2026-12-31: about 1.5 in).
+    double back_off_in = 0.0;
     // After the drop, the arm and lift stay where they are: no raise, no home (a run's last pin).
     bool stay = false;
 };
