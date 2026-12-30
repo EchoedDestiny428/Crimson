@@ -78,7 +78,7 @@ void alliance_goal_and_toggle() {
     chassis.waitUntil(14); // note: was 25, this drive is shorter now
     finish_held_aim(1, Goal::Alliance);
     chassis.waitUntilDone();
-    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .pushPower = 60});
+    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .maxCorrection = 12, .pushPower = 60, .pushTimeout = 900}); // note: up to 12 in (was 10), it almost always aligns here (the user, 2026-12-30); 900 ms (was 500), as it was still sliding round into the aligner at 500 and the reset was skipped (runs 374-382), it ends as soon as the robot stops
     telemetry::mark(3002);
     wait_until([] { return elevator::target().arm_deg > 300.0 && arrived(); }, 1500);
     slam_preload(); // down until it stalls, as PAS skills' single pin on this goal
