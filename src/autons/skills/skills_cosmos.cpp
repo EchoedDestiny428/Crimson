@@ -59,8 +59,8 @@ void left_cycle(Pose pose, double grab_lift_cm = 5.0, float ram_speed = 37, floa
 }
 
 /**
- * After the left loops (the user, 2026-12-29): the last left loader pin up the lane between goals 4 and 1, front scored at L1 on red
- * goal 2 with a slam; then back off it, a turn in place that brings the robot's back round to the red
+ * After the left loops (the user, 2026-12-29): the last left loader pin up the lane between goals 4 and 1, a swing square to red goal 2 and front
+ * scored there at L1 with a slam; then back off it, a turn in place that brings the robot's back round to the red
  * wall, a slam into the wall at the toggle, and one turn of the left toggle. Marks 3001-3005.
  */
 void alliance_goal_and_toggle() {
@@ -68,10 +68,11 @@ void alliance_goal_and_toggle() {
     after(300, [] { elevator::aim({15.0, 34.0}); }); // front L1, note: the arm 4 deg nearer home than its preset, 38 (the user, 2026-12-29)
     chassis.moveToPoint(108.5, 32, 1200, {.minSpeed = 70, .earlyExitRange = 3}); // into the lane, note: 1.8 in off goal 1 and 3.7 off goal 4 in PointWeaver
     chassis.moveToPoint(108.5, 50, 900, {.minSpeed = 110, .earlyExitRange = 4});
-    chassis.moveToPoint(116, 82, 1300, {.minSpeed = 70, .earlyExitRange = 3.25}); // note: x 116 (was 118): the drive curves to the right, it came out 2 in too far +x (the user, 2026-12-30)
+    chassis.moveToPoint(119.3, 78, 1300, {.minSpeed = 40, .earlyExitRange = 2.5}); // up the lane, short of the goal so there's room to swing, note: was (116, 82) at 70, which met the goal ~3 in too far left and crooked, -59 to -104 deg (runs 356-360)
     telemetry::mark(3001);
-    chassis.moveToPoint(120, 96, 1200, {.maxSpeed = 60, .minSpeed = 1, .earlyExitRange = 12}); // red goal 2, faster than the left loops' ram, the lift is low (60, was 32; the user, 2026-12-30), note: ends 4 in sooner than theirs and the reset's push seats it: odometry's y reads short here, so it pressed on the goal until the timeout (run 347; 10 still hung, the user, 2026-12-30)
+    chassis.swingToHeading(-90, lemlib::DriveSide::LEFT, 600, {.minSpeed = 1, .earlyExitRange = 1.5}); // left side pinned, the right comes round, so it's square to the goal (the user, 2026-12-30)
     chassis.waitUntilDone();
+    drive_straight(16.0f, 500, {.maxSpeed = 60, .minSpeed = 1, .earlyExitRange = 10}); // straight on into red goal 2 along its heading, so the aligner seats it, note: 500 ms at most, odometry's y reads short here so it can press on the goal until then; the reset's push seats it
     chassis.setPoseFromGoal(120, 96, {.forwards = true, .distance = 7.5, .maxCorrection = 3, .pushPower = 60});
     telemetry::mark(3002);
     wait_until(arrived, 1500);
