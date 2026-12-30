@@ -76,7 +76,7 @@ void alliance_goal_and_toggle() {
     telemetry::mark(3001);
     chassis.waitUntil(18); // note: in this drive, the last one is only ~8 in
     finish_held_aim(1, Goal::Alliance);
-    chassis.moveToPoint(116.5, 96, 3000, {.forwards = false, .maxSpeed = 60, .minSpeed = 1, .earlyExitRange = 9}); // red goal 2, one steady drive, the push seats it, note: aimed 3.5 in to -x of its centre on purpose, keep it (was 1.75, 3, then 4.5): odometry reads x too low here, the robot is really further +x (runs 377-382) (the user, 2026-12-30); 60 (was 50; the user, 2026-12-30)
+    chassis.moveToPoint(120, 96, 3000, {.forwards = false, .maxSpeed = 60, .minSpeed = 1, .earlyExitRange = 9}); // red goal 2, the push seats it, note: at its centre again (the user, 2026-12-30), it was biased up to 4.5 in to -x while the lane was at other points; 60 (was 50; the user, 2026-12-30)
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .maxCorrection = 12, .pushPower = 60, .pushTimeout = 900}); // note: up to 12 in (was 10), it almost always aligns here (the user, 2026-12-30); 900 ms (was 500), as it was still sliding round into the aligner at 500 and the reset was skipped (runs 374-382), it ends as soon as the robot stops
     telemetry::mark(3002);
