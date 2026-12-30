@@ -18,19 +18,20 @@ using config::elevator::kArmMaxDeg;
 
 // After a home's push the motor lets go this long, so the arm springs back off the stop's damper before it holds.
 constexpr std::uint32_t kHomeRelaxMs = 150;
+// A model-based swing's slow finish is at most this much of it, for the short ones.
+constexpr float kMaxFinishFraction = 0.6f;
 
 enum class Home { Idle, Approach, Push, Relax };
-enum class BackPush { Idle, Approach, Push, Slam };
+enum class BackPush { Idle, Approach, Push };
 
 std::atomic<float> swing_accel_now{static_cast<float>(cfg::kSwingAccelLiftDownDegPerS2)};
 std::atomic<Home> home_state{Home::Idle};
 std::atomic<BackPush> back_push{BackPush::Idle};
 std::atomic<bool> fast_swing{false};
+std::atomic<bool> model_swing{false};
 std::atomic<float> swing_speed_override{0.0f};
+std::atomic<const Trial*> trial_now{nullptr};
 std::uint32_t push_start_ms = 0;
-std::uint32_t slam_start_ms = 0;
-std::uint32_t slam_window_ms = 0;
-float slam_window_pos = 0.0f;
 std::uint32_t window_start_ms = 0;
 float window_pos = 0.0f;
 
@@ -53,17 +54,14 @@ float clamped_target(double arm_deg) {
 /**
  * Last say on every output: anything driving toward the back limit within its slow range (shorter on a fast swing),
  * or toward the front hard stop within cfg::kLimitSlowRangeDeg, is capped at cfg::kLimitSlowPower; below
- * cfg::kFrontSlowBelowDeg, anything driving toward the front is capped at cfg::kFrontSlowPower. Not during a slam into
- * the back stop (slam_to_back_stop), which has a damper.
+ * cfg::kFrontSlowBelowDeg, anything driving toward the front is capped at cfg::kFrontSlowPower. A model-based swing's
+ * cap toward the back is cfg::kSwingLimitPower.
  */
 float limit_filter(float motor_deg, float output) {
-    if (back_push.load() == BackPush::Slam) {
-        return output;
-    }
     const double arm_deg = to_arm_deg(motor_deg);
     const double back_range = fast_swing.load() ? cfg::kFastLimitSlowRangeDeg : cfg::kLimitSlowRangeDeg;
     if (output > 0.0f && arm_deg >= kArmMaxDeg - back_range) {
-        return std::min(output, cfg::kLimitSlowPower);
+        return std::min(output, model_swing.load() ? cfg::kSwingLimitPower : cfg::kLimitSlowPower);
     }
     if (output < 0.0f && arm_deg <= kArmHardstopDeg + cfg::kLimitSlowRangeDeg) {
         return std::max(output, -cfg::kLimitSlowPower);
@@ -73,6 +71,27 @@ float limit_filter(float motor_deg, float output) {
     }
     return output;
 }
+
+/** Power that holds the arm still at a motor position, against gravity and the bands (cfg::kLoadOpen, kLoadPin). */
+float load_power(float motor_deg) {
+    const auto& table = claw_piston.is_extended() ? cfg::kLoadPin : cfg::kLoadOpen;
+    const double last = static_cast<double>(table.size() - 1);
+    const double at = std::clamp((to_arm_deg(motor_deg) - cfg::kLoadFromDeg) / cfg::kLoadStepDeg, 0.0, last);
+    const auto below = static_cast<std::size_t>(std::min(at, last - 1.0));
+    const float part = static_cast<float>(at - static_cast<double>(below));
+    return table[below] + part * (table[below + 1] - table[below]);
+}
+
+constexpr control::SmartMotor::Feedforward kSwingModel{.load = load_power,
+                                                       .kv = cfg::kSwingFfKV,
+                                                       .ka = cfg::kSwingFfKA,
+                                                       .friction = cfg::kSwingFfFriction,
+                                                       .kp = cfg::kSwingFfKP,
+                                                       .kd = cfg::kSwingFfKD,
+                                                       .ki = cfg::kSwingFfKI,
+                                                       .max_trim = cfg::kSwingFfMaxTrim,
+                                                       .trim_below = cfg::kSwingFfTrimBelowDegPerS,
+                                                       .trim_fade = cfg::kSwingFfTrimFade};
 
 control::SmartMotor motor(arm_motor,
                           {.kp = cfg::kP,
@@ -95,11 +114,14 @@ double swing_accel_for(double lift_cm) {
 /**
  * Sets the swing profile for the lift's height now (the higher of where it is and where it is going) and the move in
  * progress: a fast swing's top speed, an override speed, and no ahead brake while homing (gravity carries the arm down
- * the front ahead of its setpoint, and the brake only slowed the home).
+ * the front ahead of its setpoint, and the brake only slowed the home). A trial (set_trial) changes
+ * everything but homes.
  */
 void update_profile() {
     const double lift_cm = std::max(lift::height_cm(), lift::target_cm());
-    const double accel = std::isfinite(lift_cm) ? swing_accel_for(lift_cm) : cfg::kSwingAccelMinDegPerS2;
+    const Trial* const trying = home_state.load() == Home::Idle ? trial_now.load() : nullptr;
+    const double usual = std::isfinite(lift_cm) ? swing_accel_for(lift_cm) : cfg::kSwingAccelMinDegPerS2;
+    const double accel = trying != nullptr ? usual * trying->accel_scale : usual;
     swing_accel_now = static_cast<float>(accel);
     const float brake = home_state.load() == Home::Idle ? cfg::kSwingAheadBrake : 0.0f;
     const float speed_override = swing_speed_override.load();
@@ -148,22 +170,8 @@ void update_home(float pos, std::uint32_t now) {
     }
 }
 
-/**
- * The back push: once within cfg::kBackPushHandoffDeg of the back limit, a steady push into the stop. A slam
- * (slam_to_back_stop) turns into the same push once the arm has stopped (under 1 deg in 50 ms, after at least 150 ms),
- * or after 1.5 s.
- */
-void update_back_push(float pos, std::uint32_t now) {
-    if (back_push.load() == BackPush::Slam && std::isfinite(pos) && now - slam_window_ms >= 50) {
-        const bool stopped = now - slam_start_ms >= 150 && std::fabs(pos - slam_window_pos) < 1.0f;
-        slam_window_ms = now;
-        slam_window_pos = pos;
-        BackPush expected = BackPush::Slam;
-        if ((stopped || now - slam_start_ms >= 1500) && back_push.compare_exchange_strong(expected, BackPush::Push)) {
-            motor.set_manual(cfg::kBackPushPower);
-        }
-        return;
-    }
+/** The back push: once within cfg::kBackPushHandoffDeg of the back limit, a steady push into the stop. */
+void update_back_push(float pos) {
     if (back_push.load() == BackPush::Approach && std::isfinite(pos) &&
         motor.target() - pos < cfg::kBackPushHandoffDeg) {
         BackPush expected = BackPush::Approach;
@@ -171,6 +179,13 @@ void update_back_push(float pos, std::uint32_t now) {
             motor.set_manual(cfg::kBackPushPower);
         }
     }
+}
+
+/** Turns the model-based swing (kSwingModel, slowing by at most `decel`) on or off for the next move. */
+void use_model(bool on, float decel) {
+    model_swing = on;
+    motor.set_feedforward(on ? &kSwingModel : nullptr);
+    motor.set_profile_deceleration(on ? decel : 0.0f);
 }
 
 /** Ends any home, back push or speed override, so a new command starts clean. */
@@ -195,7 +210,7 @@ void tick() {
     const float pos = motor.position();
     const std::uint32_t now = pros::millis();
     update_home(pos, now);
-    update_back_push(pos, now);
+    update_back_push(pos);
     motor.tick();
 }
 
@@ -219,19 +234,27 @@ void stop() {
 }
 
 /**
- * Swings to `deg`. Normal swings run their last cfg::kOutFinishFraction slowly; fast swings (the preload) run at
- * cfg::kFastSwingSpeedDegPerS with a shorter finish. slow_finish (L1) caps the last cfg::kSlowRangeDeg at
- * cfg::kSlowPower.
+ * Swings to `deg`. Normal swings are model-based (kSwingModel), their last cfg::kSwingFinishDeg slow; fast swings (the
+ * preload) are the plain PID at cfg::kFastSwingSpeedDegPerS with a shorter finish. slow_finish caps a plain swing's
+ * last cfg::kSlowRangeDeg at cfg::kSlowPower. The arm test's trial (set_trial) changes normal swings.
  */
 void move_to(double deg, Swing swing, bool slow_finish) {
     clear_modes();
     const bool fast = swing == Swing::Fast;
     fast_swing = fast;
     motor.set_slow_zone(slow_finish ? cfg::kSlowRangeDeg : 0.0f, cfg::kSlowPower);
+    const Trial* const trying = trial_now.load();
+    const bool model = !fast && (trying == nullptr || !trying->old_control);
+    use_model(model, trying != nullptr ? trying->decel_deg_per_s2 : cfg::kSwingDecelDegPerS2);
     if (fast) {
         motor.set_profile_finish(cfg::kFastFinishFraction, cfg::kFastFinishSpeedDegPerS);
-    } else {
+    } else if (!model) {
         motor.set_profile_finish(cfg::kOutFinishFraction, cfg::kOutFinishSpeedDegPerS);
+    } else {
+        const float finish = trying != nullptr ? trying->finish_deg : cfg::kSwingFinishDeg;
+        const float speed = trying != nullptr ? trying->finish_speed_deg_per_s : cfg::kSwingFinishSpeedDegPerS;
+        const float span = std::fabs(clamped_target(deg) - motor.position());
+        motor.set_profile_finish(span > finish / kMaxFinishFraction ? finish / span : kMaxFinishFraction, speed);
     }
     update_profile();
     motor.set_target(clamped_target(deg));
@@ -257,16 +280,10 @@ void push_to_back_stop(float max_speed_deg_s) {
     back_push = BackPush::Approach;
 }
 
-/**
- * TEMP (the user, 2026-12-30, to be reverted): full power into the back hard stop, which has a damper, with no slowing
- * down; then the steady push that push_to_back_stop() ends in, until the next arm command.
- */
-void slam_to_back_stop() {
-    move_steady(kArmMaxDeg, cfg::kFastSwingSpeedDegPerS);
-    slam_start_ms = slam_window_ms = pros::millis();
-    slam_window_pos = motor.position();
-    back_push = BackPush::Slam;
-    motor.set_manual(127);
+/** A normal swing onto the back hard stop, reaching it slowly, then push_to_back_stop()'s steady push into it. */
+void land_on_back_stop() {
+    move_to(kArmMaxDeg);
+    back_push = BackPush::Approach;
 }
 
 /** Swings to `deg` near full speed (the home finish, no brake, no slow zone), then pushes onto the front hard stop. */
@@ -274,10 +291,21 @@ void home(double deg) {
     swing_speed_override = 0.0f;
     fast_swing = false;
     back_push = BackPush::Idle;
+    use_model(false, 0.0f);
     motor.set_slow_zone(0.0f, cfg::kSlowPower);
     motor.set_profile_finish(cfg::kHomeFinishFraction, cfg::kHomeFinishSpeedDegPerS);
     motor.set_target(clamped_target(deg));
     home_state = Home::Approach;
+}
+
+/** The swing settings every normal swing out uses from here (the arm test's), or nullptr for the tuned ones. */
+void set_trial(const Trial* trial) {
+    trial_now = trial;
+}
+
+/** The arm test's swing settings in use, or nullptr. */
+const Trial* trial() {
+    return trial_now;
 }
 
 /** Whether a home is still on its way to, or pushing onto, the hard stop. */

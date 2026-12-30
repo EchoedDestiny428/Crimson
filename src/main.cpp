@@ -11,6 +11,7 @@
 #include "subsystems/drive.hpp"
 #include "subsystems/elevator/driver.hpp"
 #include "subsystems/elevator/elevator.hpp"
+#include "subsystems/elevator/swing_test.hpp"
 #include "subsystems/side_toggle.hpp"
 #include "telemetry/robot_fields.hpp"
 #include "util/driver_task.hpp"
@@ -22,15 +23,25 @@ namespace elevator = subsystems::elevator;
 namespace {
 
 /** One driver-control tick of the mechanisms: the elevator (with the claw) and the side toggles (off the
- * robot in skills). */
+ * robot in skills). kArmTest runs the arm test, which takes the elevator until it ends. */
 void update_mechanisms() {
     if (autons::preset_tune_selected()) {
         autons::preset_tune::update();
         return;
     }
+    if (controller.get_digital_new_press(config::controls::kArmTest)) {
+        elevator::swing_test::run(elevator::driver::selected_stage(), elevator::driver::goal());
+    }
     elevator::driver::update();
     if (!autons::skills_selected()) {
         subsystems::side_toggle::update();
+    }
+}
+
+/** The controller readout, except during an arm test, which writes its own. */
+void update_hud() {
+    if (!elevator::swing_test::running()) {
+        display::controller_hud::update();
     }
 }
 
@@ -135,7 +146,7 @@ void opcontrol() {
     }
     util::start_driver_task("Mechanisms", update_mechanisms, stop_mechanisms);
     if (!tuning) {
-        util::start_driver_task("HUD", display::controller_hud::update);
+        util::start_driver_task("HUD", update_hud);
     }
 
     std::uint32_t now = pros::millis();

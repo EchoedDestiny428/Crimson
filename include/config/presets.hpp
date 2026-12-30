@@ -35,10 +35,12 @@ inline constexpr Raise kNoRaise{0.0, 0, 0.75f};
 
 struct Stage {
     // Where the lift and arm go on each goal, in Goal order: alliance, neutral, center. Neutral lift is the alliance
-    // lift plus the live extra, except back L1 and L7, which keep their own stored Neutral poses.
+    // lift plus the live extra, except back L1, L3 and L7, which keep their own stored Neutral poses.
     std::array<Pose, 3> on;
     Raise raise;
-    // L3 and L6: the arm holds vertical until the lift is up (or kViaVerticalMaxMs passes), then swings back.
+    // L3 and L6: the arm mustn't come down before the lift is up. A high arm (L6) holds vertical until it is (or
+    // kViaVerticalMaxMs passes), then swings back; a low arm (L3) swings in one move and holds only for a late lift
+    // (kLateCheckDeg).
     bool via_vertical = false;
     // L7 scores in front: after the claw opens, the arm goes vertical and the lift comes down, and both stay there
     // until the driver homes.
@@ -56,6 +58,11 @@ struct Stage {
 // up 0.75 in; L1 and L2 on every goal and alliance L3 (the low-angle scores) 1 in more. Then L4 and L5 up 0.5 in
 // (1.27 cm) on every goal (2026-12-17); then alliance L2 0.5 in lower (1.27 cm; 23.83 -> 22.56; the user,
 // 2026-12-17, alliance only). Before that, the following.
+// Neutral L3 is on the high arm again (the user, 2026-12-31; it went to the low arm with the presets of 2026-12-26):
+// 4.9 cm puts the claw where the low arm at 46.95 cm did, worked out from the arm's length, not tuned.
+// The high arm is 217 on neutral L3-L6 and alliance L4-L6 (the user, 2026-12-31, on the robot; was 222), the lifts left
+// as they were: the claw is 1.6 cm higher and 2 cm nearer the pivot. Center stays 222, not tuned.
+// Alliance L3-L6 are where the user pushed the lift down to by hand, as the controller read (runs 27-28, 2026-12-31).
 // Lift heights are real heights (config::elevator::lift::kSlackDeg): each is 3.92 cm under its 2026-12-12 value,
 // which counted from the lift's rest at power-on with the rise 130.8 deg above it.
 // L1-L6 (2026-12-12): the alliance column is from the bench stack run (run 321), in lift motor degrees over where the
@@ -65,14 +72,15 @@ struct Stage {
 // L1-L3 score with the arm low, at the back limit; L4-L6 with it high (226.8), L4's 5 deg less (it swung 14-19 deg
 // past and rested 8-17 past in driver runs 323 and 327). Neutral and center are the alliance heights plus the goals'
 // risers (the manual: 2.52 and 5.52 in), not measured. L6 is L5 plus the L4-L5 step (its arm motor dropped out).
+// ===== BACK presets: HOLD L1 on the controller. R1+R2 prints these rows as PRESET. =====
 // clang-format off
 inline constexpr std::array<Stage, 7> kStages{{
-    {.on = {{{13.5, 315.0}, {8.52, 325.0}, {7.49 + kCenterGoalExtraCm, 315.0}}}, .raise = kNoRaise}, // L1 Neutral tuned 2026-12-26; C placeholder
-    {.on = {{{22.56, 315.0}, {22.56 + kNeutralGoalExtraCm, 315.0}, {22.56 + kCenterGoalExtraCm, 315.0}}}, .raise = kRaise},                    // C placeholder
-    {.on = {{{38.95, 315.0}, {38.95 + kNeutralGoalExtraCm, 315.0}, {38.95 + kCenterGoalExtraCm, 315.0}}}, .raise = kRaise, .via_vertical = true},  // C placeholder
-    {.on = {{{13.75, 222.0}, {13.75 + kNeutralGoalExtraCm, 222.0}, {13.75 + kCenterGoalExtraCm, 222.0}}}, .raise = kRaise},                    // C placeholder
-    {.on = {{{31.36, 222.0}, {31.36 + kNeutralGoalExtraCm, 222.0}, {31.36 + kCenterGoalExtraCm, 222.0}}}, .raise = kRaise},                    // C placeholder
-    {.on = {{{47.69, 222.0}, {47.69 + kNeutralGoalExtraCm, 222.0}, {47.69 + kCenterGoalExtraCm, 222.0}}}, .raise = kHighRaise, .via_vertical = true},
+    {.on = {{{12.5, 315.0}, {8.52, 325.0}, {7.49 + kCenterGoalExtraCm, 315.0}}}, .raise = kNoRaise}, // L1 Neutral tuned 2026-12-26; C placeholder
+    {.on = {{{22.06, 315.0}, {22.06 + kNeutralGoalExtraCm, 315.0}, {22.06 + kCenterGoalExtraCm, 315.0}}}, .raise = kRaise},                    // C placeholder
+    {.on = {{{39.00, 320.0}, {4.9, 217.0}, {38.95 + kCenterGoalExtraCm, 315.0}}}, .raise = kRaise, .via_vertical = true},  // C placeholder
+    {.on = {{{11.5, 217.0}, {13.0 + kNeutralGoalExtraCm, 217.0}, {13.75 + kCenterGoalExtraCm, 222.0}}}, .raise = kRaise},                    // C placeholder
+    {.on = {{{28.5, 217.0}, {29.0 + kNeutralGoalExtraCm, 217.0}, {31.36 + kCenterGoalExtraCm, 222.0}}}, .raise = kRaise},                    // C placeholder
+    {.on = {{{46.0, 217.0}, {45.5 + kNeutralGoalExtraCm, 217.0}, {47.69 + kCenterGoalExtraCm, 222.0}}}, .raise = kHighRaise, .via_vertical = true},
     {.on = {{{53.17, 159.5}, {58.26, 159.5}, {67.17, 159.5}}}, .raise = kRaise, .front = true},     // placeholder
 }};
 // clang-format on
@@ -91,6 +99,7 @@ static_assert(kTopStage <= static_cast<int>(kStages.size()));
 // prints the row).
 // Every one raised 11 cm, then L2 2 down, L3 3 up, L4 6 down, L5 2 down and L6 3 up (the user, 2026-12-28).
 // L1 scores with a slam (config::driver::kFrontSlamStage).
+// ===== FRONT presets: TAP L1 on the controller. R1+R2 prints these rows as FRONT. =====
 // clang-format off
 inline constexpr std::array<std::array<Pose, 3>, 7> kFrontStages{{
     {{{15.00, 38.0}, {15.00 + kNeutralGoalExtraCm, 38.0}, {15.00 + kCenterGoalExtraCm, 38.0}}},  // L1 slams: 13 deg off the front stop
@@ -112,5 +121,13 @@ inline constexpr float kStageLiftPowerFraction = 0.75f;
 inline constexpr std::uint32_t kRaiseDelayMs = 300;
 // The longest L6's arm waits at vertical for the lift.
 inline constexpr std::uint32_t kViaVerticalMaxMs = 3000;
+// L3's low arm (the user, 2026-12-31: one swing, like L2): if the lift is still more than kLateLiftCm short as the arm
+// passes kLateCheckDeg, the arm holds at kLateHoldDeg, with the claw behind and above the stack, until the lift is
+// within kLateGoCm. From runs 25-41: an on-time lift costs nothing, and without the hold a slow or binding one would
+// bring the claw in up to 4 cm low.
+inline constexpr double kLateCheckDeg = 268.0;
+inline constexpr double kLateLiftCm = 8.0;
+inline constexpr double kLateHoldDeg = 285.0;
+inline constexpr double kLateGoCm = 5.0;
 
 }

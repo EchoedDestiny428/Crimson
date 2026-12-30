@@ -92,11 +92,17 @@ int front_stage() {
     return stage > config::presets::kFrontStageOffset ? stage - config::presets::kFrontStageOffset : 0;
 }
 
-/** Home after a score's raise: as go_to_stage(0), but the lift holds up until the arm is back past vertical. */
+/**
+ * Home after a score's raise: as go_to_stage(0), but the lift holds up until the arm is back past vertical. With the
+ * claw empty the lift is then re-zeroed at the bottom, so chain teeth skipped on the way up don't add up over scores.
+ */
 void home_after_score() {
     carry_at_ms = 0;
     lift_cap = config::presets::kStageLiftPowerFraction;
     home(lift_cap, config::elevator::kArmVerticalDeg, cfg::kScoreLowerMaxMs);
+    if (!claw_closed()) {
+        zero_lift_after_home();
+    }
 }
 
 /** After a clamp: lifts to the carry height if the lift is headed lower, remembering where it was headed. */

@@ -54,14 +54,18 @@ void set_neutral_from_alliance(std::array<Pose, kGoalCount>& on) {
 }
 
 constexpr std::size_t kL1Row = 0;
+constexpr std::size_t kL3Row = 2;
 constexpr std::size_t kL7Row = kStages.size() - 1;
 
-/** Back L1 Neutral and L7 keep their stored Neutral poses. Every other Neutral lift is alliance plus the extra. */
+/**
+ * Back L1 and L3 (its arm is high on Neutral, low on alliance) and L7 keep their stored Neutral poses. Every other
+ * Neutral lift is alliance plus the extra.
+ */
 bool neutral_uses_extra(std::size_t row, bool front) {
     if (row == kL7Row) {
         return false;
     }
-    return front || row != kL1Row;
+    return front || (row != kL1Row && row != kL3Row);
 }
 
 std::array<std::array<Pose, kGoalCount>, kStages.size()> tuned = [] {
@@ -128,17 +132,41 @@ void run() {
 /**
  * Starts the lift toward lift_cm for a swing that has just been commanded. With a piece in the claw and the arm low,
  * a lift under cfg::kCarryLiftCm would set the piece on the floor, so the lift holds that height until the arm
- * passes cfg::kFloorClearDeg (cfg::kFloorClearMaxMs at most).
+ * passes cfg::kFloorClearDeg (cfg::kFloorClearMaxMs at most). power_fraction as lift::set_target_cm().
  */
-void lift_for_swing(double lift_cm) {
+void lift_for_swing(double lift_cm, float power_fraction = 1.0f) {
     const bool held_low = claw_closed() && lift_cm < cfg::kCarryLiftCm && arm::angle_deg() < cfg::kFloorClearDeg;
     if (!held_low) {
-        lift::set_target_cm(lift_cm);
+        lift::set_target_cm(lift_cm, power_fraction);
         return;
     }
-    lift::set_target_cm(cfg::kCarryLiftCm);
-    when([] { return !(arm::angle_deg() < cfg::kFloorClearDeg); }, [lift_cm] { lift::set_target_cm(lift_cm); },
-         cfg::kFloorClearMaxMs, true);
+    lift::set_target_cm(cfg::kCarryLiftCm, power_fraction);
+    when([] { return !(arm::angle_deg() < cfg::kFloorClearDeg); },
+         [lift_cm, power_fraction] { lift::set_target_cm(lift_cm, power_fraction); }, cfg::kFloorClearMaxMs, true);
+}
+
+/** Whether the lift has no more than `cm` left to climb to its target. */
+bool lift_within(double cm) {
+    return lift::target_cm() - lift::height_cm() <= cm;
+}
+
+/**
+ * A low-arm swing to arm_deg while the lift climbs, in one move. If the lift is late when the arm passes
+ * config::presets::kLateCheckDeg, the arm holds at kLateHoldDeg until the lift has nearly caught up.
+ */
+void swing_low_with_lift(double arm_deg) {
+    namespace presets = config::presets;
+    arm::move_to(arm_deg);
+    when([] { return arm::angle_deg() > presets::kLateCheckDeg; },
+         [arm_deg] {
+             if (lift_within(presets::kLateLiftCm)) {
+                 return;
+             }
+             arm::move_to(presets::kLateHoldDeg);
+             when([] { return lift_within(presets::kLateGoCm); }, [arm_deg] { arm::move_to(arm_deg); },
+                  presets::kViaVerticalMaxMs, true);
+         },
+         presets::kViaVerticalMaxMs, true);
 }
 
 /** Whether the lift is within cfg::kLiftArrivedCm of its target. */
@@ -196,26 +224,30 @@ void zero_lift() {
 
 /**
  * Driver control's re-zero (the user, 2026-12-18), after a home: once the arm is on its stop (the claw in front, over
- * the floor), the lift is forced down as zero_lift() does, in the background on the elevator task, and where it stalls
- * is 0; then it goes back up to home_lift_cm(). Returns at once. A new lift and arm command cancels it, and so does any
- * other lift command before the stall (the driver taking the lift by hand), so a stop that isn't the bottom is never
- * taken as 0. An arm still homing after cfg::lift::kRezeroArmWaitMs skips it.
+ * the floor) and the lift is down at its rest height, the lift is pushed down at cfg::lift::kRezeroPower as zero_lift()
+ * does, in the background on the elevator task, and where it stalls is 0; then it goes back up to
+ * home_lift_cm(). Returns at once. A new lift and arm command cancels it, and so does any other lift command before the
+ * stall (the driver taking the lift by hand), so a stop that isn't the bottom is never taken as 0. Nor is one above
+ * cfg::lift::kRezeroMaxCm. An arm still homing after cfg::lift::kRezeroArmWaitMs skips it.
  */
 void zero_lift_after_home() {
     const std::lock_guard lock(mutex);
-    when([] { return !arm::homing(); },
+    when([] { return !arm::homing() && lift_arrived(); },
          [] {
              if (arm::homing()) {
                  return;
              }
-             lift::set_manual(-cfg::lift::kDownPower);
+             lift::set_manual(-cfg::lift::kRezeroPower);
              const std::uint32_t mine = lift::commands();
              when([stalled = lift_stalled(), mine]() mutable { return lift::commands() != mine || stalled(); },
                   [mine] {
-                      if (lift::commands() == mine) {
-                          set_lift_zero();
-                          lift::set_target_cm(home_lift_cm());
+                      if (lift::commands() != mine) {
+                          return;
                       }
+                      if (lift::height_cm() < cfg::lift::kRezeroMaxCm) {
+                          set_lift_zero();
+                      }
+                      lift::set_target_cm(home_lift_cm());
                   },
                   cfg::lift::kZeroTimeoutMs, true);
          },
@@ -287,11 +319,12 @@ void home(float lift_power_fraction, double lower_below_arm_deg, std::uint32_t l
 }
 
 /**
- * Driver control's stage move: the lift and arm to the stage's (live-tuned) preset on `goal`. L6's arm waits at
- * vertical until the lift is up; L1's swing finishes slowly. With front, its front preset instead, in one move; its
- * target_stage() is then the stage plus config::presets::kFrontStageOffset.
- * TEMP (the user, 2026-12-30, to be reverted): back L1's arm slams into the back stop at full power, not to its preset
- * angle; its lift goes to the preset height at once, as every stage's does.
+ * Driver control's stage move: the lift and arm to the stage's (live-tuned) preset on `goal`. L6's arm waits at vertical
+ * until the lift is up; L3's low arm swings straight there, holding only for a late lift (swing_low_with_lift). A pose
+ * under the carry height waits for the arm to clear the floor (lift_for_swing). With front, its front preset instead, in
+ * one move; its target_stage() is then the stage plus config::presets::kFrontStageOffset.
+ * Back L1's arm lands slowly on the back stop and pushes into it, not at its preset angle, on every goal (the user,
+ * 2026-12-31; alliance was at full power).
  */
 void to_stage(int stage, Goal goal, float lift_power_fraction, bool front) {
     const std::lock_guard lock(mutex);
@@ -310,13 +343,18 @@ void to_stage(int stage, Goal goal, float lift_power_fraction, bool front) {
     begin_command(stage);
     const config::presets::Stage& row = kStages[static_cast<std::size_t>(stage - 1)];
     const Pose pose = preset(stage, goal);
-    lift::set_target_cm(pose.lift_cm, lift_power_fraction);
+    lift_for_swing(pose.lift_cm, lift_power_fraction);
+    const arm::Trial* const trial = arm::trial();
     if (stage == 1) {
-        arm::slam_to_back_stop();
+        arm::land_on_back_stop();
         return;
     }
-    if (!row.via_vertical) {
+    if (!row.via_vertical || (trial != nullptr && trial->direct)) {
         arm::move_to(pose.arm_deg, arm::Swing::Normal, row.slow_finish);
+        return;
+    }
+    if (pose.arm_deg > config::presets::kLateCheckDeg) {
+        swing_low_with_lift(pose.arm_deg);
         return;
     }
     arm::move_to(cfg::kArmVerticalDeg);

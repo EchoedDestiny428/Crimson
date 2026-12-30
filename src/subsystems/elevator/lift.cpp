@@ -49,23 +49,49 @@ float high_slow_filter(float position, float output) {
     return std::clamp(output, -cap, cap);
 }
 
+/** The power that holds the lift's weight, the same at every height. */
+float hold_power(float) {
+    return cfg::kHoldPower;
+}
+
+constexpr control::SmartMotor::Feedforward kLiftModel{.load = hold_power,
+                                                      .kv = cfg::kFfKV,
+                                                      .ka = cfg::kFfKA,
+                                                      .friction = cfg::kFfFriction,
+                                                      .kp = cfg::kP,
+                                                      .kd = cfg::kD,
+                                                      .ki = cfg::kTrimGain,
+                                                      .max_trim = cfg::kTrimMaxPower,
+                                                      .trim_below = cfg::kTrimBelowDegPerS,
+                                                      .trim_fade = cfg::kTrimFade};
+
+constexpr double kMotorDegPerCm = config::elevator::kLiftMotorTurnsPerCm * 360.0;
+
 control::SmartMotor motor(lift_motors,
                           {.kp = cfg::kP,
-                           .ki = cfg::kI,
                            .kd = cfg::kD,
                            .settle_range = cfg::kSettleRangeDeg,
                            .settle_time_ms = cfg::kSettleTimeMs,
                            .hold_range = cfg::kHoldRangeDeg,
                            .hold_time_ms = cfg::kHoldTimeMs,
                            .stop_after_hold = true,
+                           .skip_apart = cfg::kSkipApartDeg,
+                           .skip_clear = cfg::kSkipClearDeg,
                            .max_reverse_power = static_cast<float>(cfg::kMoveDownPower)},
                           high_slow_filter);
 
 }
 
-/** Brakes in BRAKE, not HOLD, so once stopped it can sag slowly (the user, 2026-12-28). Zeroes the lift where it is. */
+/**
+ * Brakes in BRAKE, not HOLD, so once stopped it can sag slowly (the user, 2026-12-28). Sets up its smooth moves
+ * (kLiftModel). Zeroes the lift where it is.
+ */
 void init() {
     lift_motors.set_brake_mode_all(pros::E_MOTOR_BRAKE_BRAKE);
+    motor.set_profile(static_cast<float>(cfg::kAccelCmPerS2 * kMotorDegPerCm),
+                      static_cast<float>(cfg::kMaxSpeedCmPerS * kMotorDegPerCm), 0.0f, cfg::kMaxLagDeg, 0.0f, 0.0f);
+    motor.set_profile_deceleration(static_cast<float>(cfg::kDecelCmPerS2 * kMotorDegPerCm));
+    motor.set_feedforward(&kLiftModel);
     motor.reset();
 }
 
