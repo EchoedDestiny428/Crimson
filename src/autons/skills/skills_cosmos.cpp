@@ -195,7 +195,9 @@ void run() {
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 48, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(1007);
-    score({.drop_ms = 200, .settle_ms = 100, .hold_steady = false}); // note: 100 ms after the arm is within 4 deg, not once it holds still: it shakes +-2.5 deg about 314, so that wait ran its full 1.5 s (run 262)
+    wait_until([] { return elevator::target().arm_deg > 300.0 && arrived(); }, 1500);
+    slam_preload(7.0); // 7 cm down as the preload, instead of 100 ms for the arm to settle (the user, 2026-12-30), note: a set depth: until it stalls, it goes to the bottom (runs 349-355)
+    score({.drop_ms = 200, .wait_ready = false});
     telemetry::mark(1008);
     wait_arm_forward(); // not all the way home: the arm comes down on the swing (the user, 2026-12-30)
     telemetry::mark(1009);
@@ -268,8 +270,10 @@ void run() {
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .pushPower = 60}); // note: 60, not the usual 40 (stronger, not longer; the user, 2026-12-30): when it misses the aligner it slides round into it, and only then is it seated; at 40 it was still sliding at the timeout and the reset was skipped (runs 349-355)
     telemetry::mark(3010);
+    wait_until([] { return elevator::target().arm_deg > 300.0 && arrived(); }, 2500); // note: over 300, as the arm also counts as arrived while it waits at vertical
+    slam_preload(3.0); // 3 cm down, instead of 200 ms for the arm to settle (the user, 2026-12-30), note: not 7, its lift is 5 cm under its preset already
     Score free_pin_2 = kSkillsLoopScore;
-    free_pin_2.settle_ms = 200;
+    free_pin_2.wait_ready = false;
     score(free_pin_2);
     telemetry::mark(3011);
 
