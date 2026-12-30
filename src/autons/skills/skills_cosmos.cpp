@@ -72,7 +72,7 @@ void alliance_goal_and_toggle() {
     chassis.waitUntilDone();
     aim_score(1, Goal::Alliance, true); // held 20 deg short until the goal
     chassis.moveToPoint(103.6, 50.9, 1500, {.forwards = false, .minSpeed = 40, .earlyExitRange = 3}); // up the lane between goals 4 and 1 (the user's points, 2026-12-30), note: was (104.1, 37.3) then (109.4, 67.5), which hit goal 4; before that x 108.5, which hit goal 1
-    chassis.moveToPoint(110.9, 83.6, 1500, {.forwards = false, .minSpeed = 60, .earlyExitRange = 4});
+    chassis.moveToPoint(113.9, 83.6, 1500, {.forwards = false, .minSpeed = 60, .earlyExitRange = 4}); // note: x 113.9 (was 110.9; Victor, 2026-12-30): it came into red goal 2 too far to -x
     telemetry::mark(3001);
     chassis.waitUntil(18); // note: in this drive, the last one is only ~8 in
     finish_held_aim(1, Goal::Alliance);
@@ -210,9 +210,9 @@ void run() {
     chassis.swingToHeading(-90, lemlib::DriveSide::LEFT, 1200, {.direction = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE, .minSpeed = 1, .earlyExitRange = 3}); // off goal 1 with the left side pinned, so the front sweeps the empty wall pins out of the way (the user, 2026-12-29)
     telemetry::mark(1010);
     chassis.moveToPoint(130.5, 47, 900, {.forwards = false, .minSpeed = 40, .earlyExitRange = 7}); // back down the channel between goal 1 and the red wall (its middle is 133.25), without stopping, note: x 130.5, nearer goal 1 (was 131.25; the user, 2026-12-30)
-    chassis.moveToPoint(130.5, 37.5, 900, {.forwards = false, .minSpeed = 40, .earlyExitRange = 4}); // clear of goal 1, note: 5.5 in +y (was 32; the user, 2026-12-29): it only clipped the flower's right side
+    chassis.moveToPoint(130.5, 35, 900, {.forwards = false, .minSpeed = 40, .earlyExitRange = 4}); // clear of goal 1, note: y 35, so the flower is cleared further to -y (was 37.5; Victor, 2026-12-30); 37.5 was 5.5 in +y (was 32; the user, 2026-12-29): it only clipped the flower's right side
     telemetry::mark(1011);
-    chassis.moveToPoint(108.1, 14.4, 1700, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2.5}); // on back through the flower at (120, 24), shoving it out of the way, note: was (118.5, 15) (the user's point, 2026-12-29)
+    chassis.moveToPoint(108.1, 13.4, 1700, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2.5}); // on back through the flower at (120, 24), shoving it out of the way, note: y 13.4 (was 14.4; Victor, 2026-12-30); was (118.5, 15) (the user's point, 2026-12-29)
     chassis.waitUntilDone();
     pros::delay(150);
     telemetry::mark(1012);
