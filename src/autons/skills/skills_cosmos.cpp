@@ -68,11 +68,11 @@ void alliance_goal_and_toggle() {
     after(300, [] { elevator::aim({15.0, 34.0}); }); // front L1, note: the arm 4 deg nearer home than its preset, 38 (the user, 2026-12-29)
     chassis.moveToPoint(108.5, 32, 1200, {.minSpeed = 70, .earlyExitRange = 3}); // into the lane, note: 1.8 in off goal 1 and 3.7 off goal 4 in PointWeaver
     chassis.moveToPoint(108.5, 50, 900, {.minSpeed = 110, .earlyExitRange = 4});
-    chassis.moveToPoint(118, 82, 1300, {.minSpeed = 70, .earlyExitRange = 3.25});
+    chassis.moveToPoint(116, 82, 1300, {.minSpeed = 70, .earlyExitRange = 3.25}); // note: x 116 (was 118): the drive curves to the right, it came out 2 in too far +x (the user, 2026-12-30)
     telemetry::mark(3001);
-    chassis.moveToPoint(120, 96, 1200, {.maxSpeed = 32, .minSpeed = 1, .earlyExitRange = 12}); // red goal 2, a slow ram as the left loops, note: ends 4 in sooner than theirs and the reset's push seats it: odometry's y reads short here, so it pressed on the goal until the timeout (run 347; 10 still hung, the user, 2026-12-30)
+    chassis.moveToPoint(120, 96, 1200, {.maxSpeed = 60, .minSpeed = 1, .earlyExitRange = 12}); // red goal 2, faster than the left loops' ram, the lift is low (60, was 32; the user, 2026-12-30), note: ends 4 in sooner than theirs and the reset's push seats it: odometry's y reads short here, so it pressed on the goal until the timeout (run 347; 10 still hung, the user, 2026-12-30)
     chassis.waitUntilDone();
-    chassis.setPoseFromGoal(120, 96, {.forwards = true, .distance = 7.5, .maxCorrection = 3, .pushTimeout = 800});
+    chassis.setPoseFromGoal(120, 96, {.forwards = true, .distance = 7.5, .maxCorrection = 3, .pushPower = 60, .stillInPerS = 6});
     telemetry::mark(3002);
     wait_until(arrived, 1500);
     slam_preload(); // down until it stalls, as the driver's front L1 on the alliance goal
@@ -228,8 +228,7 @@ void run() {
     // The first, (96, 96), at L2: lined up from (120, 82), facing it before the drive in.
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
-    chassis.turnToPoint(120, 82, 1000, {.minSpeed = 1, .earlyExitRange = 3});
-    chassis.moveToPoint(120, 82, 1200, {.minSpeed = 30, .earlyExitRange = 2}); // note: 1200 (PAS 900): it comes from the toggle, 4 in further
+    chassis.moveToPoint(120, 82, 1200, {.minSpeed = 30, .earlyExitRange = 2}); // note: no turn first, it's ~10 deg off and its back jams on the wall as it turns (runs 349, 353); 1200 (PAS 900): it comes from the toggle, 4 in further
     chassis.moveClawTo(96, 96, [] { return claw_reach() + 1.75f + 5.0f; }, 1500, {.minSpeed = 30, .earlyExitRange = 1}); // to 5 in short, then on into the slow move without stopping
     chassis.moveClawTo(96, 96, [] { return claw_reach() + 1.75f; }, 800, {.maxSpeed = 30, .minSpeed = 1, .earlyExitRange = 0.5});
     chassis.waitUntilDone();
@@ -243,7 +242,7 @@ void run() {
     chassis.moveToPoint(120, 96, 1300, {.forwards = false, .maxSpeed = 35, .minSpeed = 1, .earlyExitRange = 9}); // the last 12 in into the stack at 35, note: 1300 ms (PAS 750): it ran out ~3.5 in short and the reset was skipped in 3 of 12 runs (328-348); the push seats it
     finish_held_aim(2, Goal::Alliance);
     chassis.waitUntilDone();
-    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .pushTimeout = 800});
+    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .stillInPerS = 6}); // note: seated under 6 in/s: one side touches first and it pivots on the goal, never quite still, so the reset was skipped (runs 349-355)
     telemetry::mark(3007);
     score(kSkillsLoopScore);
     telemetry::mark(3008);
@@ -267,7 +266,7 @@ void run() {
     aim_score(3, Goal::Alliance);
     chassis.moveToPoint(120, 96, 1300, {.forwards = false, .maxSpeed = 35, .minSpeed = 1, .earlyExitRange = 9});
     chassis.waitUntilDone();
-    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .pushTimeout = 800});
+    chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .stillInPerS = 6}); // note: seated under 6 in/s: one side touches first and it pivots on the goal, never quite still, so the reset was skipped (runs 349-355)
     telemetry::mark(3010);
     Score free_pin_2 = kSkillsLoopScore;
     free_pin_2.settle_ms = 200;
