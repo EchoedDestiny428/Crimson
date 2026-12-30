@@ -9,8 +9,17 @@ using namespace mech;
 
 // Field frame: (0, 0) is the corner on blue's right, +X toward red, heading 0 faces red, clockwise. Inches.
 
+/**
+ * Testing from the last left loader pin on (the user, 2026-12-30): the robot starts pressed on the red left loader, facing the
+ * red wall, claw open round the single pin, and skips everything up to it. False for the real run.
+ */
+constexpr bool kStartAtLoader = true;
+
 /** Where it starts: its back to neutral goal 1, facing the red wall. */
 lemlib::Pose start_pose() {
+    if (kStartAtLoader) {
+        return {135.1f, 13.9f, 0.0f}; // where it grabbed the pin in runs 399-409
+    }
     return {133.25f, 48.0f, 0.0f};
 }
 
@@ -164,18 +173,8 @@ void right_cycle(Pose pose, bool last = false) {
     telemetry::mark(4004);
 }
 
-/**
- * The new skills (the user, 2026-12-28), so far goal 1: the preload, wall pin 4 and three left cycles. The preload: clamps it, backs straight onto the goal
- * and resets there, then the lift to 18 cm and the arm over to 316 deg, a 7 cm slam down onto the post, the score and home.
- * Then wall pin 4, straight ahead: the match autons' ram (match_steps' ram_wall_pin, whose arm and claw are off for
- * route testing), the grab, straight back onto goal 1 and scored at L2 as Secondary does. Then a swing off the goal with
- * the left side pinned, and backwards all the way: down between goal 1 and the red wall, through the flower at (120, 24)
- * and to the near loader's line, then straight into the loader for a pin. Then left cycles,
- * front scored at L3, L4 and L5; then the last pin on red goal 2 and the toggle
- * (alliance_goal_and_toggle), the free pins at (96, 96) and (120, 120) onto red goal 2, then the right loader and two right cycles, ending on that loader. Marks 1001-1013, the cycles 2001-2004, the rest 3001-3012, the right cycles 4001-4004.
- */
-void run() {
-    telemetry::route("skills cosmos");
+/** The real run up to the last left loader pin: goal 1's preload, wall pin 4 and the left cycles (see run()). */
+void up_to_last_left_pin() {
     grab_wait();
     telemetry::mark(1001);
     lift_to(18.0); // up on the way back; the arm waits for the goal
@@ -234,6 +233,30 @@ void run() {
     left_cycle(elevator::preset(3, Goal::Neutral, true), 5.0, 45); // L3, note: rams at 45, its lift and arm are ready 1 s before the goal (runs 328-348); the driver's front preset, the arm low (the user, 2026-12-29; was the arm high, 0.5 cm at 158.5)
     left_cycle(elevator::preset(4, Goal::Neutral, true));
     left_cycle(elevator::preset(5, Goal::Neutral, true), 1.0, 37, 15.25f, 20.0f); // note: the lift at 1 cm (was 0) for the single pin it takes to red goal 2 (the user, 2026-12-29), aimed 1 in further left, +y (the user, 2026-12-30)
+}
+
+/**
+ * The new skills (the user, 2026-12-28), so far goal 1: the preload, wall pin 4 and three left cycles. The preload: clamps it, backs straight onto the goal
+ * and resets there, then the lift to 18 cm and the arm over to 316 deg, a 7 cm slam down onto the post, the score and home.
+ * Then wall pin 4, straight ahead: the match autons' ram (match_steps' ram_wall_pin, whose arm and claw are off for
+ * route testing), the grab, straight back onto goal 1 and scored at L2 as Secondary does. Then a swing off the goal with
+ * the left side pinned, and backwards all the way: down between goal 1 and the red wall, through the flower at (120, 24)
+ * and to the near loader's line, then straight into the loader for a pin. Then left cycles,
+ * front scored at L3, L4 and L5; then the last pin on red goal 2 and the toggle
+ * (alliance_goal_and_toggle), the free pins at (96, 96) and (120, 120) onto red goal 2, then the right loader and two right cycles, ending on that loader. Marks 1001-1013, the cycles 2001-2004, the rest 3001-3012, the right cycles 4001-4004.
+ */
+void run() {
+    telemetry::route("skills cosmos");
+    if (kStartAtLoader) {
+        lift_to(1.0); // the single pin's grab height, as the last left cycle
+        wait_until(lift_arrived, 500);
+        pros::delay(150);
+        chassis.pushUntilStopped(true, 45, 550);
+        pull_off_loader(kLoaderLiftDelayMs);
+        telemetry::mark(2004);
+    } else {
+        up_to_last_left_pin();
+    }
     alliance_goal_and_toggle();
 
     // Both free pins back scored on red goal 2, as the PAS skills did (skills_no_donut_transition; the user, 2026-12-29).
