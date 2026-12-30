@@ -88,7 +88,7 @@ void alliance_goal_and_toggle() {
     // (was 250, which could flick while it was still moving); 3 in/s, not 1, so jitter can't hold it there.
     if (chassis.pushUntilStopped(false, 80, 700, 3.0f)) {
         const lemlib::Pose at = chassis.getPose();
-        chassis.setPose(136.5, at.y, at.theta); // its back is on the red wall, so x is known, note: 144 less half the robot (was 135.3; the user, 2026-12-30)
+        chassis.setPose(136.8, at.y, at.theta); // its back is on the red wall, so x is known, note: 144 less half the robot, 36.5 cm long (was 135.3, then 136.5; the user, 2026-12-30)
     }
     telemetry::mark(3004);
     subsystems::side_toggle::flick(true); // the left, then the right (the user, 2026-12-29)
