@@ -32,7 +32,7 @@ bool nearly_on_goal_1() {
  * and backs away, homing once 10 in clear, then into the loader for the next pin, the lift at grab_lift_cm. Marks 2001-2004.
  */
 void left_cycle(Pose pose, double grab_lift_cm = 5.0) {
-    chassis.moveToPoint(116, 16, 900, {.forwards = false, .minSpeed = 90, .earlyExitRange = 4}); // back off the loader, note: 2 in further (was 118; the user, 2026-12-28: the turn moves it to the right)
+    chassis.moveToPoint(116, 17, 900, {.forwards = false, .minSpeed = 90, .earlyExitRange = 4}); // back off the loader, note: 2 in further (was 118; the user, 2026-12-28: the turn moves it to the right)
     after(300, [pose] { elevator::aim(pose); });
     chassis.moveToPoint(120, 31, 1200, {.minSpeed = 100, .earlyExitRange = 3.25}); // swerves round onto the x = 120 line, so it meets goal 1 square, note: exits 3.25 in out (was 4; the user, 2026-12-29: slow down 0.75 in later)
     telemetry::mark(2001);
@@ -45,14 +45,14 @@ void left_cycle(Pose pose, double grab_lift_cm = 5.0) {
     elevator::open_claw();
     pros::delay(200);
     telemetry::mark(2003);
-    chassis.moveToPoint(121, 19, 1200, {.forwards = false, .minSpeed = 70, .earlyExitRange = 4}); // note: y 19 (was 17, 17.5, then 18.5; the user, 2026-12-29): the turn to the loader swings it toward -y
+    chassis.moveToPoint(121, 20, 1200, {.forwards = false, .minSpeed = 70, .earlyExitRange = 4}); // note: y 20 (was 17 to 19; the user, 2026-12-29): the turn to the loader swings it toward -y
     chassis.waitUntil(10);
     elevator::home();
     chassis.turnToHeading(0, 700, {.minSpeed = 1, .earlyExitRange = 3});
     chassis.waitUntilDone();
     wait_claw_low();
     lift_to(grab_lift_cm);
-    chassis.moveToPoint(135.3, 13.25, 650); // claw on the red left loader, note: 0.5 in +y (was 12.75; the user, 2026-12-29)
+    chassis.moveToPoint(135.3, 14.25, 650); // claw on the red left loader, note: 0.5 in +y (was 12.75; the user, 2026-12-29)
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 45, 550);
     pull_off_loader(kLoaderLiftDelayMs);
@@ -65,7 +65,7 @@ void left_cycle(Pose pose, double grab_lift_cm = 5.0) {
  * wall, a slam into the wall at the toggle, and one turn of the left toggle. Marks 3001-3005.
  */
 void alliance_goal_and_toggle() {
-    chassis.moveToPoint(116.5, 14, 900, {.forwards = false, .minSpeed = 90, .earlyExitRange = 2}); // back off the loader
+    chassis.moveToPoint(116.5, 15, 900, {.forwards = false, .minSpeed = 90, .earlyExitRange = 2}); // back off the loader
     after(300, [] { elevator::aim({15.0, 34.0}); }); // front L1, note: the arm 4 deg nearer home than its preset, 38 (the user, 2026-12-29)
     chassis.moveToPoint(108.5, 32, 1200, {.minSpeed = 70, .earlyExitRange = 3}); // into the lane, note: 1.8 in off goal 1 and 3.7 off goal 4 in PointWeaver
     chassis.moveToPoint(108.5, 50, 900, {.minSpeed = 110, .earlyExitRange = 4});
@@ -205,14 +205,14 @@ void run() {
     chassis.moveToPoint(131.25, 47, 900, {.forwards = false, .minSpeed = 40, .earlyExitRange = 7}); // back down the channel between goal 1 and the red wall (its middle is 133.25), without stopping
     chassis.moveToPoint(131.25, 37.5, 900, {.forwards = false, .minSpeed = 40, .earlyExitRange = 4}); // clear of goal 1, note: 5.5 in +y (was 32; the user, 2026-12-29): it only clipped the flower's right side
     telemetry::mark(1011);
-    chassis.moveToPoint(108.1, 13.4, 1700, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2.5}); // on back through the flower at (120, 24), shoving it out of the way, note: was (118.5, 15) (the user's point, 2026-12-29)
+    chassis.moveToPoint(108.1, 14.4, 1700, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2.5}); // on back through the flower at (120, 24), shoving it out of the way, note: was (118.5, 15) (the user's point, 2026-12-29)
     chassis.waitUntilDone();
     pros::delay(150);
     telemetry::mark(1012);
     chassis.turnToHeading(10, 700, {.minSpeed = 1, .earlyExitRange = 3});
     wait_claw_low();
     lift_to(5.0); // note: 5 cm at the loader, as the left loops (was the 3 cm home; the user, 2026-12-29)
-    chassis.moveToPose(135.3, 13.25, 0, 1450); // straight at the red left loader (141.6, 13.75), note: 0.5 in -y of it (the user, 2026-12-29)
+    chassis.moveToPose(135.3, 14.25, 0, 1450); // straight at the red left loader (141.6, 13.75), note: every left loading point 1 in further +y (the user, 2026-12-30)
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 45, 550);
     pull_off_loader(kLoaderLiftDelayMs);
