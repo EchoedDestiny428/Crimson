@@ -94,6 +94,11 @@ inline constexpr std::uint32_t kZeroTimeoutMs = 1500;
 // Driver control's re-zero (elevator::zero_lift_after_home(): A, B, Right onto alliance) waits for the arm's home to
 // finish first, at most this long; an arm still homing then skips it.
 inline constexpr std::uint32_t kRezeroArmWaitMs = 3000;
+// An auton's re-zero starts once the arm is under this, pushes down this hard (gently, so it doesn't yank the chain), and
+// is ignored if it stops higher than this: the claw is on something. Skipped teeth put the bottom at 2.4 cm in run 69.
+inline constexpr double kRezeroArmBelowDeg = 50.0;
+inline constexpr int kRezeroPower = 60;
+inline constexpr double kRezeroMaxCm = 5.0;
 // A move's power cap below 1 (driver control) applies above kHighSlowAboveCm, easing in over the kHighSlowRampCm below
 // it, so the lift slows gradually instead of stopping hard.
 inline constexpr double kHighSlowAboveCm = 29.88;

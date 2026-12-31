@@ -197,27 +197,37 @@ void zero_lift() {
 }
 
 /**
- * Driver control's re-zero (the user, 2026-12-18), after a home: once the arm is on its stop (the claw in front, over
- * the floor), the lift is forced down as zero_lift() does, in the background on the elevator task, and where it stalls
- * is 0; then it goes back up to home_lift_cm(). Returns at once. A new lift and arm command cancels it, and so does any
- * other lift command before the stall (the driver taking the lift by hand), so a stop that isn't the bottom is never
- * taken as 0. An arm still homing after cfg::lift::kRezeroArmWaitMs skips it.
+ * Re-zeroes the lift after a home, in the background on the elevator task: once the claw is low in front, the lift is
+ * forced down and where it stalls is 0. Returns at once. A new lift and arm command cancels it, and so does any other lift
+ * command before the stall (the driver taking the lift by hand), so a stop that isn't the bottom is never taken as 0. An
+ * arm not home after cfg::lift::kRezeroArmWaitMs skips it.
+ * Driver control (the user, 2026-12-18) waits for the arm to be on its stop, then goes back up to home_lift_cm(). An auton
+ * gives then_cm, the next grab's height (the user, 2026-12-31: the chain skips teeth, and the grabs came in too low): it
+ * starts as soon as the arm is under cfg::lift::kRezeroArmBelowDeg, pushes gently, and leaves the zero alone if the claw
+ * has closed or it stops over cfg::lift::kRezeroMaxCm.
  */
-void zero_lift_after_home() {
+void zero_lift_after_home(double then_cm) {
     const std::lock_guard lock(mutex);
-    when([] { return !arm::homing(); },
-         [] {
-             if (arm::homing()) {
+    const bool auton = then_cm >= 0.0;
+    const auto home = [auton] {
+        return auton ? arm::angle_deg() < cfg::lift::kRezeroArmBelowDeg && lift_arrived() : !arm::homing();
+    };
+    when(home,
+         [home, auton, then_cm] {
+             if (!home() || (auton && claw_closed())) {
                  return;
              }
-             lift::set_manual(-cfg::lift::kDownPower);
+             lift::set_manual(auton ? -cfg::lift::kRezeroPower : -cfg::lift::kDownPower);
              const std::uint32_t mine = lift::commands();
              when([stalled = lift_stalled(), mine]() mutable { return lift::commands() != mine || stalled(); },
-                  [mine] {
-                      if (lift::commands() == mine) {
-                          set_lift_zero();
-                          lift::set_target_cm(home_lift_cm());
+                  [mine, auton, then_cm] {
+                      if (lift::commands() != mine) {
+                          return;
                       }
+                      if (!auton || lift::height_cm() < cfg::lift::kRezeroMaxCm) {
+                          set_lift_zero();
+                      }
+                      lift::set_target_cm(auton ? then_cm : home_lift_cm());
                   },
                   cfg::lift::kZeroTimeoutMs, true);
          },
