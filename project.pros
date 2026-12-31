@@ -1,7 +1,7 @@
 {
   "py/object": "pros.conductor.project.Project",
   "py/state": {
-    "project_name": "Cosmos",
+    "project_name": "skills",
     "target": "v5",
     "templates": {
       "hot-cold-asset": {
@@ -642,7 +642,7 @@
       }
     },
     "upload_options": {
-      "description": "roy",
+      "description": "skills",
       "remote_name": "game",
       "slot": 1
     },
