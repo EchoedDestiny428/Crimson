@@ -91,10 +91,14 @@ void change_selection(std::size_t index) {
  * Runs a routine, selecting it first: notes the start time (before setup, the log file and the lift's zero, so a
  * deadline counts from the real start), runs its setup (odometry at its start), starts a log file named after it,
  * zeroes the lift at the bottom (at power-on the robot is often disabled, so that zero lands wherever the lift rests:
- * runs 465-524 had it 110-416 deg up), then runs it.
+ * runs 465-524 had it 110-416 deg up), then runs it. Skills clamps its preload before all of that, 0.3 s sooner than its
+ * first step would (the user, 2026-12-31: it was still open as the arm went up).
  */
 void run_routine(std::size_t index) {
     auton_started_ms = pros::millis();
+    if (index == kSkillsIndex) {
+        subsystems::elevator::close_claw();
+    }
     selected = index;
     prepare();
     prepared = false;
