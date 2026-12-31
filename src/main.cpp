@@ -78,6 +78,7 @@ void initialize() {
     dashboard.initialize();
     dashboard.show_status("CALIBRATING");
 
+    imu_2.reset();
     subsystems::drive::calibrate();
     autons::place_at_start();
     elevator::init();

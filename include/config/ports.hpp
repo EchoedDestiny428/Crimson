@@ -7,7 +7,11 @@
 namespace config::ports {
 
 // inline constexpr std::int8_t kVision = 0
-inline constexpr std::int8_t kImu = 4; //changed
+// The robot drives on this one since run 58 (2026-12-31): flat on the red wall after a run it read 179 deg, and the old
+// one on port 4 read 172.
+inline constexpr std::int8_t kImu = 20;
+// The old inertial, only logged. Fine unplugged.
+inline constexpr std::int8_t kImu2 = 4;
 
 inline constexpr std::int8_t kLeftDriveA = -6; //changed
 inline constexpr std::int8_t kLeftDriveB = -13; //changed

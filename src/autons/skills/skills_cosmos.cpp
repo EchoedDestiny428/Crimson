@@ -115,17 +115,16 @@ void left_loader() {
  * back off it, swerve round onto x = 120 and straight up it, front onto goal 1 at -90, square, so the goal reset holds
  * (the user, 2026-12-28), with the arm and lift at `pose`, the last ~12 in at ram_speed; slams it down, opens the claw
  * and backs away, homing once 10 in clear, then into the loader for the next pin, the lift at grab_lift_cm and the claw
- * aimed at loader_y, from back_y (both 0.5 in further +y, but not on the last loop; the user, 2026-12-30). Marks
- * 2001-2004.
+ * aimed at loader_y, from back_y. Marks 2001-2004.
  */
-void left_cycle(Pose pose, double grab_lift_cm = 5.0, float ram_speed = 37, float loader_y = 14.75f,
+void left_cycle(Pose pose, double grab_lift_cm = 5.0, float ram_speed = 37, float loader_y = 14.5f,
                 float back_y = 20.5f) {
     pose.arm_deg -= pose.arm_deg > 90.0 ? 1.5 : 1.0; // L4 and L5 1.5 deg nearer 90, level: the slam brings the arm nearer vertical, note: L3 at 40, 1 deg under its preset (the user, 2026-12-30)
     chassis.moveToPoint(116, 17, 900, {.forwards = false, .minSpeed = 90, .earlyExitRange = 4}); // back off the loader, note: 2 in further (was 118; the user, 2026-12-28: the turn moves it to the right)
     after(300, [pose] { elevator::aim(pose); });
     chassis.moveToPoint(120, 31, 1200, {.minSpeed = 100, .earlyExitRange = 3.25}); // swerves round onto the x = 120 line, so it meets goal 1 square, note: exits 3.25 in out (was 4; the user, 2026-12-29: slow down 0.75 in later)
     telemetry::mark(2001);
-    chassis.moveToPoint(120, 48, 1200, {.maxSpeed = ram_speed, .minSpeed = 1, .earlyExitRange = 8}); // straight up x = 120, a slow ram (37, was 32; the user, 2026-12-30), note: aimed at the goal's centre, not just past contact: within 7.5 in of its target LemLib lifts the speed cap to 60; 1200 was 1900: stopped early, it sat out the rest (run 262)
+    chassis.moveToPoint(120, 48, 1200, {.maxSpeed = ram_speed, .minSpeed = 1, .earlyExitRange = 8.75}); // straight up x = 120, a slow ram (37, was 32; the user, 2026-12-30), note: aimed at the goal's centre, not just past contact: within 7.5 in of its target LemLib lifts the speed cap to 60; 1200 was 1900: stopped early, it sat out the rest (run 262); exits 8.75 out (was 8; 2026-12-31): it still sat 0.7-0.9 s at 8.1-8.6 in 4 of 21 cycles, the reset's push seats it
     chassis.waitUntilDone();
     chassis.setPoseFromGoal(120, 48, {.forwards = true, .distance = 7.5, .maxCorrection = 3}); // note: 7.5 worked out from the aligners (8.25 in ahead of the arm pivot, the back one 6.4 behind it and 7.17 from the centre), not measured
     telemetry::mark(2002);
@@ -151,7 +150,7 @@ void left_cycle(Pose pose, double grab_lift_cm = 5.0, float ram_speed = 37, floa
 void left_cycles() {
     left_cycle(elevator::preset(3, Goal::Neutral, true), 5.0, 45); // L3, note: rams at 45, its lift and arm are ready 1 s before the goal (runs 328-348); the driver's front preset, the arm low (the user, 2026-12-29; was the arm high, 0.5 cm at 158.5)
     left_cycle(elevator::preset(4, Goal::Neutral, true));
-    left_cycle(elevator::preset(5, Goal::Neutral, true), 1.0, 37, 15.25f, 20.0f); // note: the lift at 1 cm (was 0) for the single pin it takes to red goal 2 (the user, 2026-12-29), aimed 1 in further left, +y (the user, 2026-12-30)
+    left_cycle(elevator::preset(5, Goal::Neutral, true), 1.0); // note: the lift at 1 cm (was 0) for the single pin it takes to red goal 2 (the user, 2026-12-29), aimed as the others (was 0.75 in further +y, which the old inertial's drift needed)
 }
 
 /** The test start (kStartAtLoader): grabs the last left loader pin from where the robot starts. Mark 2004. */
@@ -164,9 +163,31 @@ void start_on_left_loader() {
     telemetry::mark(2004);
 }
 
+// What the robot reads pushed flat on the left toggle's wall: x from 19 test runs from the loader, the heading from the
+// new inertial, 179.6 there and 178.8 on the wall after the run (run 58, 2026-12-31).
+constexpr float kToggleWallX = 137.5f;
+constexpr float kToggleWallHeadingDeg = 179.0f;
+
+/**
+ * Pushes back onto the left toggle's wall until it stops, 150 ms more to square up, and sets x and the heading to what
+ * they read there early in a run, as the heading drifts through it. Left alone if it never stopped, or is over
+ * 25 deg or 10 in off (were 8 and 4: run 56 was 9.5 deg and 6 in off, so it was skipped).
+ */
+void reset_on_toggle_wall() {
+    const bool stopped = chassis.pushUntilStopped(false, 80, 700, 3.0f);
+    chassis.tank(-80, -80, true);
+    pros::delay(150);
+    const lemlib::Pose at = chassis.getPose();
+    const float turn = std::remainder(kToggleWallHeadingDeg - at.theta, 360.0f);
+    if (stopped && std::fabs(turn) < 25.0f && std::fabs(kToggleWallX - at.x) < 10.0f) {
+        chassis.setPose(kToggleWallX, at.y, at.theta + turn);
+    }
+    chassis.tank(0, 0, true);
+}
+
 /**
  * After the left loops, the single pin still in the claw (the user, 2026-12-30: the toggle first): backwards off the
- * loader and diagonally between goals 4 and 1, a turn square to the red wall, back into it and one turn of the left
+ * loader and in one curve between goals 4 and 1 and back into the red wall, then one turn of the left
  * toggle. Marks 3001-3002.
  * It pushes until it has stopped on the wall, then flicks (the user, 2026-12-29): under 3 in/s for 60 ms, note: 700 at
  * most (was 250, which could flick while it was still moving); 3 in/s, not 1, so jitter can't hold it there.
@@ -175,13 +196,12 @@ void start_on_left_loader() {
  */
 void left_toggle() {
     chassis.moveToPoint(125.4, 16.6, 900, {.forwards = false, .minSpeed = 40, .earlyExitRange = 3}); // back off the loader and on round into the diagonal without stopping (Victor, 2026-12-30)
-    chassis.moveToPoint(105.5, 40, 1500, {.forwards = false, .minSpeed = 40, .earlyExitRange = 3}); // between goals 4 and 1
-    chassis.moveToPoint(112, 77, 1500, {.forwards = false, .minSpeed = 30, .earlyExitRange = 3}); // level with the toggle
-    chassis.turnToHeading(180, 900, {.direction = lemlib::AngularDirection::CW_CLOCKWISE, .minSpeed = 1, .earlyExitRange = 3});
-    chassis.moveToPoint(140, 78.5, 1300, {.forwards = false, .minSpeed = 60}); // straight back into the wall at y 78.5, so the left toggle is on the bar (y 59-85)
+    chassis.moveToPoint(106.5, 38, 1500, {.forwards = false, .minSpeed = 50, .earlyExitRange = 6}); // between goals 4 and 1
+    chassis.moveToPoint(106, 53.5, 1500, {.forwards = false, .minSpeed = 50, .earlyExitRange = 6}); // up past goal 1, clear of the pin at (96, 72)
+    chassis.moveToPose(138, 78.5, 180, 1600, {.forwards = false, .lead = 0.42, .minSpeed = 50}); // curves back into the wall at y 78.5, so the left toggle is on the bar (y 59-85), note: one curve all the way, no turn on the spot (the user, 2026-12-31)
     chassis.waitUntilDone();
     telemetry::mark(3001);
-    chassis.pushUntilStopped(false, 80, 700, 3.0f); // note: no x reset here any more (the user, 2026-12-30): it sat on the wall anywhere from 172 to 187 deg, so the x it set (135.9) was off by a different amount each run (runs 395-420)
+    reset_on_toggle_wall();
     pros::Motor toggle(config::ports::kSideToggleLeft);
     const double turned = toggle.get_position() - 1350.0;
     toggle.move_absolute(turned, 200);
@@ -191,22 +211,19 @@ void left_toggle() {
 
 /**
  * The last left loader pin, the single one, back scored on red goal 2 at L1 with a slam: from the toggle to just below
- * the gap between the first free pin and red goal 2, backwards up into it, then a turn to put its back to the goal,
- * note: there's no room to turn in the gap (~19 in, the robot is ~20 corner to corner), so it turns just below. Marks
- * 3003-3005.
- * It slams harder than slam_preload(), which let go 0.1 s after the lift hit the bottom (runs 395-398): full power down
- * all the way, then 0.25 s more of it pressing the pin on before the claw opens (Victor, 2026-12-30).
+ * the gap between the first free pin and red goal 2, one turn, and backwards up through it onto the goal, note:
+ * there's no room to turn in the gap (~19 in, the robot is ~20 corner to corner), so it turns once just below. Marks
+ * 3003-3005. It slams harder than slam_preload(), which let go 0.1 s after the lift hit the bottom (runs 395-398):
+ * full power down all the way, then 0.25 s more of it pressing the pin on before the claw opens (Victor, 2026-12-30).
  */
 void last_left_pin() {
-    chassis.moveToPoint(102, 84.5, 1400, {.maxSpeed = 90});
-    chassis.turnToPoint(108.5, 90.5, 600, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2}); // left, its back to the gap
-    chassis.moveToPoint(108.5, 90.5, 900, {.forwards = false, .maxSpeed = 70});
-    after(300, [] { aim_score(1, Goal::Alliance, true); }); // held 20 deg short until the goal
-    chassis.turnToPoint(120, 96, 600, {.forwards = false, .minSpeed = 1, .earlyExitRange = 2}); // straight, its back to the goal
+    after(150, [] { aim_score(1, Goal::Alliance, true); }); // held 20 deg short until the goal, note: on the way off the wall (the user, 2026-12-31), so nothing waits for the arm
+    chassis.moveToPoint(105.5, 84, 1400, {.maxSpeed = 90, .minSpeed = 20, .earlyExitRange = 3}); // just below the gap, note: was (102, 84.5), then a stop in the gap at (108.5, 90.5)
+    chassis.turnToPoint(120, 96, 700, {.forwards = false, .minSpeed = 1, .earlyExitRange = 5}); // its back straight at the goal, one turn
     chassis.waitUntilDone();
     telemetry::mark(3003);
     after(kLowAimFinishMs, [] { elevator::aim({7.49, 322.0}); }); // L1, note: the arm 7 deg further down than its back preset, 315 (Victor, 2026-12-30)
-    chassis.moveToPoint(120, 96, 1500, {.forwards = false, .maxSpeed = 50, .minSpeed = 1, .earlyExitRange = 9}); // red goal 2
+    chassis.moveToPoint(120, 96, 800, {.forwards = false, .maxSpeed = 60, .minSpeed = 1, .earlyExitRange = 9.5}); // red goal 2, note: 800 and 9.5 (were 1500 and 9; 2026-12-31): run 54 stopped 9.2 in out and sat there 1.1 s
     chassis.waitUntilDone();
     chassis.tank(-60, -60, true); // pinned on the goal 250 ms before the reset reads it, and held at 40 after it, so it can't bounce away (the user, 2026-12-30)
     pros::delay(250);
@@ -214,7 +231,7 @@ void last_left_pin() {
     telemetry::mark(3004);
     wait_until([] { return elevator::target().arm_deg > 300.0 && arrived(); }, 1500);
     elevator::set_lift_power(-config::elevator::lift::kDownPower);
-    wait_until([] { return elevator::pose().lift_cm < 0.3; }, 500);
+    wait_until([] { return elevator::pose().lift_cm < 0.8; }, 500); // note: was 0.3 (2026-12-31): a skipped tooth reads 0.5 at the bottom, so it waited out the 500
     pros::delay(250);
     elevator::hold_lift();
     score({.drop_ms = 200, .lower_below_arm_deg = 0.0, .wait_ready = false});
@@ -223,23 +240,22 @@ void last_left_pin() {
 
 /**
  * The first free pin, (96, 96), back scored on red goal 2 at L2, as the PAS skills did (skills_no_donut_transition; the
- * user, 2026-12-29): off the goal, a turn to face it, and one drive in. Marks 3006-3008.
- * With 9.75 in of claw reach, aimed 3 in to -x of the pin's spot (it stops 1.75 in short of where (94, 96) with 7 in
- * did), then 1 in to the robot's left at the claw (the user, 2026-12-30).
+ * user, 2026-12-29): off the goal, a turn to face it, and one drive in, the claw 2.3 in short of its middle. Marks 3006-3008.
  */
 void first_free_pin() {
-    drive_straight(6.0f, 700); // off the goal, so its back corners clear it as it turns, note: straight from the goal now, no wall or toggle in between (the user, 2026-12-30)
+    drive_straight(7.5f, 700, {.minSpeed = 40, .earlyExitRange = 1.5}); // off the goal, so its back corners clear it as it turns, note: 7.5, rolling (was 6 and a stop; 2026-12-31): it turned with ~0.5 in to spare; straight from the goal now, no wall or toggle in between (the user, 2026-12-30)
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
-    chassis.turnToPoint(92.7, 94.8, 500, {.minSpeed = 1, .earlyExitRange = 2});
-    chassis.moveClawTo(92.7, 94.8, [] { return claw_reach() + 4.5f; }, 1000, {.maxSpeed = 50}); // ~6 in, all but stopped before the claw closes
+    chassis.turnToPoint(94.9, 95.2, 500, {.minSpeed = 1, .earlyExitRange = 2});
+    chassis.moveClawTo(94.9, 95.2, [] { return claw_reach() + 2.3f; }, 1000, {.maxSpeed = 50}); // all but stopped before the claw closes, note: aimed at the pin itself, (96, 96) less the ~1.2 in the goal's reset is off by, so where it starts from doesn't matter (was past it, at (92.7, 94.8))
     chassis.waitUntilDone();
     elevator::close_claw();
-    after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
     telemetry::mark(3006);
-    pros::delay(375);
-    chassis.turnToPoint(120, 96, 700, {.forwards = false});
-    chassis.moveToPoint(120, 96, 1300, {.forwards = false, .maxSpeed = 50, .minSpeed = 1, .earlyExitRange = 9}); // one steady drive back in, the push seats it, note: PAS's fast move then slow one jerked, the pin is only ~19 in out (the user, 2026-12-30)
+    pros::delay(150);
+    lift_to(config::elevator::kCarryLiftCm);
+    pros::delay(75); // note: 225 ms after the grab (was 375; the user, 2026-12-31)
+    chassis.turnToPoint(120, 96, 700, {.forwards = false, .minSpeed = 1, .earlyExitRange = 3});
+    chassis.moveToPoint(120, 96, 900, {.forwards = false, .maxSpeed = 50, .minSpeed = 1, .earlyExitRange = 9.5}); // one steady drive back in, the push seats it, note: PAS's fast move then slow one jerked, the pin is only ~19 in out (the user, 2026-12-30)
     aim_score(2, Goal::Alliance, true);
     chassis.waitUntil(5);
     finish_held_aim(2, Goal::Alliance);
@@ -257,30 +273,30 @@ void first_free_pin() {
 }
 
 /**
- * The second free pin, (120, 120), back scored on red goal 2 at L3: lined up from (105, 108). Marks 3009-3011.
- * With 9.25 in of claw reach (10.5 stopped 1.25 in short; 2026-12-30), aimed 1.5 in +y of its own spot (the user,
- * 2026-12-30).
+ * The second free pin, (120, 120), back scored on red goal 2 at L3: off the goal, one turn and one drive in, the claw
+ * 2.3 in short of its middle. Marks 3009-3011.
  */
 void second_free_pin() {
-    drive_straight(9.0f, 800);
+    drive_straight(9.0f, 800, {.minSpeed = 40, .earlyExitRange = 1.5});
     wait_claw_low();
     lift_to(config::elevator::kRestLiftCm);
-    chassis.turnToPoint(105, 108, 1000);
-    chassis.moveToPoint(105, 108, 900, {.minSpeed = 30, .earlyExitRange = 2});
-    chassis.turnToPoint(120, 121.5, 600);
-    chassis.moveClawTo(120, 121.5, [] { return claw_reach() + 4.0f; }, 1800, {.maxSpeed = 60, .minSpeed = 1, .earlyExitRange = 0.5}); // one drive, as the first
+    chassis.turnToPoint(118.7, 119.8, 1000, {.minSpeed = 1, .earlyExitRange = 3}); // note: one turn and one drive, past red goal 2 by ~2 in (the user, 2026-12-31; it went by (105, 108))
+    chassis.moveClawTo(118.7, 119.8, [] { return claw_reach() + 9.3f; }, 1500, {.maxSpeed = 85, .minSpeed = 40, .earlyExitRange = 1});
+    chassis.moveClawTo(118.7, 119.8, [] { return claw_reach() + 2.3f; }, 900, {.maxSpeed = 40}); // the last 7 in slow, to a stop, note: run 58 came in at 29 in/s and rolled past; aimed at the pin itself, as the first
     chassis.waitUntilDone();
     elevator::close_claw();
-    after(175, [] { lift_to(config::elevator::kCarryLiftCm); });
     telemetry::mark(3009);
-    pros::delay(375);
-    chassis.turnToPoint(120, 96, 700, {.forwards = false});
-    chassis.moveToPoint(120, 96, 550, {.forwards = false, .minSpeed = 1, .earlyExitRange = 19.2});
-    elevator::aim({33.95, 313.0}, kLiftFirstSwing); // L3, note: 5 cm lower and 2 deg nearer vertical than its back preset, 38.95 at 315 (the user, 2026-12-30)
-    chassis.moveToPoint(120, 96, 1300, {.forwards = false, .maxSpeed = 35, .minSpeed = 1, .earlyExitRange = 9});
+    pros::delay(150);
+    lift_to(config::elevator::kCarryLiftCm);
+    pros::delay(75); // note: as the first
+    elevator::aim({33.95, 293.0}, kPreloadSwing); // L3, held 20 deg short until it's on the goal, note: in one swing (the user, 2026-12-31), so the arm is still when it lands: run 60 landed at 25 in/s with it moving, and rocked for 0.4 s
+    chassis.turnToPoint(120, 96, 700, {.forwards = false, .minSpeed = 1, .earlyExitRange = 3});
+    chassis.moveToPoint(120, 96, 1100, {.forwards = false, .maxSpeed = 37, .minSpeed = 1, .earlyExitRange = 6.5}); // one drive back in, note: 37 as the front cycles, which land without rocking (was 50; 2026-12-31); it lands ~5.3 out by odometry here
     chassis.waitUntilDone();
     chassis.tank(-60, -60, true); // pinned before, during and after the reset, as the single pin's
-    pros::delay(250);
+    pros::delay(150);
+    elevator::aim({33.95, 313.0}, {.steady_deg_per_s = 150.0f}); // the last 20 deg, down onto the pin, note: 5 cm lower and 2 deg nearer vertical than its back preset, 38.95 at 315 (the user, 2026-12-30)
+    pros::delay(100);
     chassis.setPoseFromGoal(120, 96, {.distance = 7.17, .pushPower = 60, .holdPower = 40}); // note: 60, not the usual 40 (stronger, not longer; the user, 2026-12-30): when it misses the aligner it slides round into it, and only then is it seated; at 40 it was still sliding at the timeout and the reset was skipped (runs 349-355)
     telemetry::mark(3010);
     wait_until([] { return elevator::target().arm_deg > 300.0 && arrived(); }, 2500); // note: over 300, as the arm also counts as arrived while it waits at vertical
@@ -294,14 +310,14 @@ void second_free_pin() {
 /** From the back score of the second free pin into the red right loader for a pin, as the PAS skills did. Mark 3012. */
 void right_loader() {
     wait_arm_forward();
-    drive_straight(4.0f, 600);
+    drive_straight(4.0f, 600, {.minSpeed = 40, .earlyExitRange = 1.5}); // note: rolls on into the next drive (2026-12-31), it stopped here for 0.35 s
     chassis.moveToPoint(118.3, 128.9, 1500, {.minSpeed = 1, .earlyExitRange = 1.5});
     chassis.waitUntilDone();
     wait_claw_low();
     lift_to(5.0); // note: as the left loops (was 3; the user, 2026-12-30)
     pros::delay(150);
-    chassis.turnToHeading(-20, 900, {.minSpeed = 1, .earlyExitRange = 3});
-    chassis.moveToPose(135.3, 133, 0, 880); // claw on the red right loader (141.6, 133)
+    chassis.turnToHeading(-7, 900, {.minSpeed = 1, .earlyExitRange = 3}); // note: was -20, for the curve
+    chassis.moveToPoint(135.3, 132.5, 650); // claw on the red right loader (141.6, 133), note: y 132.5 on the new inertial (was 133), straight in, as the cycles (was a moveToPose of 880; 2026-12-31): it crept in at 15 in/s and twice twisted 21-25 deg (runs 410, 412)
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 45, 550);
     pull_off_loader(kLoaderLiftDelayMs);
@@ -311,35 +327,35 @@ void right_loader() {
 /**
  * One right cycle, front scored (the user, 2026-12-29): left_cycle() on the other side, from the red right loader with a
  * pin round onto x = 120 and down it, front onto red goal 2 at 90 with the arm and lift at `pose`. Then back into the
- * loader for the next pin, or with `last` it grabs the pin and stays there on the loader, where the run ends
+ * loader for the next pin, or with `last` it grabs the pin and stays there on the loader, for middle_goal()
  * (the user, 2026-12-30). Arm, ram and slam as the left cycles'. Marks 4001-4004.
  */
 void right_cycle(Pose pose, bool last = false) {
     pose.arm_deg -= 1.5; // as the left loops' L4 and L5
-    chassis.moveToPoint(116, 129.75, 900, {.forwards = false, .minSpeed = 90, .earlyExitRange = 4}); // back off the loader
+    chassis.moveToPoint(116, 128.25, 900, {.forwards = false, .minSpeed = 90, .earlyExitRange = 4}); // back off the loader
     after(300, [pose] { elevator::aim(pose); });
     chassis.moveToPoint(120, 113, 1200, {.minSpeed = 100, .earlyExitRange = 3.25}); // swerves round onto the x = 120 line, note: 2.2 in off the wall in PointWeaver
     telemetry::mark(4001);
-    chassis.moveToPoint(120, 96, 1200, {.maxSpeed = 37, .minSpeed = 1, .earlyExitRange = 8}); // straight down x = 120, a slow ram as the left loops
+    chassis.moveToPoint(120, 96, 1200, {.maxSpeed = 37, .minSpeed = 1, .earlyExitRange = last ? 8.75f : 9.75f}); // straight down x = 120, a slow ram as the left loops, note: the first exits 1 in sooner (both were 8; 2026-12-31): odometry reads 1.5-2 in far there, so it sat at 9-9.6 for 0.7 s every run
     chassis.waitUntilDone();
-    chassis.setPoseFromGoal(120, 96, {.forwards = true, .distance = 7.5, .maxCorrection = 3});
+    chassis.setPoseFromGoal(120, 96, {.forwards = true, .distance = 7.5, .maxCorrection = 6}); // note: up to 6 in (was 3; the user, 2026-12-31), it needed 2.5 in run 56
     telemetry::mark(4002);
     wait_until(arrived, 1500);
     slam_preload(9.0); // as the left loops
     score({.drop_ms = 200, .wait_ready = false, .stay = true});
     telemetry::mark(4003);
-    chassis.moveToPoint(121, 127, 1200, {.forwards = false, .minSpeed = 70, .earlyExitRange = 4}); // note: 127, not 128: the turn to the loader swings it toward the wall, as the left loops' does
+    chassis.moveToPoint(121, 125.25, 1200, {.forwards = false, .minSpeed = 70, .earlyExitRange = 4}); // note: 125.25 (was 127), the turn to the loader swings it ~6 in toward the wall, as the left loops' does
     chassis.waitUntil(10);
     elevator::home();
     chassis.turnToHeading(0, 700, {.minSpeed = 1, .earlyExitRange = 3});
     chassis.waitUntilDone();
     wait_claw_low();
     lift_to(last ? 1.0 : 5.0); // note: as the left loops, 1 cm on the last (was 3; the user, 2026-12-30)
-    chassis.moveToPoint(135.3, last ? 132.5 : 133.0, 650); // claw on the red right loader (141.6, 133), note: the very last entry 0.5 in lower (was 1) (the user, 2026-12-30)
+    chassis.moveToPoint(135.3, 131, 550); // claw on the red right loader, note: 131 (was 133, 132.5 on the last): where all three grabs of run 58 really were by the new inertial
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 45, 550);
     if (last) {
-        elevator::close_claw(); // grabs the single pin and stays on the loader
+        elevator::close_claw(); // grabs the single pin and stays on the loader, for middle_goal()
     } else {
         pull_off_loader(kLoaderLiftDelayMs);
     }
@@ -347,12 +363,37 @@ void right_cycle(Pose pose, bool last = false) {
 }
 
 /**
- * The two right cycles, front scored on red goal 2 at L4 and L5, ending on the right loader (the user, 2026-12-30).
- * Marks 4001-4004 each.
+ * The two right cycles, front scored on red goal 2 at L4 and L5, ending on the right loader with the last pin (the user,
+ * 2026-12-30). Marks 4001-4004 each.
  */
 void right_cycles() {
     right_cycle(elevator::preset(4, Goal::Alliance, true));
     right_cycle(elevator::preset(5, Goal::Alliance, true), true);
+}
+
+/**
+ * The last right loader pin onto the middle goal, where the run ends (the user, 2026-12-31): 10 for the pin and 8 for
+ * ending there, and the pin only counts if the robot does. Backs off the loader, between red goals 2 and 3 and onto the
+ * goal, as skills_no_donut_mid, then pushes on until it stops and keeps pushing through the score. Marks 5001-5004.
+ * The arm and lift are goal 1's preload's, 18 cm slammed 11, 7.4 cm higher as this goal is 2.9 in taller, and slammed
+ * 2 cm further, note: worked out, not tuned yet.
+ */
+void middle_goal() {
+    pull_off_loader(kLoaderLiftDelayMs);
+    after(kSlamSwingDelayMs, [] { elevator::aim({25.4, 316.0}, kPreloadSwing); });
+    chassis.moveToPoint(107.5, 106.5, 1500, {.forwards = false, .maxSpeed = 100, .minSpeed = 60, .earlyExitRange = 4}); // midway between red goals 2 and 3
+    telemetry::mark(5001);
+    chassis.moveToPoint(64.9, 64.15, 1500, {.forwards = false, .maxSpeed = 100, .minSpeed = 1, .earlyExitRange = 25}); // the middle goal, note: 10 in past its centre, on the line through it (was (68.61, 62.32), which the old inertial's drift needed)
+    chassis.moveToPoint(64.9, 64.15, 400, {.forwards = false, .maxSpeed = entry_speed(25.4), .minSpeed = 1, .earlyExitRange = kGoalBackInExitIn}); // the last ~18 in slower, for the lift's height, note: 400 (was 700; 2026-12-31): it always runs out, 0.45 s of it against the goal (run 55)
+    chassis.waitUntilDone();
+    telemetry::mark(5002);
+    chassis.pushUntilStopped(false, kMidPushPower, kMidPushMaxMs);
+    chassis.tank(-kMidPushPower, -kMidPushPower, true);
+    telemetry::mark(5003);
+    wait_until(preload_ready, 800);
+    slam_preload(13.0);
+    score(kSkillsLastPinScore);
+    telemetry::mark(5004);
 }
 
 /**
@@ -375,6 +416,7 @@ void run() {
     second_free_pin();
     right_loader();
     right_cycles();
+    middle_goal();
 }
 
 }

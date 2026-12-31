@@ -10,6 +10,7 @@
 // device is only read (the logger, the motor-temperature readout). PointWeaver's route code calls `chassis` by name.
 extern pros::Controller controller;
 extern pros::Imu imu;
+extern pros::Imu imu_2;
 extern display::Dashboard dashboard;
 extern telemetry::Logger logger;
 

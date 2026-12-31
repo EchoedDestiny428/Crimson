@@ -82,6 +82,9 @@ const Column kColumns[] = {
     {"imu_accel_x_g", [](const void*) { return imu.get_accel().x; }},
     {"imu_accel_y_g", [](const void*) { return imu.get_accel().y; }},
     {"imu_accel_z_g", [](const void*) { return imu.get_accel().z; }},
+    {"imu2_rotation_deg", [](const void*) { return imu_2.get_rotation(); }},
+    {"imu2_pitch_deg", [](const void*) { return imu_2.get_pitch(); }},
+    {"imu2_roll_deg", [](const void*) { return imu_2.get_roll(); }},
     {"imu_status", [](const void*) { return static_cast<double>(static_cast<int>(imu.get_status())); }},
     // Camera removed.
     // {"vision_locked", [](const void*) { return camera.status == vision::localizer::Status::Locked ? 1.0 : 0.0; }},

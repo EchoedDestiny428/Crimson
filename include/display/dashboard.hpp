@@ -19,6 +19,7 @@ public:
     void show_autons(std::span<const char* const> names, std::size_t selected, const lemlib::Pose& odom);
 
     static std::optional<std::size_t> auton_at(int x, int y, std::size_t count);
+    static bool on_fireworks_button(int x, int y);
 
 private:
     // The field map's size and top-left corner on the screen, in pixels.

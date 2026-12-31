@@ -21,6 +21,7 @@ lemlib::ControllerSettings controller_settings(const drivetrain_cfg::ControllerT
 
 pros::Controller controller(pros::E_CONTROLLER_MASTER);
 pros::Imu imu(ports::kImu);
+pros::Imu imu_2(ports::kImu2);
 display::Dashboard dashboard;
 
 pros::MotorGroup left_motors({ports::kLeftDriveA, ports::kLeftDriveB}, ports::kDriveGears, pros::MotorUnits::degrees);

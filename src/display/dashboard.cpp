@@ -1,6 +1,7 @@
 #include "display/dashboard.hpp"
 #include "constants/field.hpp"
-#include "pros/screen.hpp"
+#include "display/canvas.hpp"
+#include "display/fireworks.hpp"
 #include "util/angle.hpp"
 #include "util/units.hpp"
 #include <algorithm>
@@ -89,33 +90,35 @@ Rect auton_button(std::size_t index, std::size_t count) {
     return {x, y, x + width, y + height};
 }
 
+constexpr Rect kFireworksButton{kPanelX, 172, kPanelX + 118, 206};
+
 /** Draws the header bar with a title. */
 void draw_header(const char* title) {
-    pros::screen::set_pen(kHeaderBackground);
-    pros::screen::fill_rect(0, 0, kScreenWidth, kHeaderHeight);
-    pros::screen::set_pen(kTextWhite);
-    pros::screen::print(pros::E_TEXT_MEDIUM, kTitleX, kTitleY, "%s", title);
+    canvas::set_pen(kHeaderBackground);
+    canvas::fill_rect(0, 0, kScreenWidth, kHeaderHeight);
+    canvas::set_pen(kTextWhite);
+    canvas::print(pros::E_TEXT_MEDIUM, kTitleX, kTitleY, "%s", title);
 }
 
-/** Draws one auton button, filled when selected. */
-void draw_auton_button(const Rect& rect, const char* name, bool selected) {
+/** Draws one button, filled when selected. */
+void draw_button(const Rect& rect, const char* name, bool selected) {
     const std::uint32_t fill = selected ? kOdomColor : kFieldBackground;
-    pros::screen::set_pen(fill);
-    pros::screen::fill_rect(rect.x0, rect.y0, rect.x1, rect.y1);
-    pros::screen::set_pen(selected ? kOdomColor : kFieldLine);
-    pros::screen::draw_rect(rect.x0, rect.y0, rect.x1, rect.y1);
+    canvas::set_pen(fill);
+    canvas::fill_rect(rect.x0, rect.y0, rect.x1, rect.y1);
+    canvas::set_pen(selected ? kOdomColor : kFieldLine);
+    canvas::draw_rect(rect.x0, rect.y0, rect.x1, rect.y1);
 
-    pros::screen::set_eraser(fill);
-    pros::screen::set_pen(selected ? kHeaderBackground : kTextWhite);
-    pros::screen::print(pros::E_TEXT_MEDIUM, rect.x0 + kAutonTextPadding,
+    canvas::set_eraser(fill);
+    canvas::set_pen(selected ? kHeaderBackground : kTextWhite);
+    canvas::print(pros::E_TEXT_MEDIUM, rect.x0 + kAutonTextPadding,
                         (rect.y0 + rect.y1) / 2 - kMediumTextHalfHeight, "%s", name);
-    pros::screen::set_eraser(kBackground);
+    canvas::set_eraser(kBackground);
 }
 
 /** Fills a square marker centred on a point. */
 void draw_box(int center_x, int center_y, std::uint32_t color) {
-    pros::screen::set_pen(color);
-    pros::screen::fill_rect(center_x - kBoxHalf, center_y - kBoxHalf, center_x + kBoxHalf, center_y + kBoxHalf);
+    canvas::set_pen(color);
+    canvas::fill_rect(center_x - kBoxHalf, center_y - kBoxHalf, center_x + kBoxHalf, center_y + kBoxHalf);
 }
 
 /** Whether every part of a pose is a number. */
@@ -170,9 +173,9 @@ const char* status_text(Status status) {
 
 /** Clears the screen and draws the header, the tick labels and the field map. */
 void Dashboard::initialize() {
-    pros::screen::set_pen(kBackground);
-    pros::screen::set_eraser(kBackground);
-    pros::screen::erase();
+    canvas::set_pen(kBackground);
+    canvas::set_eraser(kBackground);
+    canvas::erase();
 
     draw_header("CRIMSON | POSE ESTIMATION");
     draw_tick_labels();
@@ -217,23 +220,23 @@ void Dashboard::update(const lemlib::Pose& odom, const Snapshot& camera) {
 void Dashboard::show_autons(std::span<const char* const> names, std::size_t selected, const lemlib::Pose& odom) {
     const bool first = !showing_autons_;
     if (first) {
-        pros::screen::set_eraser(kBackground);
-        pros::screen::erase();
+        canvas::set_eraser(kBackground);
+        canvas::erase();
         draw_header("CRIMSON | AUTON");
     }
     if (first || selected != shown_auton_) {
         for (std::size_t i = 0; i < names.size(); ++i) {
-            draw_auton_button(auton_button(i, names.size()), names[i], i == selected);
+            draw_button(auton_button(i, names.size()), names[i], i == selected);
         }
     }
 
     char pose[sizeof(shown_pose_)];
     std::snprintf(pose, sizeof(pose), "X %6.1f  Y %6.1f  H %6.1f", odom.x, odom.y, util::wrap_degrees(odom.theta));
     if (first || std::strcmp(pose, shown_pose_) != 0) {
-        pros::screen::set_pen(kBackground);
-        pros::screen::fill_rect(0, kAutonBottom + 1, kScreenWidth, kScreenHeight);
-        pros::screen::set_pen(pose_valid(odom) ? kOdomColor : kGoalRed);
-        pros::screen::print(pros::E_TEXT_MEDIUM, kAutonMargin, kPoseTextY, "%s", pose);
+        canvas::set_pen(kBackground);
+        canvas::fill_rect(0, kAutonBottom + 1, kScreenWidth, kScreenHeight);
+        canvas::set_pen(pose_valid(odom) ? kOdomColor : kGoalRed);
+        canvas::print(pros::E_TEXT_MEDIUM, kAutonMargin, kPoseTextY, "%s", pose);
         std::strcpy(shown_pose_, pose);
     }
 
@@ -252,6 +255,11 @@ std::optional<std::size_t> Dashboard::auton_at(int x, int y, std::size_t count) 
     return std::nullopt;
 }
 
+/** Whether a screen point is on the dashboard's fireworks button. */
+bool Dashboard::on_fireworks_button(int x, int y) {
+    return x >= kFireworksButton.x0 && x <= kFireworksButton.x1 && y >= kFireworksButton.y0 && y <= kFireworksButton.y1;
+}
+
 /** A field x (in) as a map column. */
 int Dashboard::to_screen_x(double x_in) {
     const double fraction = std::clamp(x_in / field::kFieldSizeIn, 0.0, 1.0);
@@ -266,40 +274,40 @@ int Dashboard::to_screen_y(double y_in) {
 
 /** Draws a status text in the header's right side. */
 void Dashboard::draw_status(const char* text, std::uint32_t color) {
-    pros::screen::set_pen(kHeaderBackground);
-    pros::screen::fill_rect(kStatusPanelX, 0, kScreenWidth, kHeaderHeight);
-    pros::screen::set_pen(color);
-    pros::screen::print(pros::E_TEXT_MEDIUM, kStatusTextX, kTitleY, "%s", text);
+    canvas::set_pen(kHeaderBackground);
+    canvas::fill_rect(kStatusPanelX, 0, kScreenWidth, kHeaderHeight);
+    canvas::set_pen(color);
+    canvas::print(pros::E_TEXT_MEDIUM, kStatusTextX, kTitleY, "%s", text);
 }
 
 /** Draws the field map: the grid ticks, both alliance stations and every goal. */
 void Dashboard::draw_field() {
-    pros::screen::set_pen(kFieldBackground);
-    pros::screen::fill_rect(kMapOffsetX, kMapOffsetY, kMapOffsetX + kMapSize, kMapOffsetY + kMapSize);
+    canvas::set_pen(kFieldBackground);
+    canvas::fill_rect(kMapOffsetX, kMapOffsetY, kMapOffsetX + kMapSize, kMapOffsetY + kMapSize);
 
-    pros::screen::set_pen(kFieldLine);
-    pros::screen::draw_rect(kMapOffsetX, kMapOffsetY, kMapOffsetX + kMapSize, kMapOffsetY + kMapSize);
+    canvas::set_pen(kFieldLine);
+    canvas::draw_rect(kMapOffsetX, kMapOffsetY, kMapOffsetX + kMapSize, kMapOffsetY + kMapSize);
 
     const int map_bottom = kMapOffsetY + kMapSize;
-    pros::screen::set_pen(kTextDim);
+    canvas::set_pen(kTextDim);
     for (int inches = kTickSpacingIn; inches < field::kFieldSizeIn; inches += kTickSpacingIn) {
         const int x = to_screen_x(inches);
         const int y = to_screen_y(inches);
-        pros::screen::draw_line(x, map_bottom, x, map_bottom - kTickLength);
-        pros::screen::draw_line(kMapOffsetX, y, kMapOffsetX + kTickLength, y);
+        canvas::draw_line(x, map_bottom, x, map_bottom - kTickLength);
+        canvas::draw_line(kMapOffsetX, y, kMapOffsetX + kTickLength, y);
     }
 
     const int blue_station_x = kMapOffsetX - kStationGap;
     const int red_station_x = kMapOffsetX + kMapSize + kStationGap;
 
-    pros::screen::set_pen(kGoalBlue);
-    pros::screen::draw_rect(blue_station_x - kStationThickness, kMapOffsetY, blue_station_x, map_bottom);
-    pros::screen::set_pen(kGoalRed);
-    pros::screen::draw_rect(red_station_x, kMapOffsetY, red_station_x + kStationThickness, map_bottom);
+    canvas::set_pen(kGoalBlue);
+    canvas::draw_rect(blue_station_x - kStationThickness, kMapOffsetY, blue_station_x, map_bottom);
+    canvas::set_pen(kGoalRed);
+    canvas::draw_rect(red_station_x, kMapOffsetY, red_station_x + kStationThickness, map_bottom);
 
     for (const field::Goal& goal : field::kGoals) {
-        pros::screen::set_pen(goal_color(goal.type));
-        pros::screen::fill_circle(to_screen_x(goal.pos.x / util::kMmPerIn), to_screen_y(goal.pos.y / util::kMmPerIn),
+        canvas::set_pen(goal_color(goal.type));
+        canvas::fill_circle(to_screen_x(goal.pos.x / util::kMmPerIn), to_screen_y(goal.pos.y / util::kMmPerIn),
                                   kGoalRadius);
     }
 }
@@ -309,18 +317,18 @@ void Dashboard::draw_tick_labels() {
     const int y_labels_right = kMapOffsetX - kStationGap - kStationThickness - kTickLabelGap;
     const int x_labels_top = kMapOffsetY + kMapSize + kTickLabelGap;
 
-    pros::screen::set_pen(kTextDim);
+    canvas::set_pen(kTextDim);
     for (int inches = 0; inches < field::kFieldSizeIn; inches += kTickSpacingIn) {
         char label[8];
         const int width = std::snprintf(label, sizeof(label), "%d", inches) * kSmallCharWidth;
-        pros::screen::print(pros::E_TEXT_SMALL, to_screen_x(inches) - width / 2, x_labels_top, "%s", label);
-        pros::screen::print(pros::E_TEXT_SMALL, y_labels_right - width, to_screen_y(inches) - kSmallCharHalfHeight,
+        canvas::print(pros::E_TEXT_SMALL, to_screen_x(inches) - width / 2, x_labels_top, "%s", label);
+        canvas::print(pros::E_TEXT_SMALL, y_labels_right - width, to_screen_y(inches) - kSmallCharHalfHeight,
                             "%s", label);
     }
 
-    pros::screen::set_pen(kTextAccent);
-    pros::screen::print(pros::E_TEXT_SMALL, kMapOffsetX + kMapSize - kSmallCharWidth, x_labels_top, "X");
-    pros::screen::print(pros::E_TEXT_SMALL, y_labels_right - kSmallCharWidth, kMapOffsetY, "Y");
+    canvas::set_pen(kTextAccent);
+    canvas::print(pros::E_TEXT_SMALL, kMapOffsetX + kMapSize - kSmallCharWidth, x_labels_top, "X");
+    canvas::print(pros::E_TEXT_SMALL, y_labels_right - kSmallCharWidth, kMapOffsetY, "Y");
 }
 
 /** Draws a pose on the map: a box and a heading line, kept inside the map. */
@@ -334,13 +342,13 @@ void Dashboard::draw_pose(const FieldPose& pose, std::uint32_t color) {
                                  kMapOffsetX + kMapSize);
     const int tip_y = std::clamp(y + static_cast<int>(std::lround(kHeadingLength * std::sin(heading))), kMapOffsetY,
                                  kMapOffsetY + kMapSize);
-    pros::screen::draw_line(x, y, tip_x, tip_y);
+    canvas::draw_line(x, y, tip_x, tip_y);
 }
 
 /** Draws a legend entry: a coloured box and its label. */
 void Dashboard::draw_legend(int y, const char* label, std::uint32_t color) {
     draw_box(kPanelX + kBoxHalf, y + kLegendBoxOffsetY, color);
-    pros::screen::print(pros::E_TEXT_MEDIUM, kLegendTextX, y, "%s", label);
+    canvas::print(pros::E_TEXT_MEDIUM, kLegendTextX, y, "%s", label);
 }
 
 /**
@@ -348,12 +356,12 @@ void Dashboard::draw_legend(int y, const char* label, std::uint32_t color) {
  * raw size and centre, and the build time.
  */
 void Dashboard::print_stats(const FieldPose& odom, const Snapshot& camera, std::uint32_t camera_color) {
-    pros::screen::set_pen(kBackground);
-    pros::screen::fill_rect(kPanelX, kHeaderHeight + 1, kScreenWidth, kScreenHeight);
+    canvas::set_pen(kBackground);
+    canvas::fill_rect(kPanelX, kHeaderHeight + 1, kScreenWidth, kScreenHeight);
 
     draw_legend(kOdomLegendY, "ODOMETRY", kOdomColor);
-    pros::screen::set_pen(kTextWhite);
-    pros::screen::print(pros::E_TEXT_MEDIUM, kPanelX, kOdomPoseY, "X %5.1f Y %5.1f H %5.1f", odom.x_in, odom.y_in,
+    canvas::set_pen(kTextWhite);
+    canvas::print(pros::E_TEXT_MEDIUM, kPanelX, kOdomPoseY, "X %5.1f Y %5.1f H %5.1f", odom.x_in, odom.y_in,
                         util::wrap_degrees(odom.heading_deg));
 
     // Camera removed.
@@ -379,8 +387,9 @@ void Dashboard::print_stats(const FieldPose& odom, const Snapshot& camera, std::
     // }
     (void)camera;
     (void)camera_color;
-    pros::screen::set_pen(kTextDim);
-    pros::screen::print(pros::E_TEXT_SMALL, kPanelX, kBuildY, "Build %s", _PROS_COMPILE_TIMESTAMP);
+    canvas::set_pen(kTextDim);
+    canvas::print(pros::E_TEXT_SMALL, kPanelX, kBuildY, "Build %s", _PROS_COMPILE_TIMESTAMP);
+    draw_button(kFireworksButton, "FIREWORKS", fireworks::active());
 }
 
 }
