@@ -16,12 +16,14 @@ using namespace mech;
  */
 constexpr bool kStartAtLoader = false;
 
-// The lift's height for a grab: every pin is 1.5 cm higher (the user, 2026-12-31: the grabs were too low, and the pin
-// slides down to the right height after), except the single ones, the last from each loader, for red goal 2 and the middle.
-constexpr double kGrabRaiseCm = 1.5;
+// The lift's height for a grab: every pin is 0.5 cm higher (the user, 2027-01-01; it was 1.5 on 2026-12-31, as the grabs
+// were too low, and the pin slides down to the right height after), except the single ones, the last from each loader, for
+// red goal 2 and the middle.
+constexpr double kGrabRaiseCm = 0.5;
 constexpr double kLoaderGrabCm = 5.0 + kGrabRaiseCm;
 constexpr double kFreePinGrabCm = config::elevator::kRestLiftCm + kGrabRaiseCm;
 constexpr double kSinglePinGrabCm = 1.0;
+constexpr double kWallPinGrabCm = 4.5;
 
 /** Where it starts: its back to neutral goal 1, facing the red wall. */
 lemlib::Pose start_pose() {
@@ -62,8 +64,9 @@ void preload() {
     telemetry::mark(1003);
     slam_preload(11.0); // 11 cm down (was 7, and 5 before; the user, 2026-12-30), not until it stalls
     score({.drop_ms = 200, .wait_ready = false});
+    elevator::zero_lift_after_home(kWallPinGrabCm); // note: the preload's slam and lift skip teeth, and the lift was 2-3 cm low for the wall pin (the user, 2026-12-31)
     telemetry::mark(1004);
-    wait_until([] { return elevator::pose().arm_deg < 50.0; }, 1200); // not all the way home, note: 50, not straight up: leaving then, the arm came down on the wall pin (the user, 2026-12-30)
+    wait_until([] { return elevator::pose().arm_deg < 50.0 && elevator::target().lift_cm > kWallPinGrabCm - 0.5; }, 1200); // the lift re-zeroed and the arm down, not all the way home, note: 50, not straight up: leaving then, the arm came down on the wall pin (the user, 2026-12-30)
     telemetry::mark(1005);
 }
 
@@ -72,7 +75,7 @@ void preload() {
  * testing), the grab, straight back onto goal 1 and scored at L2 as Secondary does. Marks 1006-1009.
  */
 void wall_pin() {
-    raise_for_wall_pin(34.5, 4.5); // note: the arm 2 deg over kWallPinArmDeg and the lift at 4.5 cm, not the 3 cm home (was 33.5 and 6; the user, 2026-12-29)
+    raise_for_wall_pin(34.5, kWallPinGrabCm); // note: the arm 2 deg over kWallPinArmDeg and the lift at 4.5 cm, not the 3 cm home (was 33.5 and 6; the user, 2026-12-29)
     chassis.moveToPoint(135.5, 48, 650, {.minSpeed = 80, .earlyExitRange = 0.5}); // claw on wall pin 4 (141.8, 48)
     chassis.waitUntilDone();
     chassis.pushUntilStopped(true, 80, 350);
@@ -86,7 +89,7 @@ void wall_pin() {
     chassis.setPoseFromGoal(120, 48, {.distance = 7.17, .holdPower = 40});
     telemetry::mark(1007);
     wait_until([] { return elevator::target().arm_deg > 300.0 && arrived(); }, 1500);
-    slam_preload(11.0); // 11 cm down as the preload (was 7), instead of 100 ms for the arm to settle (the user, 2026-12-30), note: a set depth: until it stalls, it goes to the bottom (runs 349-355)
+    slam_preload(12.5); // 12.5 cm down (was 11, a true height now the lift is re-zeroed), instead of 100 ms for the arm to settle (the user, 2026-12-30), note: a set depth: until it stalls, it goes to the bottom (runs 349-355)
     score({.drop_ms = 200, .wait_ready = false});
     elevator::zero_lift_after_home(config::elevator::kRestLiftCm);
     telemetry::mark(1008);
@@ -178,7 +181,9 @@ void left_cycle(Pose pose, double grab_lift_cm = kLoaderGrabCm, float ram_speed 
 void left_cycles() {
     left_cycle(elevator::preset(3, Goal::Neutral, true), kLoaderGrabCm, 45); // L3, note: rams at 45, its lift and arm are ready 1 s before the goal (runs 328-348); the driver's front preset, the arm low (the user, 2026-12-29; was the arm high, 0.5 cm at 158.5)
     left_cycle(elevator::preset(4, Goal::Neutral, true), kLoaderGrabCm, 25, 150); // L4, note: rams at 25 and lets the pin settle 150 ms (was 37 and none; the user, 2026-12-31): it wobbled and missed twice on real pins
-    left_cycle(elevator::preset(5, Goal::Neutral, true), kSinglePinGrabCm); // note: the lift at 1 cm (was 0) for the single pin it takes to red goal 2 (the user, 2026-12-29), aimed as the others (was 0.75 in further +y, which the old inertial's drift needed)
+    Pose l5 = elevator::preset(5, Goal::Neutral, true);
+    l5.arm_deg -= 5.0; // the last one, 5 deg further out from the robot (the user, 2027-01-01, on real pins)
+    left_cycle(l5, kSinglePinGrabCm, 37, 500); // note: lets the pin settle 500 ms (was none; the user, 2027-01-01); the lift at 1 cm (was 0) for the single pin it takes to red goal 2 (the user, 2026-12-29), aimed as the others (was 0.75 in further +y, which the old inertial's drift needed)
 }
 
 /** The test start (kStartAtLoader): grabs the last left loader pin from where the robot starts. Mark 2004. */
@@ -269,20 +274,20 @@ void last_left_pin() {
 
 /**
  * The first free pin, (96, 96), back scored on red goal 2 at L2, as the PAS skills did (skills_no_donut_transition; the
- * user, 2026-12-29): off the goal, a turn to face it, and one drive in. Marks 3006-3008. The claw stops 2.55 in short
- * of its middle (was 2.3, which overshot by 0.25; the user, 2026-12-31).
+ * user, 2026-12-29): off the goal, a turn to face it, and one drive in. Marks 3006-3008. The claw stops 1.55 in short
+ * of its middle (0.5 further in, twice; the user, 2027-01-01, on real pins).
  */
 void first_free_pin() {
     drive_straight(7.5f, 700, {.minSpeed = 40, .earlyExitRange = 1.5}); // off the goal, so its back corners clear it as it turns, note: 7.5, rolling (was 6 and a stop; 2026-12-31): it turned with ~0.5 in to spare; straight from the goal now, no wall or toggle in between (the user, 2026-12-30)
     wait_claw_low();
     chassis.turnToPoint(94.9, 95.2, 500, {.minSpeed = 1, .earlyExitRange = 2});
-    chassis.moveClawTo(94.9, 95.2, [] { return claw_reach() + 2.55f; }, 1000, {.maxSpeed = 50}); // all but stopped before the claw closes, note: aimed at the pin itself, (96, 96) less the ~1.2 in the goal's reset is off by, so where it starts from doesn't matter (was past it, at (92.7, 94.8))
+    chassis.moveClawTo(94.9, 95.2, [] { return claw_reach() + 1.55f; }, 1000, {.maxSpeed = 50}); // all but stopped before the claw closes, note: aimed at the pin itself, (96, 96) less the ~1.2 in the goal's reset is off by, so where it starts from doesn't matter (was past it, at (92.7, 94.8))
     chassis.waitUntilDone();
     elevator::close_claw();
     telemetry::mark(3006);
-    pros::delay(150);
+    pros::delay(300);
     lift_to(config::elevator::kCarryLiftCm);
-    pros::delay(75); // note: 225 ms after the grab (was 375; the user, 2026-12-31)
+    pros::delay(100); // note: 400 ms after the grab (was 225; the user, 2027-01-01): the claw only clamped after the turn
     chassis.turnToPoint(120, 96, 700, {.forwards = false, .minSpeed = 1, .earlyExitRange = 3});
     chassis.moveToPoint(120, 96, 900, {.forwards = false, .maxSpeed = 50, .minSpeed = 1, .earlyExitRange = 9.5}); // one steady drive back in, the push seats it, note: PAS's fast move then slow one jerked, the pin is only ~19 in out (the user, 2026-12-30)
     aim_score(2, Goal::Alliance, true);
@@ -304,15 +309,15 @@ void first_free_pin() {
 
 /**
  * The second free pin, (120, 120), back scored on red goal 2 at L3: off the goal, one turn and one drive in. Marks
- * 3009-3011. The claw stops 2.3 in short of its middle and 0.5 in to the robot's left of where it did, tuned on a real
- * pin (the user, 2026-12-31; 3.3 was 1 in short).
+ * 3009-3011. The claw stops 1.8 in short of its middle (0.5 further in; the user, 2027-01-01) and 0.5 in to the robot's
+ * left of where it did, tuned on real pins.
  */
 void second_free_pin() {
     drive_straight(9.0f, 800, {.minSpeed = 40, .earlyExitRange = 1.5});
     wait_claw_low();
     chassis.turnToPoint(118.25, 120.0, 1000, {.minSpeed = 1, .earlyExitRange = 3}); // note: one turn and one drive, past red goal 2 by ~2 in (the user, 2026-12-31; it went by (105, 108))
-    chassis.moveClawTo(118.25, 120.0, [] { return claw_reach() + 9.3f; }, 1500, {.maxSpeed = 85, .minSpeed = 40, .earlyExitRange = 1});
-    chassis.moveClawTo(118.25, 120.0, [] { return claw_reach() + 2.3f; }, 900, {.maxSpeed = 40}); // the last 7 in slow, to a stop, note: run 58 came in at 29 in/s and rolled past; aimed at the pin itself, as the first
+    chassis.moveClawTo(118.25, 120.0, [] { return claw_reach() + 8.8f; }, 1500, {.maxSpeed = 85, .minSpeed = 40, .earlyExitRange = 1});
+    chassis.moveClawTo(118.25, 120.0, [] { return claw_reach() + 1.8f; }, 900, {.maxSpeed = 40}); // the last 7 in slow, to a stop, note: run 58 came in at 29 in/s and rolled past; aimed at the pin itself, as the first
     chassis.waitUntilDone();
     elevator::close_claw();
     telemetry::mark(3009);
@@ -409,7 +414,7 @@ void right_cycles() {
  */
 void middle_goal() {
     pull_off_loader(kLoaderLiftDelayMs);
-    after(kSlamSwingDelayMs, [] { elevator::aim({22.5, 311.0}, kPreloadSwing); }); // note: the user's 23.9 (2026-12-31, on real pins, from 25.4 and 316), less the ~1.5 the lift read high before it was re-zeroed on the way
+    after(kSlamSwingDelayMs, [] { elevator::aim({22.5, 319.0}, kPreloadSwing); }); // note: 8 deg further down (was 311; the user, 2027-01-01); the user's 23.9 (2026-12-31, on real pins, from 25.4 and 316), less the ~1.5 the lift read high before it was re-zeroed on the way
     chassis.moveToPoint(107.5, 106.5, 1500, {.forwards = false, .maxSpeed = 100, .minSpeed = 60, .earlyExitRange = 4}); // midway between red goals 2 and 3
     telemetry::mark(5001);
     chassis.moveToPoint(64.9, 64.15, 1500, {.forwards = false, .maxSpeed = 100, .minSpeed = 1, .earlyExitRange = 25}); // the middle goal, note: 10 in past its centre, on the line through it (was (68.61, 62.32), which the old inertial's drift needed)

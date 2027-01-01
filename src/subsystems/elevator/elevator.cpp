@@ -149,18 +149,21 @@ bool lift_arrived() {
 }
 
 /**
- * The zero's stall check, made as the lift starts down: true once the lift motors have moved less than
- * cfg::lift::kZeroStallDeg over a cfg::lift::kZeroStallMs window.
+ * The zero's stall check, made as the lift starts down: true once the lift motors have stayed within
+ * cfg::lift::kZeroStallDeg for a whole cfg::lift::kZeroStallMs window. Not just its two ends: a lift still bouncing can be
+ * back where it was 100 ms before, and run 73 took that for the bottom, 2.2 cm too high.
  */
 std::function<bool()> lift_stalled() {
-    return [window_ms = pros::millis(), window_deg = lift::motor_deg()]() mutable {
+    return [window_ms = pros::millis(), low = lift::motor_deg(), high = lift::motor_deg()]() mutable {
         const std::uint32_t now = pros::millis();
+        const double now_deg = lift::motor_deg();
+        low = std::min(low, now_deg);
+        high = std::max(high, now_deg);
         if (now - window_ms < cfg::lift::kZeroStallMs) {
             return false;
         }
-        const double now_deg = lift::motor_deg();
-        const bool still = std::fabs(now_deg - window_deg) < cfg::lift::kZeroStallDeg;
-        window_deg = now_deg;
+        const bool still = high - low < cfg::lift::kZeroStallDeg;
+        low = high = now_deg;
         window_ms = now;
         return still;
     };
