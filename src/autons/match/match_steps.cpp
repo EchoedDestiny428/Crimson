@@ -14,6 +14,18 @@ namespace {
 // skills waits 100 on goal 1's preload and 200 on goal 2's).
 constexpr std::uint32_t kPreloadDropMs = 200;
 
+// ram_wall_pin(): the slow part's speed (out of 127), how far short of the spot it goes to full power, and how far past
+// the spot both drives aim.
+constexpr float kRamSlowSpeed = 45.0f;
+constexpr float kRamFromIn = 5.5f; // was 4: too slow (the user, 2027-01-01)
+constexpr float kRamPastIn = 6.0f;
+
+// wall_pin_5_straight()'s way back onto the goal: it waits this far from the goal's centre (3.3 in off its seat, clear
+// of the wall for the arm) until the arm is past kL2ArmOverDeg, then goes in at kL2BackInSpeed, as Skills' free pins.
+constexpr float kL2WaitIn = 10.5f;
+constexpr double kL2ArmOverDeg = 260.0;
+constexpr float kL2BackInSpeed = 37.0f;
+
 }
 
 /**
@@ -114,15 +126,23 @@ void wait_ready_for_wall_pin() {
 }
 
 /**
- * Takes a wall pin: the arm and lift up so the claw clears its holder, drives the robot to spot (the claw on the pin;
- * the old default's aim right -1) at 80/127 or more, rams on into the wall at 80 for up to 350 ms (the claw only seats
- * when the robot rams the wall, run 126), and grabs, waiting kWallPinGripMs for the grip as Skills does.
+ * Takes a wall pin, the robot facing its wall: the lift up to lift_cm, the arm left down on its stop (the user,
+ * 2027-01-01; it was lifted to 34.5 deg first, as Skills does, which has the claw 2.4 cm higher), slowly toward spot
+ * (the robot's centre with the claw on the pin) until kRamFromIn short of it, just before the cups, then at full power
+ * on into the wall for up to 350 ms (the user, 2027-01-01; it was 80/127 or more all the way; the claw only seats when
+ * the robot rams the wall, run 126), and grabs, waiting kWallPinGripMs for the grip as Skills does. Both drives aim
+ * kRamPastIn past spot: within 7.5 in of its target LemLib lifts a speed cap to 60.
  */
 void ram_wall_pin(lemlib::Pose spot, double lift_cm) {
-    raise_for_wall_pin(kWallPinGrabArmDeg, lift_cm);
-    chassis.moveToPoint(spot.x, spot.y, 650, {.minSpeed = 80, .earlyExitRange = 0.5});
+    lift_to(lift_cm);
+    const float wall = lemlib::degToRad(std::round(chassis.getPose().theta / 90.0f) * 90.0f);
+    const float x = spot.x + kRamPastIn * std::cos(wall);
+    const float y = spot.y - kRamPastIn * std::sin(wall);
+    chassis.moveToPoint(x, y, 900,
+                        {.maxSpeed = kRamSlowSpeed, .minSpeed = 20, .earlyExitRange = kRamPastIn + kRamFromIn});
+    chassis.moveToPoint(x, y, 400, {.minSpeed = 127, .earlyExitRange = kRamPastIn + 0.5f});
     chassis.waitUntilDone();
-    chassis.pushUntilStopped(true, 80, 350);
+    chassis.pushUntilStopped(true, 127, 350);
     elevator::close_claw();
     pros::delay(kWallPinGripMs);
 }
@@ -136,28 +156,29 @@ void slam_wall_pin(double drop_cm) {
 
 /**
  * From seated on red goal 2 facing wall pin 5 at (141.8, 96), after the preload: the ram onto it at spot (already
- * on_side()), then straight back onto goal 2 (~8.3 in, all of it at L2's entry speed) with the arm held short of L2
- * until the back-in, a reset, a slam and the score, as Skills' wall_pin(), then the lift re-zeroed in the background.
+ * on_side()), then back off the wall, the arm swung over to L2 in one go, and slowly the last 3 in onto goal 2, so the
+ * arm is there before the robot is, as Skills' first free pin (the user, 2027-01-01: it landed with the arm at 130 deg
+ * and rocked), a reset, a slam and the score, then the lift re-zeroed in the background.
  * The lift reads reads_high_cm more than it is, if it wasn't re-zeroed after the preload. Mirrored: wall pin 2 at
  * (96, 141.8) onto red goal 3. Marks 1006-1009.
  */
 void wall_pin_5_straight(lemlib::Pose spot, bool mirror, double reads_high_cm) {
     const lemlib::Pose goal2 = on_side({120.0f, 96.0f, 0.0f}, mirror);
-    const Pose l2{kWallPinL2Pose.lift_cm + reads_high_cm, kWallPinL2Pose.arm_deg};
+    const lemlib::Pose off_wall = on_side({120.0f + kL2WaitIn, 96.0f, 0.0f}, mirror);
+    const Pose l2{kWallPinL2Pose.lift_cm + kWallPinL2OverCm + reads_high_cm, kWallPinL2Pose.arm_deg};
     telemetry::mark(1006);
     ram_wall_pin(spot, kWallPinGrabCm + reads_high_cm);
     telemetry::mark(1007);
-    elevator::aim({l2.lift_cm, l2.arm_deg - skills::kLowAimHoldShortDeg});
+    elevator::aim(l2);
+    chassis.moveToPoint(off_wall.x, off_wall.y, 500, {.forwards = false, .maxSpeed = 60});
+    chassis.waitUntilDone();
+    wait_until([] { return elevator::pose().arm_deg > kL2ArmOverDeg; }, 800);
     chassis.moveToPoint(goal2.x, goal2.y, 900,
-                        {.forwards = false,
-                         .maxSpeed = entry_speed(kWallPinL2Pose.lift_cm),
-                         .minSpeed = 1,
-                         .earlyExitRange = kGoalBackInExitIn});
-    after(skills::kLowAimFinishMs, [l2] { elevator::aim(l2); });
+                        {.forwards = false, .maxSpeed = kL2BackInSpeed, .minSpeed = 1, .earlyExitRange = 8});
     chassis.waitUntilDone();
     telemetry::mark(1008);
     chassis.setPoseFromGoal(goal2.x, goal2.y, {.distance = 7.17, .holdPower = 40});
-    slam_wall_pin(kWallPinL2SlamCm);
+    slam_wall_pin(kWallPinL2SlamCm + kWallPinL2OverCm);
     elevator::zero_lift_after_home(kWallPinGrabCm);
     telemetry::mark(1009);
 }

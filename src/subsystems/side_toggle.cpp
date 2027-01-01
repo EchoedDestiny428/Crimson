@@ -15,13 +15,15 @@ namespace subsystems::side_toggle {
 
 namespace {
 
-// flick(): each toggle goes kFlickFirstUpDeg up from where it rests, then strokes kFlickStrokeDeg down and back up, at
-// kFlickRpm. A stroke ends within kFlickDoneDeg of its target or after kFlickStrokeMaxMs; the whole flick after
-// kFlickMaxMs. Positions are motor degrees, 4 per toggle degree: 120 up, 150 down, 150 up (the user, 2026-12-16, to
-// clip the double toggle; was 135 down and up). A 540 stroke took ~0.3 s in runs 534-535.
-constexpr double kFlickFirstUpDeg = 480.0;
-constexpr double kFlickStrokeDeg = 600.0;
-constexpr double kFlickDoneDeg = 30.0;
+// flick(): each toggle goes kFlickUpDeg up from where it rests, kFlickDownDeg down and kFlickUpAgainDeg up, in the
+// toggle's own degrees (the user, 2027-01-01; was about 130, 160 and 160), at kFlickRpm. A stroke ends within
+// kFlickDoneTicks of its target or after kFlickStrokeMaxMs; the whole flick after kFlickMaxMs. Positions are encoder
+// ticks: 900 a motor turn, 1.5 motor turns to one of the toggle's.
+constexpr double kFlickUpDeg = 130.0;
+constexpr double kFlickDownDeg = 150.0;
+constexpr double kFlickUpAgainDeg = 180.0;
+constexpr double kTicksPerDeg = 900.0 * 1.5 / 360.0;
+constexpr double kFlickDoneTicks = 30.0;
 constexpr std::int32_t kFlickRpm = 200;
 constexpr std::uint32_t kFlickStrokeMaxMs = 500;
 constexpr std::uint32_t kFlickMaxMs = 1600;
@@ -49,8 +51,9 @@ struct Strokes {
     /** Starts the strokes on the first call, then moves to the next stroke when one arrives or times out. */
     void update(std::uint32_t elapsed_ms) {
         if (!started) {
-            const double up = motor.get_position() - kFlickFirstUpDeg;
-            targets = {up, up + kFlickStrokeDeg, up};
+            const double up = motor.get_position() - kFlickUpDeg * kTicksPerDeg;
+            const double down = up + kFlickDownDeg * kTicksPerDeg;
+            targets = {up, down, down - kFlickUpAgainDeg * kTicksPerDeg};
             started = true;
             step_at = elapsed_ms;
             motor.move_absolute(targets[0], kFlickRpm);
@@ -59,7 +62,7 @@ struct Strokes {
         if (done()) {
             return;
         }
-        const bool there = std::fabs(motor.get_position() - targets[step]) < kFlickDoneDeg;
+        const bool there = std::fabs(motor.get_position() - targets[step]) < kFlickDoneTicks;
         if (there || elapsed_ms - step_at >= kFlickStrokeMaxMs) {
             ++step;
             step_at = elapsed_ms;

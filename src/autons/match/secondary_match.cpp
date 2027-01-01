@@ -21,8 +21,10 @@ void setup_mirror() {
 // goal's wall pin. Donuts alone (46-90 deg) left run 99 11 and 15 deg crooked and out of time; only the last ~25 deg are
 // one now.
 
-// The left toggle's strokes from the start of the auton, for the side that flicks it.
-constexpr std::uint32_t kLeftFlickMs = 1150;
+// When the toggle on the wall has finished its strokes, from the start of the auton. A set time, not flick_done(): that
+// also waits for the toggle on the other side, 0.7 s more if its motor doesn't answer (run 99).
+constexpr std::uint32_t kFlickMs = 1300; // was 1150: the last stroke ended at ~1.3 s (runs 112, 114)
+static_assert(kFlickMs >= kMatchStillMs);
 // The preload comes in this much over Skills' height, as the robot swings it onto the goal sideways here.
 constexpr double kPreloadRaiseCm = 2.0;
 // The lift reads this much high after the preload's slam skips teeth: 0.7-0.9 in runs 99-106, so it's added to the next
@@ -35,17 +37,11 @@ constexpr float kCatchDeg = 25.0f;
 // The donut's exit hold (donut_on_goal), ms: it keeps turning onto the heading this long once it is within 10 deg.
 constexpr float kSquareHoldMs = 160.0f;
 
-/**
- * Clamps the preload and waits out the start: kMatchStillMs, or with the left toggle on the wall, its flick. The mirror
- * has the right one there, which is broken (the user, 2027-01-01), so it leaves it alone. Mark 1001.
- */
-void start_on_wall(bool mirror) {
+/** Clamps the preload and flicks the side toggles, the left one on the wall or, mirrored, the right. Mark 1001. */
+void start_on_wall() {
     grab_now();
-    if (!mirror) {
-        flick_side_toggles();
-    }
-    const std::uint32_t leave_ms = mirror ? kMatchStillMs : kLeftFlickMs;
-    wait_until([leave_ms] { return pros::millis() - autons::auton_start_ms() >= leave_ms; }, leave_ms);
+    flick_side_toggles();
+    wait_until([] { return pros::millis() - autons::auton_start_ms() >= kFlickMs; }, kFlickMs);
     telemetry::mark(1001);
 }
 
@@ -121,7 +117,7 @@ void wall_pin_4(bool mirror) {
  * Every part starts where the one before it ends.
  */
 void two_goals(bool mirror) {
-    start_on_wall(mirror);
+    start_on_wall();
     preload_facing_wall(mirror);
     wall_pin_5_straight(on_side({135.5f, 96.0f, 0.0f}, mirror), mirror, kPreloadSkipCm); // claw on wall pin 5 (141.8, 96), dead on
     over_to_goal_1(mirror);
